@@ -1,0 +1,135 @@
+# LipiTeX
+
+**Multilingual Philological & Linguistic LaTeX Suite** — *Sanskrit (Devanagari & IAST), Classical Tibetan, Tangut (西夏文), Chinese (Traditional/Simplified), IPA, German, English, and Russian.*
+
+**多語古籍排版與語文學／語言學學術論文 LaTeX 工具套件**——原生支援梵文（天城文與 IAST）、藏文、西夏文、漢語（繁簡）、國際音標（IPA）、德語、英語與俄語混排。
+
+---
+
+## Highlights / 核心特色
+
+- **Dual-Engine Design (LuaLaTeX-first, XeLaTeX-compatible)**
+  - **LuaLaTeX (Recommended)**: HarfBuzz complex-script shaping for Devanagari & Tibetan, Lua-assisted Tibetan `tsheg` (`་`) / `shad` (`།`) line-breaking, automatic CJK + Tangut (`U+17000–U+18AFF`, `U+18D00–U+18D7F`) routing via `luatexja-fontspec`, and `babel` `onchar` script detection.
+  - **XeLaTeX**: Seamless compatibility via `fontspec` + `xeCJK` + semantic script macros.
+- **Zero-Config Cross-Platform Font Cascade (`lipitex-fonts.sty`)**
+  - Automatically detects the best installed scholarly fonts across macOS, Linux, and Windows (`Brill`, `Gentium Plus`, `Charis SIL`, `Libertinus Serif`, `Noto Serif Devanagari`, `BabelStone Tibetan` / `Jomolhari` / `Kailasa`, `Tangut Yinchuan` / `BabelStone Tangut` / `Noto Serif Tangut`, `Noto Serif CJK` / `Songti` / `FandolSong`), while allowing per-script overrides via package options.
+- **Clean Semantic Philological Macros**
+  - Scripts: `\skt{...}`, `\iast{...}`, `\tib{...}`, `\tangut{...}` / `\xixia{...}`, `\zh{...}`, `\ipa{...}`, `\phon{...}`, `\phonem{...}`, `\de{...}`, `\en{...}`, `\ru{...}`
+  - Environments: `sanskrit`, `tibetan`, `tangutblock`, `chinese`
+  - Philology helpers: `\recon{...}` (`*form`), `\meaningq{...}` (`‘gloss’`), `\folio{...}`, `\lexentry{script}{translit}{gloss}`, `\LipiFontReport`
+- **Zero-Dependency Python CLI (`lipitex`)**
+  - `lipitex doctor` — Diagnose TeX engines, TeX Live packages, and installed fonts for all 8 scripts.
+  - `lipitex init <dir>` — Scaffold a ready-to-compile philological paper from bundled templates.
+  - `lipitex build [main.tex]` — Compile with LuaLaTeX or XeLaTeX, auto-injecting `TEXINPUTS`/`LUAINPUTS` and auditing logs for missing glyphs.
+  - `lipitex check <file.tex>` — Inspect Unicode script counts and flag decomposed (NFD) characters.
+  - `lipitex translit --from hk|wylie <text>` — Convert Harvard-Kyoto → IAST or EWTS Wylie → Tibetan Unicode.
+
+---
+
+## Project Structure
+
+```text
+LipiTeX/
+├── tex/latex/lipitex/
+│   ├── lipitex.sty             # Core multilingual package (LuaLaTeX & XeLaTeX)
+│   ├── lipitex-fonts.sty       # Automatic cross-platform scholarly font cascades
+│   ├── lipitex-lua.lua         # LuaLaTeX Tibetan line-breaking & Unicode diagnostics
+│   └── lipitex-article.cls     # Philological & linguistic article document class
+├── templates/
+│   ├── philology-article/      # Full 8-script philology & linguistics specimen
+│   └── minimal-multilingual/   # Minimal starter template
+├── src/lipitex/                # Python CLI (`doctor`, `init`, `build`, `check`, `translit`)
+└── tests/                      # Standard-library unit & CLI smoke tests
+```
+
+---
+
+## Quick Start / 快速上手
+
+### 1. Prerequisites
+- **TeX Live 2023+** (or MacTeX / MiKTeX) with `lualatex` (recommended) or `xelatex` and `latexmk`.
+- **Python 3.9+** (for the optional `lipitex` CLI — zero third-party Python dependencies).
+
+### 2. Install the CLI (editable / local)
+
+```bash
+git clone https://github.com/LeonieGUO/LipiTeX.git
+cd LipiTeX
+python3 -m pip install -e .
+```
+
+### 3. Check your TeX & font environment
+
+```bash
+lipitex doctor
+```
+
+### 4. Create & compile a multilingual paper
+
+```bash
+lipitex init my-paper --template philology-article
+lipitex build my-paper/main.tex
+```
+
+To test XeLaTeX compatibility:
+
+```bash
+lipitex build my-paper/main.tex --engine xelatex
+```
+
+### 5. Minimal LaTeX Example
+
+```latex
+\documentclass[mainlang=english]{lipitex-article}
+
+\begin{document}
+Sanskrit \skt{प्रज्ञा} (\iast{prajñā}),
+Tibetan \tib{ཤེས་རབ།},
+Tangut \tangut{𗴂𗹭},
+Chinese \zh{語文學},
+IPA \phon{prɐdʑɲɑː},
+German \de{Sprachwissenschaft},
+and Russian \ru{филология}.
+\end{document}
+```
+
+### 6. Custom Font Overrides
+
+```latex
+\usepackage[
+  mainlang=german,
+  mainfont={Brill},
+  devanagarifont={Noto Serif Devanagari},
+  tibetanfont={BabelStone Tibetan},
+  tangutfont={Tangut Yinchuan},
+  cjkfont={Noto Serif CJK TC},
+  ipafont={Charis SIL}
+]{lipitex}
+```
+
+---
+
+## Recommended Open-Source Scholarly Fonts
+
+| Script | Recommended Typefaces |
+| --- | --- |
+| Latin / IAST / German / English / Russian | `Brill`, `Gentium Plus`, `Charis SIL`, `Libertinus Serif`, `Noto Serif` |
+| IPA / Phonetics | `Charis SIL`, `Gentium Plus`, `Doulos SIL`, `Brill` |
+| Sanskrit (Devanagari) | `Noto Serif Devanagari`, `Shobhika`, `Siddhanta`, `Chandas` |
+| Classical Tibetan (Uchen) | `BabelStone Tibetan`, `Jomolhari`, `Monlam Uni OuChan2`, `Noto Serif Tibetan` |
+| Tangut (西夏文) | `Tangut Yinchuan`, `BabelStone Tangut`, `Noto Serif Tangut` |
+| Chinese (Traditional / Simplified) | `Noto Serif CJK TC/SC`, `Source Han Serif TC/SC`, `FandolSong` |
+
+---
+
+## Roadmap
+
+- **v0.1 (Current)**: Dual-engine multilingual core (`lipitex.sty`, `lipitex-fonts.sty`, `lipitex-article.cls`), 8-script automatic font cascade, Lua Tibetan line-breaking & Tangut CJK routing, and `lipitex` CLI (`doctor`, `init`, `build`, `check`, `translit`).
+- **v0.2 (Planned)**: Critical edition & parallel bilingual layout module (`reledmac` / `reledpar`), vertical classical CJK/Tangut commentary (`割注` / `雙行夾注`).
+- **v0.3 (Planned)**: Leipzig Glossing Rules (`expex` / aligned interlinear glosses) & Markdown / Obsidian / Vyutpatti ` ```gloss ` → LaTeX exporter.
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

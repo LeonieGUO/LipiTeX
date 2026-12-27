@@ -1,0 +1,184 @@
+% lipitex-fonts.sty
+% Cross-platform automatic scholarly font resolution for LipiTeX
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{lipitex-fonts}[2026/12/27 v0.1.0 LipiTeX automatic multilingual font setup]
+
+\RequirePackage{iftex}
+\RequirePackage{fontspec}
+
+% ---------------------------------------------------------------------------
+% Helper: pick first available font from a comma-separated fallback list
+% ---------------------------------------------------------------------------
+\ExplSyntaxOn
+
+\tl_new:N \g_lipitex_resolved_font_tl
+\tl_new:N \l_lipitex_override_tl
+\clist_new:N \l_lipitex_candidates_clist
+
+\cs_new_protected:Npn \lipitex_resolve_font:nnn #1 #2 #3
+  % #1 = macro name to store resolved font name (e.g. \lipitex@font@main)
+  % #2 = user override macro or text (expanded)
+  % #3 = comma-separated fallback candidates macro or text (expanded)
+  {
+    \tl_clear:N \g_lipitex_resolved_font_tl
+    \tl_set:Ne \l_lipitex_override_tl {#2}
+    \tl_if_blank:VTF \l_lipitex_override_tl
+      {
+        \clist_set:Ne \l_lipitex_candidates_clist {#3}
+        \clist_map_inline:Nn \l_lipitex_candidates_clist
+          {
+            \tl_if_empty:NT \g_lipitex_resolved_font_tl
+              {
+                \IfFontExistsTF {##1}
+                  { \tl_gset:Nn \g_lipitex_resolved_font_tl {##1} }
+                  { }
+              }
+          }
+      }
+      {
+        \tl_gset_eq:NN \g_lipitex_resolved_font_tl \l_lipitex_override_tl
+      }
+    \cs_gset:Npx #1 { \tl_use:N \g_lipitex_resolved_font_tl }
+  }
+
+\NewDocumentCommand{\LipiResolveFont}{m m m}
+  { \lipitex_resolve_font:nnn {#1} {#2} {#3} }
+
+\ExplSyntaxOff
+
+% ---------------------------------------------------------------------------
+% Default cross-platform font cascades per script
+% ---------------------------------------------------------------------------
+\newcommand*\lipitex@candidates@main{%
+  Brill,Gentium Plus,Charis SIL,Libertinus Serif,Noto Serif,GentiumPlus-Regular.ttf,LibertinusSerif-Regular.otf,Times New Roman,Palatino%
+}
+\newcommand*\lipitex@candidates@sans{%
+  Noto Sans,Libertinus Sans,Source Sans 3,NotoSans-Regular.ttf,Helvetica Neue,DejaVu Sans%
+}
+\newcommand*\lipitex@candidates@mono{%
+  Libertinus Mono,JetBrains Mono,Fira Code,LibertinusMono-Regular.otf,DejaVu Sans Mono,Menlo,Courier New%
+}
+\newcommand*\lipitex@candidates@ipa{%
+  Charis SIL,Gentium Plus,Doulos SIL,Brill,Libertinus Serif,Noto Serif,CharisSIL-Regular.ttf,GentiumPlus-Regular.ttf,Lucida Grande,Times New Roman%
+}
+\newcommand*\lipitex@candidates@cyrillic{%
+  Brill,Gentium Plus,Charis SIL,Libertinus Serif,Noto Serif,GentiumPlus-Regular.ttf,PT Serif,Times New Roman%
+}
+\newcommand*\lipitex@candidates@devanagari{%
+  Noto Serif Devanagari,Shobhika,Siddhanta,Chandas,Shobhika-Regular.otf,ITF Devanagari,Devanagari Sangam MN,Devanagari MT,Sanskrit 2003%
+}
+\newcommand*\lipitex@candidates@tibetan{%
+  BabelStone Tibetan,Jomolhari,Monlam Uni OuChan2,Qomolangma-Uchen Sarchen,Noto Serif Tibetan,Tibetan Machine Uni,Kailasa,Kokonor%
+}
+\newcommand*\lipitex@candidates@tangut{%
+  Tangut Yinchuan,BabelStone Tangut,Noto Serif Tangut,Tangut N4694%
+}
+\newcommand*\lipitex@candidates@cjk{%
+  Noto Serif CJK TC,Source Han Serif TC,Songti TC,Noto Serif CJK SC,Source Han Serif SC,Songti SC,FandolSong,FandolSong-Regular.otf,STSong,AR PL New Sung%
+}
+
+% User-overridable font slots (populated by lipitex.sty key-values)
+\providecommand*\lipitex@opt@mainfont{}
+\providecommand*\lipitex@opt@sansfont{}
+\providecommand*\lipitex@opt@monofont{}
+\providecommand*\lipitex@opt@ipafont{}
+\providecommand*\lipitex@opt@cyrillicfont{}
+\providecommand*\lipitex@opt@devanagarifont{}
+\providecommand*\lipitex@opt@tibetanfont{}
+\providecommand*\lipitex@opt@tangutfont{}
+\providecommand*\lipitex@opt@cjkfont{}
+
+% Perform resolution
+\LipiResolveFont{\lipitex@font@main}{\lipitex@opt@mainfont}{\lipitex@candidates@main}
+\LipiResolveFont{\lipitex@font@sans}{\lipitex@opt@sansfont}{\lipitex@candidates@sans}
+\LipiResolveFont{\lipitex@font@mono}{\lipitex@opt@monofont}{\lipitex@candidates@mono}
+\LipiResolveFont{\lipitex@font@ipa}{\lipitex@opt@ipafont}{\lipitex@candidates@ipa}
+\LipiResolveFont{\lipitex@font@cyrillic}{\lipitex@opt@cyrillicfont}{\lipitex@candidates@cyrillic}
+\LipiResolveFont{\lipitex@font@devanagari}{\lipitex@opt@devanagarifont}{\lipitex@candidates@devanagari}
+\LipiResolveFont{\lipitex@font@tibetan}{\lipitex@opt@tibetanfont}{\lipitex@candidates@tibetan}
+\LipiResolveFont{\lipitex@font@tangut}{\lipitex@opt@tangutfont}{\lipitex@candidates@tangut}
+\LipiResolveFont{\lipitex@font@cjk}{\lipitex@opt@cjkfont}{\lipitex@candidates@cjk}
+
+% Engine-specific HarfBuzz feature helper
+\ifluatex
+  \newcommand*\lipitex@hbopt{Renderer=HarfBuzz,}
+\else
+  \newcommand*\lipitex@hbopt{}
+\fi
+
+% ---------------------------------------------------------------------------
+% Configure base Latin / Sans / Mono / IPA / Cyrillic fonts
+% ---------------------------------------------------------------------------
+\ifx\lipitex@font@main\@empty
+  \PackageWarning{lipitex-fonts}{No recommended Latin/IAST font found; using default fontspec main font.}
+\else
+  \setmainfont{\lipitex@font@main}[Ligatures=TeX]
+  \PackageInfo{lipitex-fonts}{Main font: \lipitex@font@main}
+\fi
+
+\ifx\lipitex@font@sans\@empty\else
+  \setsansfont{\lipitex@font@sans}[Scale=MatchLowercase]
+\fi
+
+\ifx\lipitex@font@mono\@empty\else
+  \setmonofont{\lipitex@font@mono}[Scale=MatchLowercase]
+\fi
+
+\ifx\lipitex@font@ipa\@empty
+  \ifx\lipitex@font@main\@empty
+    \newcommand\lipitexipafont{}
+  \else
+    \newfontfamily\lipitexipafont{\lipitex@font@main}
+  \fi
+\else
+  \newfontfamily\lipitexipafont{\lipitex@font@ipa}[Scale=MatchLowercase]
+  \PackageInfo{lipitex-fonts}{IPA font: \lipitex@font@ipa}
+\fi
+
+\ifx\lipitex@font@cyrillic\@empty
+  \ifx\lipitex@font@main\@empty
+    \newcommand\lipitexcyrillicfont{}
+  \else
+    \newfontfamily\lipitexcyrillicfont{\lipitex@font@main}
+  \fi
+\else
+  \newfontfamily\lipitexcyrillicfont{\lipitex@font@cyrillic}[Script=Cyrillic]
+  \PackageInfo{lipitex-fonts}{Cyrillic font: \lipitex@font@cyrillic}
+\fi
+
+% ---------------------------------------------------------------------------
+% Configure complex & East Asian philological script fonts
+% ---------------------------------------------------------------------------
+\ifx\lipitex@font@devanagari\@empty
+  \PackageWarning{lipitex-fonts}{No Devanagari font found. Install Noto Serif Devanagari, Shobhika, or Siddhanta.}
+  \newcommand\lipitexdevanagarifont{}
+\else
+  \expandafter\newfontfamily\expandafter\lipitexdevanagarifont\expandafter[\lipitex@hbopt Script=Devanagari,Scale=MatchLowercase]{\lipitex@font@devanagari}
+  \PackageInfo{lipitex-fonts}{Devanagari font: \lipitex@font@devanagari}
+\fi
+
+\ifx\lipitex@font@tibetan\@empty
+  \PackageWarning{lipitex-fonts}{No Tibetan font found. Install BabelStone Tibetan, Jomolhari, or Noto Serif Tibetan.}
+  \newcommand\lipitextibetanfont{}
+\else
+  \expandafter\newfontfamily\expandafter\lipitextibetanfont\expandafter[\lipitex@hbopt Script=Tibetan,Scale=1.08]{\lipitex@font@tibetan}
+  \PackageInfo{lipitex-fonts}{Tibetan font: \lipitex@font@tibetan}
+\fi
+
+\ifx\lipitex@font@tangut\@empty
+  \PackageWarning{lipitex-fonts}{No Tangut font found. Install Tangut Yinchuan, BabelStone Tangut, or Noto Serif Tangut.}
+  \newcommand\lipitextangutfont{}
+\else
+  \expandafter\newfontfamily\expandafter\lipitextangutfont\expandafter[\lipitex@hbopt Scale=1.0]{\lipitex@font@tangut}
+  \PackageInfo{lipitex-fonts}{Tangut font: \lipitex@font@tangut}
+\fi
+
+\ifx\lipitex@font@cjk\@empty
+  \PackageWarning{lipitex-fonts}{No CJK font found. Install Noto Serif CJK TC/SC or Source Han Serif.}
+  \newcommand\lipitexcjkfont{}
+\else
+  \newfontfamily\lipitexcjkfont{\lipitex@font@cjk}[Scale=0.96]
+  \PackageInfo{lipitex-fonts}{CJK font: \lipitex@font@cjk}
+\fi
+
+\endinput

@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lipitex"
+version = "0.1.0"
+description = "Multilingual philological & linguistic LaTeX suite (Sanskrit, Tibetan, Tangut, Chinese, IPA, German, English, Russian) with CLI tooling."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+  {name = "Xiajie Guo", email = "165035058+LeonieGUO@users.noreply.github.com"}
+]
+requires-python = ">=3.9"
+keywords = [
+  "latex",
+  "lualatex",
+  "xelatex",
+  "philology",
+  "linguistics",
+  "sanskrit",
+  "tibetan",
+  "tangut",
+  "cjk",
+  "ipa",
+  "typesetting"
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Text Processing :: Markup :: LaTeX",
+]
+
+[project.scripts]
+lipitex = "lipitex.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/LeonieGUO/LipiTeX"
+Repository = "https://github.com/LeonieGUO/LipiTeX"
+Issues = "https://github.com/LeonieGUO/LipiTeX/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

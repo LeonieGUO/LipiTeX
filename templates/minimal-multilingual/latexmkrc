@@ -1,0 +1,4 @@
+$pdf_mode = 4; # LuaLaTeX
+$lualatex = 'lualatex -interaction=nonstopmode -halt-on-error -synctex=1 %O %S';
+# Prevent latexmk rerun loops when luaotfload updates its lookup cache
+$hash_calc_ignore_pattern{'luc'} = '^';
