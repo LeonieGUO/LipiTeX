@@ -54,6 +54,156 @@ def load_studio_config() -> Dict[str, Any]:
     return {}
 
 
+def save_studio_config(cfg: Dict[str, Any]) -> Path:
+    """Persist local-only Studio workspace config under gitignored data/."""
+    STUDIO_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    STUDIO_CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+    return STUDIO_CONFIG_PATH
+
+
+def set_active_workspace(folder_path: str) -> Path:
+    """Switch active workspace to folder_path and record it in recentWorkspaces."""
+    p = Path(folder_path).expanduser().resolve()
+    if not p.is_dir():
+        raise ValueError(f"Directory does not exist: {folder_path}")
+    cfg = load_studio_config()
+    recent = [str(Path(x).expanduser().resolve()) for x in cfg.get("recentWorkspaces", []) if isinstance(x, str)]
+    p_str = str(p)
+    recent = [p_str] + [x for x in recent if x != p_str]
+    cfg["workspace"] = p_str
+    cfg["recentWorkspaces"] = recent[:12]
+    cfg.pop("defaultFile", None)
+    cfg.pop("defaultProfile", None)
+    save_studio_config(cfg)
+    return p
+
+
+def _extract_workspace_title(ws_dir: Path) -> str:
+    """Best-effort human-readable title for a LaTeX paper workspace folder."""
+    candidates = [
+        ws_dir / "sections" / "00_intro.tex",
+        ws_dir / "frontmatter" / "cover.tex",
+        ws_dir / "main.tex",
+    ]
+    for path in candidates:
+        if not path.is_file():
+            continue
+        try:
+            head = path.read_text(encoding="utf-8", errors="replace")[:2500]
+        except OSError:
+            continue
+        for pat in (
+            r"\\title\{([^{}]+)\}",
+            r"\\hmstshorttitle\{([^{}]+)\}",
+            r"\\Large\\bfseries(?:\\cjkheiti)?\s*\\textbf\{([^{}]+)\}",
+            r"\\textbf\{([^}]{6,80})\}",
+        ):
+            m = re.search(pat, head)
+            if m:
+                cleaned = re.sub(r"\\[a-zA-Z]+\{([^{}]*)\}", r"\1", m.group(1))
+                cleaned = re.sub(r"\\\\|\s+", " ", cleaned).strip(" —-:")
+                if cleaned and not cleaned.startswith("\\"):
+                    return cleaned[:72]
+    return ws_dir.name
+
+
+def inspect_workspace_summary(ws_dir: Path, *, builtin: bool = False) -> Dict[str, Any]:
+    """Return metadata card info for a paper workspace folder."""
+    ws_resolved = ws_dir.resolve()
+    tex_files = [
+        p for p in ws_resolved.rglob("*.tex")
+        if not any(part.startswith(".") for part in p.relative_to(ws_resolved).parts)
+    ]
+    latest_mtime = 0.0
+    for p in tex_files[:40]:
+        try:
+            mt = p.stat().st_mtime
+            if mt > latest_mtime:
+                latest_mtime = mt
+        except OSError:
+            pass
+    if latest_mtime == 0.0 and ws_resolved.exists():
+        try:
+            latest_mtime = ws_resolved.stat().st_mtime
+        except OSError:
+            pass
+
+    meta = list_workspace_tex_files(ws_resolved)
+    return {
+        "path": str(ws_resolved),
+        "name": ws_resolved.name,
+        "title": "內建範例工作區" if builtin else _extract_workspace_title(ws_resolved),
+        "fileCount": len(meta["files"]),
+        "hasPdf": meta["hasPdf"],
+        "defaultProfile": meta["defaultProfile"],
+        "mtimeMs": int(latest_mtime * 1000),
+        "builtin": builtin,
+    }
+
+
+def list_discovered_workspaces() -> Dict[str, Any]:
+    """Discover active, recent, local papers-library, and built-in workspaces."""
+    active = get_workspace_dir().resolve()
+    cfg = load_studio_config()
+    seen: set[str] = set()
+    items: list[Dict[str, Any]] = []
+
+    def _add(p: Path, *, builtin: bool = False) -> None:
+        try:
+            resolved = p.resolve()
+        except OSError:
+            return
+        key = str(resolved)
+        if key in seen or not resolved.is_dir():
+            return
+        seen.add(key)
+        items.append(inspect_workspace_summary(resolved, builtin=builtin))
+
+    # 1. Active workspace first (unless it is the built-in demo dir)
+    if active != WORKSPACE_DIR.resolve():
+        _add(active, builtin=False)
+
+    # 2. Recent workspaces saved locally
+    for raw in cfg.get("recentWorkspaces", []):
+        if isinstance(raw, str):
+            p = Path(raw).expanduser()
+            if p.resolve() != WORKSPACE_DIR.resolve():
+                _add(p, builtin=False)
+
+    # 3. Auto-discover paper folders inside ~/Documents/LipiTeX-Papers/papers
+    papers_root = Path.home() / "Documents" / "LipiTeX-Papers" / "papers"
+    if papers_root.is_dir():
+        for child in sorted(papers_root.iterdir()):
+            if child.is_dir() and not child.name.startswith(".") and any(child.glob("*.tex")):
+                _add(child, builtin=False)
+
+    # 4. Bundled default workspace last
+    WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
+    _add(WORKSPACE_DIR, builtin=True)
+
+    return {
+        "activeWorkspace": str(active),
+        "workspaces": items,
+    }
+
+
+def pick_local_folder() -> Optional[str]:
+    """Open a native OS folder chooser (macOS Finder via osascript)."""
+    if sys.platform == "darwin" and shutil.which("osascript"):
+        script = 'POSIX path of (choose folder with prompt "選擇您的論文資料夾（含 .tex 檔案）")'
+        proc = subprocess.run(
+            ["osascript", "-e", script],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            return proc.stdout.strip()
+        return None
+    return None
+
+
 def get_workspace_dir() -> Path:
     """Resolve active workspace directory (env override -> local config -> bundled workspace)."""
     env_ws = os.environ.get("LIPITEX_WORKSPACE", "").strip()
@@ -86,7 +236,7 @@ def _extract_tex_label(path: Path, rel: str) -> str:
     except OSError:
         return rel
     for pat in (
-        r"\\thesischapterinline\{(?:\\textbf\{)?([^{}]+)",
+        r"\\thesischapter(?:inline)?\{(?:\\textbf\{)?([^{}]+)",
         r"\\(?:section|hmstsection\{[^{}]*\})\{([^{}]+)",
         r"^%\s*[^\n—-]*[—-]\s*(.+)$",
     ):
@@ -97,6 +247,19 @@ def _extract_tex_label(path: Path, rel: str) -> str:
             if title and len(title) <= 44:
                 return f"{title} ({path.name})"
     return rel
+
+
+def _classify_tex_group(rel: str) -> str:
+    """Classify a workspace .tex file into front, body, back, or config."""
+    low = rel.lower()
+    name = Path(low).name
+    if name in ("main.tex", "preamble.tex") or "preamble" in name or "config" in name:
+        return "config"
+    if low.startswith("frontmatter/") or any(k in name for k in ("cover", "abstract", "integrity", "titlepage")):
+        return "front"
+    if any(k in name for k in ("reference", "bib", "appendix", "acknowledg", "glossary", "abbrev")):
+        return "back"
+    return "body"
 
 
 def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
@@ -125,7 +288,10 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
             ordered_rels.append(rel)
             seen.add(rel)
 
-    files = [{"path": rel, "label": _extract_tex_label(ws_resolved / rel, rel)} for rel in ordered_rels]
+    files = [
+        {"path": rel, "label": _extract_tex_label(ws_resolved / rel, rel), "group": _classify_tex_group(rel)}
+        for rel in ordered_rels
+    ]
 
     # If main.tex is a multi-file master wrapper, open the first content section by default
     default_file = "main.tex"
@@ -133,9 +299,9 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
     if cfg_default and cfg_default in seen:
         default_file = cfg_default
     elif len(ordered_rels) > 1:
-        section_files = [r for r in ordered_rels if r.startswith("sections/")]
-        if section_files:
-            default_file = section_files[0]
+        body_files = [f["path"] for f in files if f["group"] == "body"]
+        if body_files:
+            default_file = body_files[0]
 
     cfg_profile = str(load_studio_config().get("defaultProfile", "")).strip()
     if cfg_profile not in ("hmst-en", "hmst-zh"):
@@ -149,7 +315,9 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
             cfg_profile = "hmst-en"
 
     return {
+        "workspacePath": str(ws_resolved),
         "workspaceName": ws_resolved.name,
+        "workspaceTitle": _extract_workspace_title(ws_resolved),
         "files": files,
         "defaultFile": default_file,
         "defaultProfile": cfg_profile,
@@ -537,10 +705,41 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 )
                 return
 
+            if path == "/api/workspaces":
+                self._send_json(list_discovered_workspaces())
+                return
+
             if path == "/api/files":
                 _ensure_workspace()
                 ws_dir = get_workspace_dir()
                 self._send_json(list_workspace_tex_files(ws_dir))
+                return
+
+            if path == "/api/workspace":
+                body = self._read_json()
+                folder = str(body.get("path", "")).strip()
+                if not folder:
+                    self._send_json({"ok": False, "error": "Missing folder path"}, HTTPStatus.BAD_REQUEST)
+                    return
+                try:
+                    ws = set_active_workspace(folder)
+                    _ensure_workspace()
+                    self._send_json({"ok": True, "meta": list_workspace_tex_files(ws)})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/pick-folder":
+                chosen = pick_local_folder()
+                if not chosen:
+                    self._send_json({"ok": False, "cancelled": True})
+                    return
+                try:
+                    ws = set_active_workspace(chosen)
+                    _ensure_workspace()
+                    self._send_json({"ok": True, "path": str(ws), "meta": list_workspace_tex_files(ws)})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
 
             if path == "/api/document":
@@ -684,6 +883,33 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 text = str(body.get("text", ""))
                 result = wylie_to_tibetan(text) if scheme == "wylie" else hk_to_iast(text)
                 self._send_json({"result": result})
+                return
+
+            if path == "/api/workspace":
+                body = self._read_json()
+                folder = str(body.get("path", "")).strip()
+                if not folder:
+                    self._send_json({"ok": False, "error": "Missing folder path"}, HTTPStatus.BAD_REQUEST)
+                    return
+                try:
+                    ws = set_active_workspace(folder)
+                    _ensure_workspace()
+                    self._send_json({"ok": True, "meta": list_workspace_tex_files(ws)})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/pick-folder":
+                chosen = pick_local_folder()
+                if not chosen:
+                    self._send_json({"ok": False, "cancelled": True})
+                    return
+                try:
+                    ws = set_active_workspace(chosen)
+                    _ensure_workspace()
+                    self._send_json({"ok": True, "path": str(ws), "meta": list_workspace_tex_files(ws)})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
 
             if path == "/api/document":
