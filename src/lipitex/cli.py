@@ -12,6 +12,7 @@ from lipitex import __version__
 from lipitex.builder import build_tex, locate_tex_tree
 from lipitex.fonts import check_script_fonts, check_tex_packages, detect_engines
 from lipitex.scripts import SCRIPT_BY_KEY, analyze_file
+from lipitex.studio import DEFAULT_PORT, perform_git_update, run_studio
 from lipitex.translit import hk_to_iast, wylie_to_tibetan
 
 
@@ -145,6 +146,17 @@ def cmd_translit(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_studio(args: argparse.Namespace) -> int:
+    run_studio(port=args.port, host=args.host)
+    return 0
+
+
+def cmd_update(_args: argparse.Namespace) -> int:
+    res = perform_git_update()
+    print(res.get("message", ""))
+    return 0 if res.get("ok") else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="lipitex",
@@ -186,6 +198,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_tr.add_argument("--from", dest="source", choices=("hk", "wylie"), required=True, help="Source transliteration scheme.")
     p_tr.add_argument("text", nargs="+", help="Text to convert.")
     p_tr.set_defaults(func=cmd_translit)
+
+    p_studio = sub.add_parser("studio", help="Launch the local LipiTeX Studio web interface.")
+    p_studio.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Port (default: {DEFAULT_PORT}).")
+    p_studio.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1).")
+    p_studio.set_defaults(func=cmd_studio)
+
+    p_upd = sub.add_parser("update", help="Fast-forward update LipiTeX from origin/main.")
+    p_upd.set_defaults(func=cmd_update)
 
     return parser
 

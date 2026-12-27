@@ -1,0 +1,20 @@
+"""Compatibility shim so legacy pip (<21.3) supports `pip install -e .`."""
+
+from setuptools import find_packages, setup
+
+setup(
+    name="lipitex",
+    version="0.1.0",
+    description=(
+        "Multilingual philological & linguistic LaTeX suite "
+        "(Sanskrit, Tibetan, Tangut, Chinese, IPA, German, English, Russian) with CLI & Studio."
+    ),
+    package_dir={"": "src"},
+    packages=find_packages(where="src"),
+    python_requires=">=3.9",
+    entry_points={
+        "console_scripts": [
+            "lipitex=lipitex.cli:main",
+        ],
+    },
+)
