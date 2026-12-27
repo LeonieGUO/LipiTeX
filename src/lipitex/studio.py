@@ -18,6 +18,7 @@ from urllib.parse import urlparse
 from lipitex import __version__
 from lipitex.builder import build_tex, locate_tex_tree
 from lipitex.fonts import check_script_fonts, check_tex_packages, detect_engines
+from lipitex.hmst_lint import autofix_text, lint_text
 from lipitex.scripts import SCRIPT_BY_KEY, analyze_text
 from lipitex.translit import hk_to_iast, wylie_to_tibetan
 
@@ -303,6 +304,43 @@ STUDIO_HTML = """<!doctype html>
       border: none;
       background: #1a2234;
     }
+    .lint-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      background: #0a101d;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .lint-panel.active { display: flex; }
+    .lint-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .lint-item {
+      padding: 8px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--warn);
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+    .lint-item.sev-error { border-left-color: var(--err); }
+    .lint-item.sev-info { border-left-color: var(--accent); }
+    .lint-item:hover { border-color: var(--accent); }
+    .lint-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+    .lint-excerpt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); font-size: 11.5px; margin-top: 3px; }
+    .tab-btn { padding: 2px 8px; font-size: 11px; }
+    .tab-btn.active { border-color: var(--accent); color: var(--accent); }
     .status-bar {
       display: flex;
       align-items: center;
@@ -349,10 +387,16 @@ STUDIO_HTML = """<!doctype html>
     <div class="controls">
       <select id="templateSelect" title="載入模板">
         <option value="">Load template…</option>
+        <option value="hmst-paper">HMST Philological Paper (Tibetology)</option>
         <option value="philology-article">Philology Article (8 Scripts)</option>
         <option value="sanskrit-edition">Sanskrit Critical Edition (Multi-Footnotes)</option>
         <option value="minimal-multilingual">Minimal Multilingual</option>
       </select>
+      <select id="hmstProfile" title="HMST 審查模式">
+        <option value="hmst-en" selected>HMST-EN</option>
+        <option value="hmst-zh">HMST-ZH</option>
+      </select>
+      <button id="lintBtn" title="執行 HMST 語文學格式審查">HMST Audit</button>
       <select id="engineSelect" title="TeX 引擎">
         <option value="lualatex" selected>LuaLaTeX (Recommended)</option>
         <option value="xelatex">XeLaTeX</option>
@@ -378,6 +422,9 @@ STUDIO_HTML = """<!doctype html>
       <button class="macro-btn" data-snippet="\\parspan{}{}">\\parspan</button>
       <button class="macro-btn" data-snippet="\\critnote{}{}">\\critnote</button>
       <button class="macro-btn" data-snippet="\\appnote{}">\\appnote</button>
+      <button class="macro-btn" data-snippet="\\hmstequiv{}{}{}">\\hmstequiv</button>
+      <button class="macro-btn" data-snippet="\\hmstcite{}{}">\\hmstcite</button>
+      <button class="macro-btn" data-snippet="\\foliomark{}">\\foliomark</button>
     </div>
     <div class="translit-bar">
       <select id="translitScheme">
@@ -400,13 +447,23 @@ STUDIO_HTML = """<!doctype html>
     </section>
     <section class="pane">
       <div class="pane-head">
-        <span>PDF Preview</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="tabPdfBtn" class="tab-btn active">PDF Preview</button>
+          <button id="tabLintBtn" class="tab-btn">HMST Audit <span id="lintCountBadge"></span></button>
+        </div>
         <div>
           <a id="downloadPdf" href="/api/pdf" download="lipitex-output.pdf" style="color:var(--accent);text-decoration:none;margin-right:10px;">Download PDF</a>
           <button id="logBtn" style="padding:2px 8px;font-size:11px;">Log</button>
         </div>
       </div>
       <iframe id="pdfFrame" title="PDF Preview"></iframe>
+      <div id="lintPanel" class="lint-panel">
+        <div class="lint-summary">
+          <span id="lintSummaryText">Click “HMST Audit” to check philological conventions (HMST §1–§20).</span>
+          <button id="lintFixBtn" style="padding:3px 9px;font-size:11.5px;">Auto-Fix Safe Issues</button>
+        </div>
+        <div id="lintList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
     </section>
   </main>
 
@@ -438,7 +495,93 @@ STUDIO_HTML = """<!doctype html>
     const translitScheme = document.getElementById("translitScheme");
     const translitInput = document.getElementById("translitInput");
     const translitOut = document.getElementById("translitOut");
+    const hmstProfile = document.getElementById("hmstProfile");
+    const lintPanel = document.getElementById("lintPanel");
+    const lintList = document.getElementById("lintList");
+    const lintSummaryText = document.getElementById("lintSummaryText");
+    const lintCountBadge = document.getElementById("lintCountBadge");
+    const tabPdfBtn = document.getElementById("tabPdfBtn");
+    const tabLintBtn = document.getElementById("tabLintBtn");
     let lastLog = "No build log yet.";
+
+    function switchRightTab(mode) {
+      const showLint = mode === "lint";
+      pdfFrame.style.display = showLint ? "none" : "block";
+      lintPanel.classList.toggle("active", showLint);
+      tabPdfBtn.classList.toggle("active", !showLint);
+      tabLintBtn.classList.toggle("active", showLint);
+    }
+    tabPdfBtn.onclick = () => switchRightTab("pdf");
+    tabLintBtn.onclick = () => switchRightTab("lint");
+
+    function jumpToLine(lineNo) {
+      const lines = editor.value.split("\\n");
+      let pos = 0;
+      for (let i = 0; i < Math.min(lineNo - 1, lines.length); i++) {
+        pos += lines[i].length + 1;
+      }
+      editor.focus();
+      editor.setSelectionRange(pos, pos + (lines[lineNo - 1] || "").length);
+    }
+
+    function renderLintReport(data) {
+      const s = data.summary || {total: 0, errors: 0, warnings: 0, info: 0};
+      lintCountBadge.textContent = s.total ? `(${s.total})` : "(✓)";
+      lintSummaryText.textContent = s.total
+        ? `HMST (${data.profile}): ${s.errors} error(s), ${s.warnings} warning(s), ${s.info} info`
+        : `HMST (${data.profile}): 0 issues — fully compliant!`;
+      lintList.innerHTML = "";
+      (data.issues || []).forEach((it) => {
+        const div = document.createElement("div");
+        div.className = `lint-item sev-${it.severity}`;
+        const meta = document.createElement("div");
+        meta.className = "lint-meta";
+        meta.textContent = `L${it.line}:${it.column} · ${it.rule_id} (${it.section}) · ${it.context}${it.fixable ? " · [auto-fixable]" : ""}`;
+        const msg = document.createElement("div");
+        msg.textContent = it.message + (it.suggestion ? ` → ${it.suggestion}` : "");
+        const ex = document.createElement("div");
+        ex.className = "lint-excerpt";
+        ex.textContent = it.excerpt;
+        div.appendChild(meta);
+        div.appendChild(msg);
+        div.appendChild(ex);
+        div.onclick = () => jumpToLine(it.line);
+        lintList.appendChild(div);
+      });
+    }
+
+    async function runHmstLint() {
+      setStatus(`Running HMST Audit (${hmstProfile.value})…`);
+      const res = await fetch("/api/lint", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({content: editor.value, profile: hmstProfile.value}),
+      });
+      const data = await res.json();
+      renderLintReport(data);
+      switchRightTab("lint");
+      const s = data.summary || {total: 0, errors: 0};
+      setStatus(
+        s.total ? `HMST Audit: ${s.errors} error(s), ${s.warnings} warning(s).` : "HMST Audit passed (0 issues).",
+        s.errors ? "status-err" : (s.total ? "status-warn" : "status-ok")
+      );
+    }
+
+    document.getElementById("lintBtn").onclick = runHmstLint;
+    document.getElementById("lintFixBtn").onclick = async () => {
+      const res = await fetch("/api/lint/fix", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({content: editor.value, profile: hmstProfile.value}),
+      });
+      const data = await res.json();
+      if (data.fixes > 0) {
+        editor.value = data.content;
+        refreshScriptStats();
+      }
+      renderLintReport(data.report);
+      setStatus(`Applied ${data.fixes} safe HMST autofix(es).`, "status-ok");
+    };
 
     function showModal(title, body) {
       modalTitle.textContent = title;
@@ -701,7 +844,7 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
 
                 qs = parse_qs(parsed.query)
                 name = (qs.get("name") or [""])[0]
-                if name not in ("philology-article", "sanskrit-edition", "minimal-multilingual"):
+                if name not in ("hmst-paper", "philology-article", "sanskrit-edition", "minimal-multilingual"):
                     self._send_json({"error": "Unknown template"}, HTTPStatus.BAD_REQUEST)
                     return
                 tpl = TEMPLATES_DIR / name / "main.tex"
@@ -745,6 +888,27 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 analysis = analyze_text(str(body.get("content", "")))
                 counts = {SCRIPT_BY_KEY[k].label: v for k, v in analysis.counts.items()}
                 self._send_json({"counts": counts, "nfdLines": analysis.nfd_lines})
+                return
+
+            if path == "/api/lint":
+                body = self._read_json()
+                content = str(body.get("content", ""))
+                profile = str(body.get("profile", "hmst-en"))
+                if profile not in ("hmst-en", "hmst-zh"):
+                    profile = "hmst-en"
+                report = lint_text(content, filename="main.tex", profile=profile)
+                self._send_json(report.to_dict())
+                return
+
+            if path == "/api/lint/fix":
+                body = self._read_json()
+                content = str(body.get("content", ""))
+                profile = str(body.get("profile", "hmst-en"))
+                if profile not in ("hmst-en", "hmst-zh"):
+                    profile = "hmst-en"
+                fixed, fixes = autofix_text(content, profile=profile)
+                report = lint_text(fixed, filename="main.tex", profile=profile)
+                self._send_json({"content": fixed, "fixes": fixes, "report": report.to_dict()})
                 return
 
             if path == "/api/translit":

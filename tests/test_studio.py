@@ -31,6 +31,30 @@ class TestStudioServer(unittest.TestCase):
                 tdata = json.loads(resp.read().decode("utf-8"))
             self.assertEqual(tdata["result"], "བོད་སྐད་དུ།")
 
+            # Verify HMST lint & autofix Studio endpoints
+            sample_tex = "\\documentclass{article}\n\\begin{document}\nSee ‘grel by kLong-chen-pa.\n\\end{document}\n"
+            lint_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/lint",
+                data=json.dumps({"content": sample_tex, "profile": "hmst-en"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(lint_req, timeout=3) as resp:
+                ldata = json.loads(resp.read().decode("utf-8"))
+            self.assertGreaterEqual(ldata["summary"]["errors"], 2)
+
+            fix_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/lint/fix",
+                data=json.dumps({"content": sample_tex, "profile": "hmst-en"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(fix_req, timeout=3) as resp:
+                fdata = json.loads(resp.read().decode("utf-8"))
+            self.assertGreaterEqual(fdata["fixes"], 2)
+            self.assertIn("’grel", fdata["content"])
+            self.assertIn("Klong-chen-pa", fdata["content"])
+
             self.assertGreater(compute_code_mtime_ms(), 0)
         finally:
             server.shutdown()
