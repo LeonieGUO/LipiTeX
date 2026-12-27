@@ -4,7 +4,7 @@ from setuptools import find_packages, setup
 
 setup(
     name="lipitex",
-    version="0.4.1",
+    version="0.4.2",
     description=(
         "Multilingual philological & linguistic LaTeX suite "
         "(Sanskrit, Tibetan, Tangut, Chinese, IPA, German, English, Russian) with CLI & Studio."

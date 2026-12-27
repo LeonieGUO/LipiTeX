@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -129,6 +130,196 @@ def perform_git_update() -> Dict[str, Any]:
         "commit": after,
         "message": f"Updated {before} -> {after}." if updated else f"Already up to date ({after}).",
     }
+
+
+def _escape_plain_tex(segment: str) -> str:
+    """Escape common LaTeX special chars in plain prose without double-escaping."""
+    out = segment
+    out = re.sub(r"(?<!\\)&", r"\\&", out)
+    out = re.sub(r"(?<!\\)%", r"\\%", out)
+    out = re.sub(r"(?<!\\)#", r"\\#", out)
+    out = re.sub(r"(?<!\\)_", r"\\_", out)
+    return out
+
+
+def _auto_tag_scripts(text: str) -> str:
+    """Wrap raw Tibetan, Tangut, and Devanagari runs in semantic LipiTeX macros."""
+    # Preserve existing LipiTeX macro invocations and footnotes while tagging raw text
+    token_re = re.compile(
+        r"(\\(?:tib|tangut|xixia|skt|iast|zh|footnote|section|subsection|hmst\w+)\{[^{}]*\})"
+    )
+    tib_re = re.compile(r"([\u0F00-\u0FFF]+(?:[ \t]+[\u0F00-\u0FFF]+)*)")
+    tangut_re = re.compile(r"([\U00017000-\U00018AFF\U00018D00-\U00018D7F]+)")
+    deva_re = re.compile(r"([\u0900-\u097F]+(?:[ \t]+[\u0900-\u097F]+)*)")
+
+    parts = token_re.split(text)
+    out: list[str] = []
+    for idx, part in enumerate(parts):
+        if idx % 2 == 1:
+            out.append(part)
+            continue
+        seg = _escape_plain_tex(part)
+        seg = tib_re.sub(lambda m: f"\\tib{{{m.group(1)}}}", seg)
+        seg = tangut_re.sub(lambda m: f"\\tangut{{{m.group(1)}}}", seg)
+        seg = deva_re.sub(lambda m: f"\\skt{{{m.group(1)}}}", seg)
+        out.append(seg)
+    return "".join(out)
+
+
+def wrap_plain_text_to_tex(
+    body_text: str,
+    *,
+    title: str = "Untitled Paper",
+    author: str = "",
+    affiliation: str = "",
+    abstract: str = "",
+    style: str = "hmst-zh",
+) -> str:
+    """Convert plain text or imported Word text into a ready-to-compile LipiTeX document."""
+    raw = (body_text or "").strip()
+    if "\\documentclass" in raw:
+        return raw
+
+    formatted_lines: list[str] = []
+    sec_num = 0
+    for block in re.split(r"\n{2,}", raw) if raw else []:
+        b = block.strip()
+        if not b:
+            continue
+        if b.startswith("## "):
+            heading = _auto_tag_scripts(b[3:].strip())
+            formatted_lines.append(f"\\subsection{{{heading}}}")
+        elif b.startswith("# "):
+            sec_num += 1
+            heading = _auto_tag_scripts(b[2:].strip())
+            if style == "hmst-en":
+                formatted_lines.append(f"\\hmstsection{{{sec_num}}}{{{heading}}}")
+            else:
+                formatted_lines.append(f"\\section{{{heading}}}")
+        else:
+            formatted_lines.append(_auto_tag_scripts(b))
+
+    body = "\n\n".join(formatted_lines) or "在此開始輸入正文內容。按 Enter 兩次即可換段。"
+    safe_title = _auto_tag_scripts(title.strip() or "Untitled Paper")
+    safe_author = _auto_tag_scripts(author.strip())
+    safe_affil = _auto_tag_scripts(affiliation.strip())
+    safe_abs = _auto_tag_scripts(abstract.strip())
+
+    if style == "hmst-en":
+        author_line = safe_author + (f" ({safe_affil})" if safe_affil else "")
+        abs_block = f"\\hmstprologue\n{safe_abs}\n\n" if safe_abs else ""
+        return (
+            "% !TEX program = lualatex\n"
+            "\\documentclass[12pt,a4paper,twoside]{article}\n"
+            "\\usepackage[margin=2.6cm]{geometry}\n"
+            "\\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black]{hyperref}\n"
+            "\\usepackage[mainlang=english]{lipitex}\n"
+            "\\usepackage[perpage=true,appmarkstyle=plain]{lipitex-crit}\n"
+            "\\usepackage{lipitex-hmst}\n\n"
+            f"\\hmstshorttitle{{{safe_title}}}\n\n"
+            "\\begin{document}\n"
+            "\\thispagestyle{hmstfirst}\n\n"
+            "\\begin{center}\n"
+            f"  {{\\large\\bfseries {safe_title}}}\\par\n"
+            + (f"  \\vspace{{0.5em}}\n  {{\\normalsize {author_line}}}\\par\n" if author_line else "")
+            + "  \\vspace{1.0em}\n"
+            "\\end{center}\n\n"
+            + abs_block
+            + body
+            + "\n\n\\end{document}\n"
+        )
+
+    mainlang = "english"
+    author_cmd = safe_author + (f" \\\\ \\small {safe_affil}" if safe_affil else "")
+    abs_block = f"\\begin{{abstract}}\n{safe_abs}\n\\end{{abstract}}\n\n" if safe_abs else ""
+    return (
+        "% !TEX program = lualatex\n"
+        f"\\documentclass[mainlang={mainlang}]{{lipitex-article}}\n\n"
+        f"\\title{{{safe_title}}}\n"
+        + (f"\\author{{{author_cmd}}}\n" if author_cmd else "\\author{}\n")
+        + "\\date{\\today}\n\n"
+        "\\begin{document}\n"
+        "\\maketitle\n\n"
+        + abs_block
+        + body
+        + "\n\n\\end{document}\n"
+    )
+
+
+def diagnose_build_log(log_text: str) -> list[Dict[str, Any]]:
+    """Translate cryptic TeX log errors into beginner-friendly Chinese guidance."""
+    hints: list[Dict[str, Any]] = []
+    if not log_text:
+        return hints
+
+    lines = log_text.splitlines()
+    for idx, line in enumerate(lines):
+        if not line.startswith("! "):
+            continue
+        err = line[2:].strip()
+        line_no: Optional[int] = None
+        for nxt in lines[idx + 1 : idx + 6]:
+            m = re.match(r"l\.(\d+)\b", nxt.strip())
+            if m:
+                line_no = int(m.group(1))
+                break
+
+        if "Undefined control sequence" in err:
+            cmd = ""
+            if idx + 1 < len(lines):
+                m_cmd = re.search(r"(\\[A-Za-z@]+)\s*$", lines[idx + 1])
+                if m_cmd:
+                    cmd = m_cmd.group(1)
+            hints.append(
+                {
+                    "line": line_no,
+                    "summary": f"使用了系統不認識的指令 {cmd or ''}".strip(),
+                    "tip": "檢查是否拼錯了指令名稱（例如 \\tib、\\iast、\\tangut），或是忘了載入對應套件。",
+                }
+            )
+        elif "Misplaced alignment tab character &" in err:
+            hints.append(
+                {
+                    "line": line_no,
+                    "summary": "正文中出現未轉義的「&」符號",
+                    "tip": "在 LaTeX 裡「&」保留給表格分欄使用；若要在正文寫 &，請改成 \\&。",
+                }
+            )
+        elif "Missing $ inserted" in err or "Extra }" in err or "Missing } inserted" in err:
+            hints.append(
+                {
+                    "line": line_no,
+                    "summary": "大括號 { } 數量不對稱，或正文中含有底線「_」/ 上標「^」",
+                    "tip": "檢查該行的大括號 { 與 } 是否成對；若正文中有底線 _，請改成 \\_。",
+                }
+            )
+        elif "Runaway argument" in err or "File ended while scanning" in err:
+            hints.append(
+                {
+                    "line": line_no,
+                    "summary": "某個指令的大括號 { 忘了關閉 }",
+                    "tip": "往上檢查最近使用的 \\section{...}、\\tib{...} 或 \\footnote{...}，補上缺少的右括號 }。",
+                }
+            )
+        elif "cannot be found" in err or "font" in err.lower():
+            hints.append(
+                {
+                    "line": line_no,
+                    "summary": "找不到指定的字體檔案",
+                    "tip": "請點擊右上角「⋯ → 系統環境診斷 (Doctor)」檢查系統已安裝的梵、藏、西夏與中文字體。",
+                }
+            )
+        else:
+            hints.append(
+                {
+                    "line": line_no,
+                    "summary": err,
+                    "tip": "可點擊行號跳至錯誤附近檢查語法，或展開下方原始紀錄查看細節。",
+                }
+            )
+        if len(hints) >= 5:
+            break
+    return hints
 
 
 def _ensure_workspace() -> Path:
@@ -357,6 +548,27 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 self._send_json({"result": result})
                 return
 
+            if path == "/api/document":
+                body = self._read_json()
+                content = str(body.get("content", ""))
+                main_tex = _ensure_workspace()
+                main_tex.write_text(content, encoding="utf-8")
+                self._send_json({"ok": True, "bytes": len(content.encode("utf-8"))})
+                return
+
+            if path == "/api/wrap-tex":
+                body = self._read_json()
+                wrapped = wrap_plain_text_to_tex(
+                    str(body.get("content", "")),
+                    title=str(body.get("title", "Untitled Paper")),
+                    author=str(body.get("author", "")),
+                    affiliation=str(body.get("affiliation", "")),
+                    abstract=str(body.get("abstract", "")),
+                    style=str(body.get("style", "hmst-zh")),
+                )
+                self._send_json({"ok": True, "content": wrapped})
+                return
+
             if path == "/api/build":
                 body = self._read_json()
                 content = str(body.get("content", ""))
@@ -369,16 +581,18 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                     if res.log_path and res.log_path.is_file():
                         log_text = res.log_path.read_text(encoding="utf-8", errors="replace")
                         log_tail = "\n".join(log_text.splitlines()[-120:])
+                    hints = [] if (res.returncode == 0 and res.pdf_path is not None) else diagnose_build_log(log_tail)
                     self._send_json(
                         {
                             "ok": res.returncode == 0 and res.pdf_path is not None,
                             "returncode": res.returncode,
                             "missingCharacters": res.missing_characters,
                             "log": log_tail,
+                            "hints": hints,
                         }
                     )
                 except Exception as exc:
-                    self._send_json({"ok": False, "log": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+                    self._send_json({"ok": False, "log": str(exc), "hints": []}, HTTPStatus.INTERNAL_SERVER_ERROR)
                 return
 
             if path == "/api/update":

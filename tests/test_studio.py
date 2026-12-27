@@ -6,7 +6,12 @@ import unittest
 import urllib.request
 from http.server import ThreadingHTTPServer
 
-from lipitex.studio import compute_code_mtime_ms, create_handler
+from lipitex.studio import (
+    compute_code_mtime_ms,
+    create_handler,
+    diagnose_build_log,
+    wrap_plain_text_to_tex,
+)
 
 
 class TestStudioServer(unittest.TestCase):
@@ -55,11 +60,35 @@ class TestStudioServer(unittest.TestCase):
             self.assertIn("’grel", fdata["content"])
             self.assertIn("Klong-chen-pa", fdata["content"])
 
-            # Verify Studio UI HTML, Lexicon API, and Markdown Report API
+            # Verify Studio UI HTML, Tibetan font routing, Lexicon API, and Markdown Report API
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as resp:
                 html = resp.read().decode("utf-8")
             self.assertIn("格式校對", html)
+            self.assertIn("寫作與排版", html)
             self.assertIn("規範條目庫", html)
+            self.assertIn("LipiTibetan", html)
+            self.assertIn("U+0F00-0FFF", html)
+
+            # Verify novice plain-text-to-LaTeX wrapper endpoint
+            wrap_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/wrap-tex",
+                data=json.dumps({
+                    "title": "藏文與西夏文測試",
+                    "author": "測試作者",
+                    "content": "# 導言\n\n藏文 བོད་སྐད་དུ། 與西夏文 𗴂𗹭 100% & 正常。",
+                    "style": "hmst-zh",
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(wrap_req, timeout=3) as resp:
+                wdata = json.loads(resp.read().decode("utf-8"))
+            self.assertTrue(wdata["ok"])
+            self.assertIn("\\documentclass", wdata["content"])
+            self.assertIn("\\section{導言}", wdata["content"])
+            self.assertIn("\\tib{བོད་སྐད་དུ།}", wdata["content"])
+            self.assertIn("\\tangut{𗴂𗹭}", wdata["content"])
+            self.assertIn("100\\% \\&", wdata["content"])
 
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/lexicon", timeout=3) as resp:
                 lex = json.loads(resp.read().decode("utf-8"))
@@ -79,6 +108,22 @@ class TestStudioServer(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+
+    def test_novice_helpers(self) -> None:
+        wrapped = wrap_plain_text_to_tex(
+            "## 小節\n\n梵文 प्रज्ञा 與藏文 ཤེས་རབ།。",
+            title="Test",
+            style="hmst-en",
+        )
+        self.assertIn("\\subsection{小節}", wrapped)
+        self.assertIn("\\skt{प्रज्ञा}", wrapped)
+        self.assertIn("\\tib{ཤེས་རབ།}", wrapped)
+
+        hints = diagnose_build_log("! Misplaced alignment tab character &.\nl.12 Foo & Bar\n")
+        self.assertEqual(len(hints), 1)
+        self.assertEqual(hints[0]["line"], 12)
+        self.assertIn("&", hints[0]["summary"])
 
 
 if __name__ == "__main__":
