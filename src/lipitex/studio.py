@@ -35,10 +35,126 @@ from lipitex.translit import hk_to_iast, wylie_to_tibetan
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE_DIR = PROJECT_ROOT / "data" / "workspace"
+STUDIO_CONFIG_PATH = PROJECT_ROOT / "data" / "studio_config.json"
 TEMPLATES_DIR = PROJECT_ROOT / "templates"
 ASSETS_DIR = PROJECT_ROOT / "assets"
 STUDIO_UI_PATH = Path(__file__).resolve().with_name("studio_ui.html")
 DEFAULT_PORT = 3198
+
+
+def load_studio_config() -> Dict[str, Any]:
+    """Read optional local-only Studio workspace config (gitignored under data/)."""
+    if STUDIO_CONFIG_PATH.is_file():
+        try:
+            data = json.loads(STUDIO_CONFIG_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {}
+
+
+def get_workspace_dir() -> Path:
+    """Resolve active workspace directory (env override -> local config -> bundled workspace)."""
+    env_ws = os.environ.get("LIPITEX_WORKSPACE", "").strip()
+    if env_ws:
+        p = Path(env_ws).expanduser().resolve()
+        if p.is_dir():
+            return p
+    cfg_ws = str(load_studio_config().get("workspace", "")).strip()
+    if cfg_ws:
+        p = Path(cfg_ws).expanduser().resolve()
+        if p.is_dir():
+            return p
+    return WORKSPACE_DIR
+
+
+def _safe_workspace_file(ws_dir: Path, rel_path: str) -> Path:
+    """Resolve a relative path strictly inside ws_dir to prevent directory traversal."""
+    ws_resolved = ws_dir.resolve()
+    clean = (rel_path or "main.tex").lstrip("/").strip() or "main.tex"
+    target = (ws_resolved / clean).resolve()
+    if ws_resolved not in target.parents and target != ws_resolved:
+        raise ValueError("Path escapes active workspace")
+    return target
+
+
+def _extract_tex_label(path: Path, rel: str) -> str:
+    """Derive a human-readable chapter/file label from the first heading or comment."""
+    try:
+        head = path.read_text(encoding="utf-8", errors="replace")[:900]
+    except OSError:
+        return rel
+    for pat in (
+        r"\\thesischapterinline\{(?:\\textbf\{)?([^{}]+)",
+        r"\\(?:section|hmstsection\{[^{}]*\})\{([^{}]+)",
+        r"^%\s*[^\n—-]*[—-]\s*(.+)$",
+    ):
+        m = re.search(pat, head, re.MULTILINE)
+        if m:
+            title = re.sub(r"\\[a-zA-Z]+\{([^{}]*)\}", r"\1", m.group(1)).strip()
+            title = re.sub(r"\s+", " ", title)
+            if title and len(title) <= 44:
+                return f"{title} ({path.name})"
+    return rel
+
+
+def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
+    """List workspace .tex files ordered by master main.tex \\input{} order."""
+    ws_resolved = ws_dir.resolve()
+    main_tex = ws_resolved / "main.tex"
+    ordered_rels: list[str] = []
+    seen: set[str] = set()
+
+    if main_tex.is_file():
+        ordered_rels.append("main.tex")
+        seen.add("main.tex")
+        main_txt = main_tex.read_text(encoding="utf-8", errors="replace")
+        for m in re.finditer(r"\\(?:input|include)\{([^{}]+)\}", main_txt):
+            ref = m.group(1).strip()
+            if not ref.endswith(".tex"):
+                ref += ".tex"
+            cand = ws_resolved / ref
+            if cand.is_file() and ref not in seen:
+                ordered_rels.append(ref)
+                seen.add(ref)
+
+    for p in sorted(ws_resolved.rglob("*.tex")):
+        rel = p.relative_to(ws_resolved).as_posix()
+        if rel not in seen and not any(part.startswith(".") for part in p.relative_to(ws_resolved).parts):
+            ordered_rels.append(rel)
+            seen.add(rel)
+
+    files = [{"path": rel, "label": _extract_tex_label(ws_resolved / rel, rel)} for rel in ordered_rels]
+
+    # If main.tex is a multi-file master wrapper, open the first content section by default
+    default_file = "main.tex"
+    cfg_default = str(load_studio_config().get("defaultFile", "")).strip()
+    if cfg_default and cfg_default in seen:
+        default_file = cfg_default
+    elif len(ordered_rels) > 1:
+        section_files = [r for r in ordered_rels if r.startswith("sections/")]
+        if section_files:
+            default_file = section_files[0]
+
+    cfg_profile = str(load_studio_config().get("defaultProfile", "")).strip()
+    if cfg_profile not in ("hmst-en", "hmst-zh"):
+        # Auto-detect Chinese-dominant default file -> hmst-zh
+        default_path = ws_resolved / default_file
+        if default_path.is_file():
+            sample = default_path.read_text(encoding="utf-8", errors="replace")[:4000]
+            cjk_cnt = len(re.findall(r"[\u4E00-\u9FFF]", sample))
+            cfg_profile = "hmst-zh" if cjk_cnt >= 60 else "hmst-en"
+        else:
+            cfg_profile = "hmst-en"
+
+    return {
+        "workspaceName": ws_resolved.name,
+        "files": files,
+        "defaultFile": default_file,
+        "defaultProfile": cfg_profile,
+        "hasPdf": (ws_resolved / "main.pdf").is_file(),
+    }
 
 
 def get_git_info() -> Dict[str, Any]:
@@ -323,8 +439,9 @@ def diagnose_build_log(log_text: str) -> list[Dict[str, Any]]:
 
 
 def _ensure_workspace() -> Path:
-    WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
-    main_tex = WORKSPACE_DIR / "main.tex"
+    ws_dir = get_workspace_dir()
+    ws_dir.mkdir(parents=True, exist_ok=True)
+    main_tex = ws_dir / "main.tex"
     if not main_tex.is_file():
         src = TEMPLATES_DIR / "hmst-paper" / "main.tex"
         if not src.is_file():
@@ -420,13 +537,34 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 )
                 return
 
+            if path == "/api/files":
+                _ensure_workspace()
+                ws_dir = get_workspace_dir()
+                self._send_json(list_workspace_tex_files(ws_dir))
+                return
+
             if path == "/api/document":
-                main_tex = _ensure_workspace()
-                pdf_path = WORKSPACE_DIR / "main.pdf"
+                _ensure_workspace()
+                ws_dir = get_workspace_dir()
+                meta = list_workspace_tex_files(ws_dir)
+                qs = parse_qs(parsed.query)
+                req_file = (qs.get("file") or [meta["defaultFile"]])[0]
+                try:
+                    target = _safe_workspace_file(ws_dir, req_file)
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                    return
+                if not target.is_file():
+                    self._send_json({"error": f"File not found: {req_file}"}, HTTPStatus.NOT_FOUND)
+                    return
+                pdf_path = ws_dir / "main.pdf"
                 self._send_json(
                     {
-                        "content": main_tex.read_text(encoding="utf-8"),
+                        "file": target.relative_to(ws_dir.resolve()).as_posix(),
+                        "content": target.read_text(encoding="utf-8", errors="replace"),
                         "hasPdf": pdf_path.is_file(),
+                        "workspaceName": meta["workspaceName"],
+                        "defaultProfile": meta["defaultProfile"],
                     }
                 )
                 return
@@ -449,7 +587,7 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 return
 
             if path == "/api/pdf":
-                pdf_path = WORKSPACE_DIR / "main.pdf"
+                pdf_path = get_workspace_dir() / "main.pdf"
                 if not pdf_path.is_file():
                     self.send_error(HTTPStatus.NOT_FOUND, "No PDF built yet.")
                     return
@@ -551,9 +689,17 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
             if path == "/api/document":
                 body = self._read_json()
                 content = str(body.get("content", ""))
-                main_tex = _ensure_workspace()
-                main_tex.write_text(content, encoding="utf-8")
-                self._send_json({"ok": True, "bytes": len(content.encode("utf-8"))})
+                rel_file = str(body.get("file", "main.tex"))
+                _ensure_workspace()
+                ws_dir = get_workspace_dir()
+                try:
+                    target = _safe_workspace_file(ws_dir, rel_file)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                    return
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content, encoding="utf-8")
+                self._send_json({"ok": True, "file": rel_file, "bytes": len(content.encode("utf-8"))})
                 return
 
             if path == "/api/wrap-tex":
@@ -573,10 +719,14 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 body = self._read_json()
                 content = str(body.get("content", ""))
                 engine = str(body.get("engine", "lualatex"))
+                rel_file = str(body.get("file", "main.tex"))
                 main_tex = _ensure_workspace()
-                main_tex.write_text(content, encoding="utf-8")
+                ws_dir = get_workspace_dir()
                 try:
-                    res = build_tex(main_tex, engine=engine, output_dir=WORKSPACE_DIR, use_latexmk=True)
+                    target = _safe_workspace_file(ws_dir, rel_file)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(content, encoding="utf-8")
+                    res = build_tex(main_tex, engine=engine, output_dir=ws_dir, use_latexmk=True)
                     log_tail = ""
                     if res.log_path and res.log_path.is_file():
                         log_text = res.log_path.read_text(encoding="utf-8", errors="replace")

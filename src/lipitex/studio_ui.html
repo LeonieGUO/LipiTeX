@@ -1095,6 +1095,8 @@
         <span>LipiTeX</span>
       </div>
       <span id="filePill" class="file-pill" title="目前開啟的檔案">main.tex</span>
+      <select id="fileSwitcher" style="display:none;max-width:250px;border-radius:999px;padding:4px 11px;font-size:12px;background:rgba(15,23,42,0.045);border-color:transparent;font-weight:500;" title="切換論文各章節檔案"></select>
+      <button id="saveFileBtn" class="btn ghost pill sm" style="display:none;" title="儲存目前章節至本機檔案 (⌘S)">儲存</button>
       <button id="newPaperBtn" class="btn soft pill sm" title="透過表單引導新建論文，完全不需手寫 LaTeX 語法">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
         新建論文
@@ -1572,6 +1574,8 @@
       insKind: "tib",
       insSnippet: "",
       pdfUrl: "",
+      files: [],
+      isMultiFile: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -1655,7 +1659,7 @@
 
     function updateNoviceBanner() {
       const txt = state.content.trim();
-      const looksPlain = txt.length > 0 && !txt.includes("\\documentclass");
+      const looksPlain = txt.length > 0 && !txt.includes("\\documentclass") && !state.isMultiFile;
       $("noviceBanner").classList.toggle("show", looksPlain);
     }
 
@@ -1839,12 +1843,12 @@
       // while preserving every character in order so issue highlight offsets stay exact.
       const nestedArg = "(?:[^{}]|\\{[^{}]*\\})*";
       const tokenRe = new RegExp(
-        `\\\\(section|subsection|subsubsection|hmstsection|hmstsubsection)\\{(${nestedArg})\\}(?:\\{(${nestedArg})\\})?` +
-        `|\\\\(tib|iast|skt|tangut|xixia|zh|meaningq|textit|textbf|hmsttitle|hmstterm|footnote)\\{([^{}]*)\\}` +
+        `\\\\(section|subsection|subsubsection|hmstsection|hmstsubsection|thesischapterinline|thesissubsection)\\{(${nestedArg})\\}(?:\\{(${nestedArg})\\})?` +
+        `|\\\\(tib|iast|skt|tangut|xixia|zh|meaningq|textit|textbf|hmsttitle|hmstterm|footnote|url)\\{(${nestedArg})\\}` +
         `|\\\\begin\\{(?:tibetan|sanskrit|tangutblock|chinese|hmstquote|hmstedition|center)\\}` +
         `|\\\\end\\{(?:tibetan|sanskrit|tangutblock|chinese|hmstquote|hmstedition|center|document)\\}` +
-        `|\\\\(?:maketitle|thispagestyle\\{[^{}]*\\}|hmstprologue|hmstepilogue|noindent|par|vspace\\{[^{}]*\\})` +
-        `|\\\\&`,
+        `|\\\\(?:maketitle|thispagestyle\\{[^{}]*\\}|hmstprologue|hmstepilogue|noindent|par|vspace\\{[^{}]*\\}|Large|bfseries|cjkheiti|clearpage)` +
+        `|\\\\textasciitilde\\{\\}|\\\\&|\\\\\\{|\\\\\\}`,
         "g"
       );
 
@@ -1856,12 +1860,18 @@
         const full = m[0];
         if (full === "\\&") {
           res += `<span class="tex-syntax">\\</span>&amp;`;
+        } else if (full === "\\{") {
+          res += `<span class="tex-syntax">\\</span>{`;
+        } else if (full === "\\}") {
+          res += `<span class="tex-syntax">\\</span>}`;
+        } else if (full === "\\textasciitilde{}") {
+          res += `<span class="tex-syntax">\\textasciitilde{}</span>~`;
         } else if (m[1]) {
           // Section / subsection heading (may contain nested \tib{}, \tangut{}, \zh{}, etc.)
           const cmd = m[1];
           const arg1 = m[2] || "";
           const arg2 = m[3];
-          const cls = (cmd === "section" || cmd === "hmstsection") ? "tex-sec-title" : "tex-subsec-title";
+          const cls = (cmd === "section" || cmd === "hmstsection" || cmd === "thesischapterinline") ? "tex-sec-title" : "tex-subsec-title";
           if (arg2 !== undefined) {
             res += `<span class="${cls}"><span class="tex-syntax">\\${cmd}{</span>${decorateCleanLatex(arg1)}. <span class="tex-syntax">}{</span>${decorateCleanLatex(arg2)}<span class="tex-syntax">}</span></span>`;
           } else {
@@ -1869,7 +1879,7 @@
           }
         } else if (m[4]) {
           const name = m[4];
-          const inner = escapeHtml(m[5] || "");
+          const inner = name === "footnote" ? decorateCleanLatex(m[5] || "") : escapeHtml(m[5] || "");
           const clsMap = {
             tib: "tex-tib-run",
             iast: "tex-italic",
@@ -2742,8 +2752,8 @@
       const lines = state.content.split("\n");
       const items = [];
       lines.forEach((line, idx) => {
-        const m1 = line.match(/\\(?:section|hmstsection\{[^{}]*\})\{(.+)\}/);
-        const m2 = line.match(/\\(?:subsection|hmstsubsection\{[^{}]*\})\{(.+)\}/);
+        const m1 = line.match(/\\(?:section|hmstsection\{[^{}]*\}|thesischapterinline)\{(.+)\}/);
+        const m2 = line.match(/\\(?:subsection|hmstsubsection\{[^{}]*\}|thesissubsection)\{(.+)\}/);
         if (m1) items.push({ level: 1, title: stripInlineLatex(m1[1]), line: idx + 1 });
         else if (m2) items.push({ level: 2, title: stripInlineLatex(m2[1]), line: idx + 1 });
       });
@@ -2834,8 +2844,46 @@
       } catch (_) {}
     }
 
+    async function saveCurrentFile() {
+      const res = await fetch("/api/document", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ file: state.filename, content: state.content }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setStatus(`已儲存 ${state.filename} 至本機工作區。`, "st-ok");
+      }
+      return data.ok;
+    }
+    $("saveFileBtn").onclick = saveCurrentFile;
+
+    async function loadWorkspaceFile(relPath) {
+      const res = await fetch(`/api/document?file=${encodeURIComponent(relPath)}`);
+      const doc = await res.json();
+      if (doc.error) {
+        setStatus(`無法開啟 ${relPath}：${doc.error}`, "st-err");
+        return;
+      }
+      state.filename = doc.file || relPath;
+      $("filePill").textContent = state.filename;
+      $("texFileLabel").textContent = state.filename;
+      if ($("fileSwitcher").style.display !== "none") {
+        $("fileSwitcher").value = state.filename;
+      }
+      state.keptKeys.clear();
+      state.modifiedCount = 0;
+      setDocumentContent(doc.content || "", { pushHistory: false, relint: true });
+    }
+
+    $("fileSwitcher").onchange = async () => {
+      const nextFile = $("fileSwitcher").value;
+      if (!nextFile || nextFile === state.filename) return;
+      await loadWorkspaceFile(nextFile);
+    };
+
     async function compileDoc() {
-      if (!state.content.includes("\\documentclass")) {
+      if (!state.isMultiFile && !state.content.includes("\\documentclass")) {
         if (confirm("目前內容是純文字（尚未包含 LaTeX 論文檔頭），是否要讓系統自動幫您包裝成可排版的論文後立即生成 PDF？")) {
           await $("wrapPlainBtn").onclick();
         } else {
@@ -2843,13 +2891,13 @@
         }
       }
       const eng = $("engineSelect").value;
-      setStatus(`正在使用 ${eng} 排版並生成 PDF…`);
+      setStatus(`正在儲存 ${state.filename} 並使用 ${eng} 排版生成 PDF…`);
       $("buildBtn").disabled = true;
       try {
         const res = await fetch("/api/build", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: state.content, engine: eng }),
+          body: JSON.stringify({ file: state.filename, content: state.content, engine: eng }),
         });
         const data = await res.json();
         state.lastLog = data.log || "無輸出紀錄。";
@@ -2919,13 +2967,29 @@
     // Boot
     // =====================================================================
     async function init() {
-      const [hRes, docRes] = await Promise.all([fetch("/api/health"), fetch("/api/document")]);
+      const [hRes, filesRes] = await Promise.all([fetch("/api/health"), fetch("/api/files")]);
       const health = await hRes.json();
-      const doc = await docRes.json();
+      const meta = await filesRes.json();
       $("versionBadge").textContent = `v${health.version} (${health.commit || "local"})`;
+
+      state.files = meta.files || [];
+      state.isMultiFile = state.files.length > 1;
+      if (state.isMultiFile) {
+        const sw = $("fileSwitcher");
+        sw.innerHTML = state.files.map((f) => `<option value="${escapeHtml(f.path)}">${escapeHtml(f.label)}</option>`).join("");
+        sw.style.display = "inline-block";
+        $("filePill").style.display = "none";
+        $("saveFileBtn").style.display = "inline-flex";
+      }
+
+      if (meta.defaultProfile === "hmst-zh" || meta.defaultProfile === "hmst-en") {
+        state.profile = meta.defaultProfile;
+        document.querySelectorAll("#profileSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.profile === state.profile));
+      }
+
       await loadLexicon();
-      setDocumentContent(doc.content || "", { pushHistory: false, relint: true });
-      if (doc.hasPdf) {
+      await loadWorkspaceFile(meta.defaultFile || "main.tex");
+      if (meta.hasPdf) {
         $("pdfEmpty").classList.add("hidden");
         state.pdfUrl = `/api/pdf?t=${Date.now()}`;
         syncPdfFrame();
