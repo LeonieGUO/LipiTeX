@@ -386,14 +386,204 @@
     .novice-banner.show { display: flex; }
 
     /* =====================================================================
-       5. View 1: Proofread Workspace (Clean Paper + Right Cards)
+       4b. Launchpad Home Page (Apple Pages / Google Workspace Style)
        ===================================================================== */
+    .home-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 36px 24px 56px;
+      background: radial-gradient(circle at 18% 0%, rgba(0, 113, 227, 0.06) 0%, transparent 46%),
+                  radial-gradient(circle at 86% 6%, rgba(99, 102, 241, 0.05) 0%, transparent 42%),
+                  var(--canvas);
+    }
+    .home-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .home-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .home-hero-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .home-hero-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+    .home-hero h1 {
+      margin: 0 0 4px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+    }
+    .home-hero p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .home-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .action-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .action-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 113, 227, 0.35);
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    }
+    .action-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .action-icon.blue { background: #eaf3ff; color: var(--accent); }
+    .action-icon.purple { background: #f3e8ff; color: #7c3aed; }
+    .action-icon.green { background: #e6f4ea; color: var(--ok); }
+    .action-card strong { display: block; font-size: 14.5px; font-weight: 650; color: var(--ink); margin-bottom: 4px; }
+    .action-card span { display: block; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    .home-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .home-sec-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+    }
+    .ws-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .ws-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), border-color 0.16s var(--ease);
+    }
+    .ws-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 113, 227, 0.4);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+    .ws-card.current {
+      border-color: rgba(0, 113, 227, 0.32);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+    .ws-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ws-title {
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--ink);
+      line-height: 1.45;
+      font-family: var(--font-doc);
+    }
+    .ws-path {
+      font-size: 11.5px;
+      color: var(--subtle);
+      font-family: var(--font-mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ws-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ws-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.055);
+      color: var(--ink-2);
+    }
+    .ws-badge.blue { background: var(--accent-soft); color: var(--accent); }
+    .ws-badge.green { background: var(--ok-bg); color: var(--ok); }
+
+    .tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .tpl-card {
+      padding: 13px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s var(--ease);
+    }
+    .tpl-card:hover { border-color: var(--accent); background: #fafcff; transform: translateY(-1px); }
+    .tpl-card strong { display: block; font-size: 13px; color: var(--ink); margin-bottom: 3px; }
+    .tpl-card span { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+    /* =====================================================================
+       5. View 1: Proofread Workspace (Unified TOC + Clean Paper + Right Cards)
+       ===================================================================== */
+    .proof-workspace {
+      flex: 1;
+      display: flex;
+      gap: 14px;
+      padding: 14px 18px;
+      min-height: 0;
+    }
     .proof-main {
       flex: 1;
       display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.95fr);
+      grid-template-columns: minmax(0, 1.55fr) minmax(330px, 0.95fr);
       gap: 14px;
-      padding: 14px 18px;
+      min-width: 0;
       min-height: 0;
     }
     .card-pane {
@@ -761,7 +951,7 @@
       min-height: 0;
     }
     .outline-pane {
-      width: 220px;
+      width: 248px;
       flex-shrink: 0;
       display: none;
       flex-direction: column;
@@ -775,25 +965,57 @@
     .outline-list {
       flex: 1;
       overflow-y: auto;
-      padding: 8px;
+      padding: 8px 8px 14px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
+    .toc-group-label {
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--subtle);
+      padding: 10px 10px 4px;
+      letter-spacing: 0.3px;
+    }
+    .toc-group-label:first-child { padding-top: 4px; }
     .outline-item {
       border: none;
       background: transparent;
       text-align: left;
       padding: 7px 10px;
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 12.5px;
       color: var(--ink-2);
       cursor: pointer;
-      line-height: 1.35;
+      line-height: 1.4;
       font-family: var(--font-doc);
+      transition: background 0.12s, color 0.12s;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
     }
-    .outline-item.sub { padding-left: 22px; font-size: 12px; color: var(--muted); }
-    .outline-item:hover { background: var(--accent-soft); color: var(--accent); }
+    .outline-item.sub { padding-left: 24px; font-size: 12px; color: var(--muted); }
+    .outline-item:hover { background: rgba(15, 23, 42, 0.05); color: var(--ink); }
+    .outline-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    details.toc-advanced {
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+    }
+    details.toc-advanced summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      color: var(--subtle);
+      font-weight: 550;
+    }
+    details.toc-advanced summary::-webkit-details-marker { display: none; }
+    details.toc-advanced summary:hover { color: var(--ink-2); }
 
     .tex-split {
       flex: 1;
@@ -1077,12 +1299,16 @@
     .ins-choice strong { display: block; font-size: 12.5px; color: var(--ink); margin-bottom: 2px; }
     .ins-choice span { display: block; font-size: 11px; color: var(--muted); }
 
+    @media (max-width: 1180px) {
+      .topbar { display: flex; justify-content: space-between; padding: 0 12px; gap: 8px; }
+      .file-pill, #fileSwitcher { display: none !important; }
+      .nav-tab { padding: 5px 10px; font-size: 12.5px; }
+      #guideBtn { display: none; }
+    }
     @media (max-width: 1060px) {
-      .topbar { grid-template-columns: auto 1fr auto; padding: 0 12px; }
-      .file-pill { display: none; }
       .proof-main { grid-template-columns: 1fr; }
       .tex-split { grid-template-columns: 1fr; }
-      .guide-grid, .form-grid, .inserter-grid { grid-template-columns: 1fr; }
+      .guide-grid, .form-grid, .inserter-grid, .home-actions, .ws-grid, .tpl-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -1090,21 +1316,21 @@
   <!-- TOP FROSTED NAVIGATION BAR -->
   <header class="topbar">
     <div class="topbar-left">
-      <div class="brand">
+      <button id="brandHomeBtn" class="brand" style="background:none;border:none;padding:0;cursor:pointer;" title="回到啟動頁（切換論文資料夾）">
         <img src="/assets/lipitex-icon.png" alt="LipiTeX" />
         <span>LipiTeX</span>
-      </div>
-      <span id="filePill" class="file-pill" title="目前開啟的檔案">main.tex</span>
-      <select id="fileSwitcher" style="display:none;max-width:250px;border-radius:999px;padding:4px 11px;font-size:12px;background:rgba(15,23,42,0.045);border-color:transparent;font-weight:500;" title="切換論文各章節檔案"></select>
-      <button id="saveFileBtn" class="btn ghost pill sm" style="display:none;" title="儲存目前章節至本機檔案 (⌘S)">儲存</button>
-      <button id="newPaperBtn" class="btn soft pill sm" title="透過表單引導新建論文，完全不需手寫 LaTeX 語法">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-        新建論文
       </button>
+      <span id="filePill" class="file-pill" title="目前開啟的檔案">main.tex</span>
+      <select id="fileSwitcher" style="display:none;max-width:170px;border-radius:999px;padding:4px 10px;font-size:12px;background:rgba(15,23,42,0.045);border-color:transparent;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="切換論文各章節檔案"></select>
+      <button id="saveFileBtn" class="btn ghost pill sm" style="display:none;" title="儲存目前章節至本機檔案 (⌘S)">儲存</button>
     </div>
 
     <nav class="nav-tabs" aria-label="工作模式">
-      <button class="nav-tab active" data-view="proof">
+      <button class="nav-tab active" data-view="home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        啟動頁
+      </button>
+      <button class="nav-tab" data-view="proof">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         格式校對
       </button>
@@ -1140,6 +1366,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
         </button>
         <div id="moreMenu" class="dropdown-menu">
+          <button id="newPaperBtn" class="menu-item"><span>✨ 新建論文精靈</span></button>
           <button id="exportReportBtn" class="menu-item"><span>匯出 HMST 審查報告 (.md)</span></button>
           <button id="doctorBtn" class="menu-item"><span>系統與字體診斷 (Doctor)</span></button>
           <button id="updateBtn" class="menu-item"><span>檢查更新 (GitHub)</span></button>
@@ -1150,6 +1377,97 @@
     </div>
   </header>
 
+  <!-- =====================================================================
+       VIEW 0: LAUNCHPAD HOME PAGE (Select Paper Folder / New Paper / Import)
+       ===================================================================== -->
+  <section id="view-home" class="view active">
+    <div class="home-scroll">
+      <div class="home-inner">
+        <div class="home-hero">
+          <div class="home-hero-left">
+            <img class="home-hero-icon" src="/assets/lipitex-icon.png" alt="LipiTeX" />
+            <div>
+              <h1>歡迎使用 LipiTeX</h1>
+              <p>選擇本機論文資料夾繼續撰寫與 HMST 校對，或免寫語法直接建立新論文。</p>
+            </div>
+          </div>
+          <button id="homeContinueBtn" class="btn primary pill" style="display:none;">繼續上次論文 →</button>
+        </div>
+
+        <!-- 3 Primary Action Cards -->
+        <div class="home-actions">
+          <button id="homePickFolderBtn" class="action-card">
+            <div class="action-icon blue">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div>
+              <strong>選擇本機論文資料夾</strong>
+              <span>開啟 macOS Finder 選擇您的論文專案資料夾（支援多章節 <code>.tex</code> 與 PDF 預覽）。</span>
+            </div>
+          </button>
+
+          <button id="homeNewPaperBtn" class="action-card">
+            <div class="action-icon purple">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+            <div>
+              <strong>新建論文精靈</strong>
+              <span>完全免記 LaTeX 語法，填寫標題、作者與純文字即可自動生成可編譯論文。</span>
+            </div>
+          </button>
+
+          <button id="homeImportFileBtn" class="action-card">
+            <div class="action-icon green">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div>
+              <strong>匯入 Word / 單一文件</strong>
+              <span>直接載入 <code>.docx</code>、<code>.md</code> 或 <code>.tex</code> 進行藏文、梵文、西夏文與 HMST 體例校對。</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- My Paper Folders -->
+        <div>
+          <div class="home-sec-head">
+            <h2>我的論文資料夾</h2>
+            <div class="group-row">
+              <input id="manualFolderInput" type="text" placeholder="或直接貼上本機資料夾路徑…" style="width:240px;font-size:12px;" />
+              <button id="manualFolderBtn" class="btn sm">開啟路徑</button>
+            </div>
+          </div>
+          <div id="wsGrid" class="ws-grid"></div>
+        </div>
+
+        <!-- Quick Starter Templates -->
+        <div>
+          <div class="home-sec-head">
+            <h2>快速範本（新手體驗）</h2>
+            <span class="label-muted">點擊即可載入範例，隨時可切回您的論文資料夾</span>
+          </div>
+          <div class="tpl-grid">
+            <button class="tpl-card" data-home-tpl="hmst-paper">
+              <strong>HMST 英文藏學論文</strong>
+              <span>標準漢堡藏學體例、雙欄書目與正校本範例</span>
+            </button>
+            <button class="tpl-card" data-home-tpl="philology-article">
+              <strong>八語種語文學文章</strong>
+              <span>梵、藏、西夏、漢、IPA、德、英、俄混排</span>
+            </button>
+            <button class="tpl-card" data-home-tpl="sanskrit-edition">
+              <strong>梵文精校本多層腳註</strong>
+              <span>平列對照層與異文校勘層雙層腳註示範</span>
+            </button>
+            <button class="tpl-card" data-home-tpl="minimal-multilingual">
+              <strong>極簡多語筆記</strong>
+              <span>最精簡的入門空白範本，適合隨手練習</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- NOVICE HELPER BANNER (shown when plain text / Word doc has no \documentclass) -->
   <div id="noviceBanner" class="novice-banner">
     <span><strong>偵測到純文字／Word 文件：</strong>目前尚未加上 LaTeX 排版檔頭。不熟悉語法沒關係，點擊右側按鈕即可自動識別藏文、梵文與西夏文並包成可編譯論文。</span>
@@ -1157,11 +1475,16 @@
   </div>
 
   <!-- =====================================================================
-       VIEW 1: INTERACTIVE HMST PROOFREADER (Clean Reading + Source + Input)
+       VIEW 1: INTERACTIVE HMST PROOFREADER (Unified TOC + Clean Reading + Cards)
        ===================================================================== -->
-  <section id="view-proof" class="view active">
+  <section id="view-proof" class="view">
     <div class="subtoolbar">
       <div class="group-row">
+        <button id="toggleProofTocBtn" class="btn sm" title="顯示或隱藏論文目錄側欄">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          論文目錄
+        </button>
+        <div class="divider-v"></div>
         <span class="label-muted">規範</span>
         <div class="seg-toggle" id="profileSeg">
           <button class="seg-btn active" data-profile="hmst-en">HMST-EN 英文</button>
@@ -1188,7 +1511,17 @@
       </div>
     </div>
 
-    <div class="proof-main">
+    <div class="proof-workspace">
+      <!-- Unified Project TOC Sidebar in Proofread View -->
+      <aside id="proofTocPane" class="outline-pane open">
+        <div class="pane-bar">
+          <strong style="font-size:12.5px;font-weight:650;">論文目錄</strong>
+          <span id="proofTocCount" class="label-muted">0 章</span>
+        </div>
+        <div id="proofTocList" class="outline-list"></div>
+      </aside>
+
+      <div class="proof-main">
       <!-- Left Document Paper + Bottom Inspector -->
       <div class="card-pane">
         <div class="pane-bar">
@@ -1265,6 +1598,7 @@
         <div id="probList" class="prob-list"></div>
       </div>
     </div>
+    </div>
   </section>
 
   <!-- =====================================================================
@@ -1273,9 +1607,9 @@
   <section id="view-tex" class="view">
     <div class="tex-subbar">
       <div class="group-row">
-        <button id="toggleOutlineBtn" class="btn sm" title="顯示或隱藏章節大綱">
+        <button id="toggleOutlineBtn" class="btn sm" title="顯示或隱藏論文目錄與大綱">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-          大綱
+          論文目錄
         </button>
 
         <div class="fmt-group" title="選取文字後點擊即可套用格式，完全免背 LaTeX 指令">
@@ -1308,11 +1642,11 @@
     </div>
 
     <div class="tex-workspace">
-      <!-- Collapsible Google-Docs-Style Outline Sidebar -->
+      <!-- Collapsible Unified Project TOC & Outline Sidebar -->
       <aside id="outlinePane" class="outline-pane open">
         <div class="pane-bar">
-          <strong style="font-size:12.5px;font-weight:650;">文件大綱</strong>
-          <span id="outlineCount" class="label-muted">0 節</span>
+          <strong style="font-size:12.5px;font-weight:650;">論文目錄與大綱</strong>
+          <span id="outlineCount" class="label-muted">0 項</span>
         </div>
         <div id="outlineList" class="outline-list"></div>
       </aside>
@@ -1554,7 +1888,7 @@
       content: "",
       filename: "main.tex",
       profile: "hmst-en",
-      view: "proof",
+      view: "home",
       proofMode: "clean", // "clean" | "source" | "input"
       sortMode: "group",  // "group" | "seq"
       probTab: "pending", // "pending" | "resolved" | "all"
@@ -1629,7 +1963,9 @@
     };
     document.addEventListener("click", () => $("moreMenu").classList.remove("open"));
     $("guideBtn").onclick = () => $("guideModal").showModal();
-    $("newPaperBtn").onclick = () => $("wizardModal").showModal();
+    $("newPaperBtn").onclick = () => { $("moreMenu").classList.remove("open"); $("wizardModal").showModal(); };
+    $("brandHomeBtn").onclick = () => switchView("home");
+    $("toggleProofTocBtn").onclick = () => $("proofTocPane").classList.toggle("open");
 
     // ---------- Undo / Redo ----------
     function pushUndo(prevContent) {
@@ -1701,8 +2037,9 @@
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
       $(`view-${viewName}`).classList.add("active");
       syncPdfFrame();
+      if (viewName === "home") loadWorkspacesHome();
       if (viewName === "lexicon") renderLexiconTable();
-      if (viewName === "tex") renderOutline();
+      if (viewName === "tex" || viewName === "proof") renderOutline();
     }
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.onclick = () => switchView(btn.dataset.view);
@@ -1843,7 +2180,7 @@
       // while preserving every character in order so issue highlight offsets stay exact.
       const nestedArg = "(?:[^{}]|\\{[^{}]*\\})*";
       const tokenRe = new RegExp(
-        `\\\\(section|subsection|subsubsection|hmstsection|hmstsubsection|thesischapterinline|thesissubsection)\\{(${nestedArg})\\}(?:\\{(${nestedArg})\\})?` +
+        `\\\\(section|subsection|subsubsection|hmstsection|hmstsubsection|thesischapterinline|thesischapter|thesissubsection)\\{(${nestedArg})\\}(?:\\{(${nestedArg})\\})?` +
         `|\\\\(tib|iast|skt|tangut|xixia|zh|meaningq|textit|textbf|hmsttitle|hmstterm|footnote|url)\\{(${nestedArg})\\}` +
         `|\\\\begin\\{(?:tibetan|sanskrit|tangutblock|chinese|hmstquote|hmstedition|center)\\}` +
         `|\\\\end\\{(?:tibetan|sanskrit|tangutblock|chinese|hmstquote|hmstedition|center|document)\\}` +
@@ -1871,7 +2208,7 @@
           const cmd = m[1];
           const arg1 = m[2] || "";
           const arg2 = m[3];
-          const cls = (cmd === "section" || cmd === "hmstsection" || cmd === "thesischapterinline") ? "tex-sec-title" : "tex-subsec-title";
+          const cls = (cmd === "section" || cmd === "hmstsection" || cmd === "thesischapterinline" || cmd === "thesischapter") ? "tex-sec-title" : "tex-subsec-title";
           if (arg2 !== undefined) {
             res += `<span class="${cls}"><span class="tex-syntax">\\${cmd}{</span>${decorateCleanLatex(arg1)}. <span class="tex-syntax">}{</span>${decorateCleanLatex(arg2)}<span class="tex-syntax">}</span></span>`;
           } else {
@@ -2531,6 +2868,7 @@
         const txt = await file.text();
         setDocumentContent(txt, { pushHistory: true, relint: true });
       }
+      if (state.view === "home") switchView("proof");
       e.target.value = "";
     };
 
@@ -2747,30 +3085,97 @@
       $("editorThemeBtn").textContent = state.darkEditor ? "深色編碼" : "淺色紙張";
     };
 
-    function renderOutline() {
-      const list = $("outlineList");
-      const lines = state.content.split("\n");
+    function extractHeadings(content) {
+      const lines = (content || "").split("\n");
       const items = [];
       lines.forEach((line, idx) => {
-        const m1 = line.match(/\\(?:section|hmstsection\{[^{}]*\}|thesischapterinline)\{(.+)\}/);
-        const m2 = line.match(/\\(?:subsection|hmstsubsection\{[^{}]*\}|thesissubsection)\{(.+)\}/);
+        const m1 = line.match(/\\(?:section|hmstsection\{[^{}]*\}|thesischapterinline|thesischapter)\{(.+)\}/);
+        const m2 = line.match(/\\(?:subsection|subsubsection|hmstsubsection\{[^{}]*\}|thesissubsection)\{(.+)\}/);
         if (m1) items.push({ level: 1, title: stripInlineLatex(m1[1]), line: idx + 1 });
         else if (m2) items.push({ level: 2, title: stripInlineLatex(m2[1]), line: idx + 1 });
       });
-      $("outlineCount").textContent = `${items.length} 節`;
-      list.innerHTML = "";
-      if (!items.length) {
-        list.innerHTML = '<div style="padding:16px 10px;font-size:12px;color:var(--muted);line-height:1.6;">尚未建立章節標題。可點擊上方「標題一」或「標題二」插入。</div>';
+      return items;
+    }
+
+    function renderTocInto(container, countEl, { jumpView = "tex" } = {}) {
+      if (!container) return;
+      container.innerHTML = "";
+      const headings = extractHeadings(state.content);
+
+      if (state.isMultiFile && state.files.length > 1) {
+        const groups = [
+          { key: "body", label: "正文與章節" },
+          { key: "front", label: "封面與摘要" },
+          { key: "back", label: "參考文獻與附錄" },
+        ];
+        const visibleFiles = state.files.filter((f) => f.group !== "config");
+        const configFiles = state.files.filter((f) => f.group === "config");
+        if (countEl) countEl.textContent = `${visibleFiles.length} 份章節`;
+
+        const addFileBtn = (parent, f) => {
+          const isActive = f.path === state.filename;
+          const b = document.createElement("button");
+          b.className = "outline-item" + (isActive ? " active" : "");
+          const cleanLabel = f.label.replace(/\s*\([^()]+\.tex\)\s*$/, "");
+          b.textContent = cleanLabel;
+          b.title = f.path;
+          b.onclick = () => loadWorkspaceFile(f.path);
+          parent.appendChild(b);
+
+          // Nest inner subsections right below the currently opened chapter
+          if (isActive && headings.length > 1) {
+            headings.forEach((h) => {
+              if (h.level === 1 && headings.length <= 2 && cleanLabel.includes(h.title.slice(0, 6))) return;
+              const sb = document.createElement("button");
+              sb.className = "outline-item sub";
+              sb.textContent = "· " + h.title;
+              sb.title = `跳至第 ${h.line} 行`;
+              sb.onclick = () => jumpToEditorLine(h.line, jumpView);
+              parent.appendChild(sb);
+            });
+          }
+        };
+
+        groups.forEach((g) => {
+          const members = state.files.filter((f) => f.group === g.key);
+          if (!members.length) return;
+          const lbl = document.createElement("div");
+          lbl.className = "toc-group-label";
+          lbl.textContent = g.label;
+          container.appendChild(lbl);
+          members.forEach((f) => addFileBtn(container, f));
+        });
+
+        if (configFiles.length) {
+          const det = document.createElement("details");
+          det.className = "toc-advanced";
+          if (configFiles.some((f) => f.path === state.filename)) det.open = true;
+          det.innerHTML = `<summary>⚙️ 進階設定檔（新手免動 · ${configFiles.length}）</summary>`;
+          configFiles.forEach((f) => addFileBtn(det, f));
+          container.appendChild(det);
+        }
         return;
       }
-      items.forEach((it) => {
+
+      // Single-file paper: display document section outline
+      if (countEl) countEl.textContent = `${headings.length} 節`;
+      if (!headings.length) {
+        container.innerHTML = '<div style="padding:16px 10px;font-size:12px;color:var(--muted);line-height:1.6;">單一檔案尚無章節標題；點擊上方「標題一」或「標題二」即可建立。</div>';
+        return;
+      }
+      headings.forEach((it) => {
         const b = document.createElement("button");
         b.className = "outline-item" + (it.level === 2 ? " sub" : "");
         b.textContent = it.title;
         b.title = `跳至第 ${it.line} 行`;
-        b.onclick = () => jumpToEditorLine(it.line);
-        list.appendChild(b);
+        b.onclick = () => jumpToEditorLine(it.line, jumpView);
+        container.appendChild(b);
       });
+    }
+
+    function renderOutline() {
+      renderTocInto($("outlineList"), $("outlineCount"), { jumpView: "tex" });
+      renderTocInto($("proofTocList"), $("proofTocCount"), { jumpView: "tex" });
     }
 
     function stripInlineLatex(s) {
@@ -2781,8 +3186,8 @@
         .trim();
     }
 
-    function jumpToEditorLine(lineNo) {
-      switchView("tex");
+    function jumpToEditorLine(lineNo, targetView = "tex") {
+      switchView(targetView);
       const ed = $("texEditor");
       const lines = ed.value.split("\n");
       let offset = 0;
@@ -2964,6 +3369,154 @@
     });
 
     // =====================================================================
+    // Launchpad Home Page: Workspace Discovery & Native Folder Picker
+    // =====================================================================
+    function formatShortDate(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    async function applyWorkspaceMeta(meta, { openView = "proof" } = {}) {
+      state.files = meta.files || [];
+      state.isMultiFile = state.files.length > 1;
+      const sw = $("fileSwitcher");
+      if (state.isMultiFile) {
+        sw.innerHTML = state.files.map((f) => `<option value="${escapeHtml(f.path)}">${escapeHtml(f.label)}</option>`).join("");
+        sw.style.display = "inline-block";
+        $("filePill").style.display = "none";
+        $("saveFileBtn").style.display = "inline-flex";
+      } else {
+        sw.style.display = "none";
+        $("filePill").style.display = "inline-flex";
+        $("saveFileBtn").style.display = "none";
+      }
+
+      if (meta.defaultProfile === "hmst-zh" || meta.defaultProfile === "hmst-en") {
+        state.profile = meta.defaultProfile;
+        document.querySelectorAll("#profileSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.profile === state.profile));
+      }
+
+      await loadWorkspaceFile(meta.defaultFile || "main.tex");
+      if (meta.hasPdf) {
+        $("pdfEmpty").classList.add("hidden");
+        state.pdfUrl = `/api/pdf?t=${Date.now()}`;
+      } else {
+        $("pdfEmpty").classList.remove("hidden");
+        state.pdfUrl = "";
+      }
+      syncPdfFrame();
+      if (openView) switchView(openView);
+    }
+
+    async function openWorkspaceByPath(folderPath, targetView = "proof") {
+      setStatus(`正在開啟資料夾…`);
+      const res = await fetch("/api/workspace", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: folderPath }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        setStatus(`無法開啟資料夾：${data.error || "路徑無效"}`, "st-err");
+        return;
+      }
+      await applyWorkspaceMeta(data.meta, { openView: targetView });
+      setStatus(`已開啟專案：${data.meta.workspaceTitle || data.meta.workspaceName}`, "st-ok");
+    }
+
+    async function loadWorkspacesHome() {
+      try {
+        const res = await fetch("/api/workspaces");
+        const data = await res.json();
+        const grid = $("wsGrid");
+        const list = data.workspaces || [];
+        const active = data.activeWorkspace || "";
+        grid.innerHTML = "";
+
+        const activeItem = list.find((w) => w.path === active);
+        if (activeItem) {
+          $("homeContinueBtn").style.display = "inline-flex";
+          $("homeContinueBtn").textContent = `繼續：${activeItem.title.slice(0, 18)}${activeItem.title.length > 18 ? "…" : ""} →`;
+          $("homeContinueBtn").onclick = () => switchView("proof");
+        }
+
+        if (!list.length) {
+          grid.innerHTML = '<div style="padding:24px;color:var(--muted);font-size:13px;">尚未偵測到論文資料夾，請點擊上方「選擇本機論文資料夾」開始。</div>';
+          return;
+        }
+
+        list.forEach((w) => {
+          const isCur = w.path === active;
+          const card = document.createElement("button");
+          card.className = "ws-card" + (isCur ? " current" : "");
+          const shortPath = w.path.replace(/^\/Users\/[^/]+/, "~");
+          card.innerHTML = `
+            <div class="ws-card-top">
+              <div class="ws-title">${escapeHtml(w.title)}</div>
+              ${isCur ? '<span class="ws-badge blue">上次開啟</span>' : ""}
+            </div>
+            <div class="ws-path" title="${escapeHtml(w.path)}">${escapeHtml(shortPath)}</div>
+            <div class="ws-badges">
+              <span class="ws-badge">${w.fileCount} 個 .tex 檔</span>
+              <span class="ws-badge">${w.defaultProfile === "hmst-zh" ? "HMST-ZH 漢文" : "HMST-EN 英文"}</span>
+              ${w.hasPdf ? '<span class="ws-badge green">已有 PDF 預覽</span>' : ""}
+              ${w.mtimeMs ? `<span class="label-muted" style="margin-left:auto;font-size:11px;">${formatShortDate(w.mtimeMs)}</span>` : ""}
+            </div>
+          `;
+          card.onclick = () => openWorkspaceByPath(w.path, "proof");
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        setStatus(`讀取資料夾列表失敗：${err}`, "st-err");
+      }
+    }
+
+    $("homePickFolderBtn").onclick = async () => {
+      setStatus("請在彈出的 Finder 視窗中選擇論文資料夾…");
+      const res = await fetch("/api/pick-folder", { method: "POST" });
+      const data = await res.json();
+      if (data.ok && data.meta) {
+        await applyWorkspaceMeta(data.meta, { openView: "proof" });
+        setStatus(`已切換至資料夾：${data.meta.workspaceTitle || data.meta.workspaceName}`, "st-ok");
+      } else if (data.cancelled) {
+        setStatus("已取消選擇資料夾。");
+      } else {
+        setStatus(`無法開啟資料夾：${data.error || "請改用右側輸入路徑"}`, "st-warn");
+      }
+    };
+    $("homeNewPaperBtn").onclick = () => $("wizardModal").showModal();
+    $("homeImportFileBtn").onclick = () => $("fileInput").click();
+    $("manualFolderBtn").onclick = () => {
+      const p = $("manualFolderInput").value.trim();
+      if (p) openWorkspaceByPath(p, "proof");
+    };
+    document.querySelectorAll("[data-home-tpl]").forEach((btn) => {
+      btn.onclick = async () => {
+        const name = btn.dataset.homeTpl;
+        const res = await fetch(`/api/template?name=${encodeURIComponent(name)}`);
+        const data = await res.json();
+        if (data.content) {
+          state.isMultiFile = false;
+          state.files = [];
+          $("fileSwitcher").style.display = "none";
+          $("filePill").style.display = "inline-flex";
+          $("saveFileBtn").style.display = "none";
+          state.filename = `${name}/main.tex`;
+          $("filePill").textContent = state.filename;
+          $("texFileLabel").textContent = state.filename;
+          state.keptKeys.clear();
+          state.modifiedCount = 0;
+          setDocumentContent(data.content, { pushHistory: true, relint: true });
+          switchView("proof");
+        }
+      };
+    });
+
+    // =====================================================================
     // Boot
     // =====================================================================
     async function init() {
@@ -2972,28 +3525,10 @@
       const meta = await filesRes.json();
       $("versionBadge").textContent = `v${health.version} (${health.commit || "local"})`;
 
-      state.files = meta.files || [];
-      state.isMultiFile = state.files.length > 1;
-      if (state.isMultiFile) {
-        const sw = $("fileSwitcher");
-        sw.innerHTML = state.files.map((f) => `<option value="${escapeHtml(f.path)}">${escapeHtml(f.label)}</option>`).join("");
-        sw.style.display = "inline-block";
-        $("filePill").style.display = "none";
-        $("saveFileBtn").style.display = "inline-flex";
-      }
-
-      if (meta.defaultProfile === "hmst-zh" || meta.defaultProfile === "hmst-en") {
-        state.profile = meta.defaultProfile;
-        document.querySelectorAll("#profileSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.profile === state.profile));
-      }
-
       await loadLexicon();
-      await loadWorkspaceFile(meta.defaultFile || "main.tex");
-      if (meta.hasPdf) {
-        $("pdfEmpty").classList.add("hidden");
-        state.pdfUrl = `/api/pdf?t=${Date.now()}`;
-        syncPdfFrame();
-      }
+      await applyWorkspaceMeta(meta, { openView: null });
+      await loadWorkspacesHome();
+      switchView("home");
     }
     init();
   </script>

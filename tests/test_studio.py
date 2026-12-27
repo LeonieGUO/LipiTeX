@@ -153,6 +153,13 @@ class TestStudioServer(unittest.TestCase):
                 self.assertEqual(meta["defaultFile"], "sections/01_intro.tex")
                 paths = [f["path"] for f in meta["files"]]
                 self.assertEqual(paths, ["main.tex", "sections/01_intro.tex"])
+                groups = {f["path"]: f["group"] for f in meta["files"]}
+                self.assertEqual(groups["main.tex"], "config")
+                self.assertEqual(groups["sections/01_intro.tex"], "body")
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/workspaces", timeout=3) as resp:
+                    ws_data = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(any(w["path"] == str(root.resolve()) for w in ws_data["workspaces"]))
 
                 with urllib.request.urlopen(
                     f"http://127.0.0.1:{port}/api/document?file=sections/01_intro.tex", timeout=3
