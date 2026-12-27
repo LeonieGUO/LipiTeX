@@ -95,10 +95,11 @@
   \lipitex@ifcjk{%
     \RequirePackage{luatexja}
     \RequirePackage{luatexja-fontspec}
-    % Keep Greek/Cyrillic (-2) and Western punctuation/quotes (-3) proportional;
-    % treat CJK ideographs/kana (+6), CJK punctuation (+7), and Tangut (+9) as CJK.
-    \ltjdefcharrange{9}{"17000-"18AFF, "18D00-"18D7F}
-    \ltjsetparameter{jacharrange={-1, -2, -3, -4, -5, +6, +7, -8, +9}}
+    % Keep Greek/Cyrillic (-2), symbols (-3), and Western quotes/apostrophes/dashes/guillemets (-9)
+    % proportional in the main Latin font; treat CJK ideographs (+6), Hangul/radicals (+7),
+    % and Tangut (+10) as CJK. (Never reuse luatexja's built-in Range 9, which holds ‘ ’ “ ” – — … ‹ ›!)
+    \ltjdefcharrange{10}{"17000-"18AFF, "18D00-"18D7F}
+    \ltjsetparameter{jacharrange={-1, -2, -3, -4, -5, +6, +7, -8, -9, +10}}
     \ifx\lipitex@font@cjk\@empty\else
       \ifx\lipitex@font@tangut\@empty
         \setmainjfont{\lipitex@font@cjk}[Scale=0.96]
