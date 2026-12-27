@@ -11,6 +11,12 @@ from typing import List, Optional
 from lipitex import __version__
 from lipitex.builder import build_tex, locate_tex_tree
 from lipitex.fonts import check_script_fonts, check_tex_packages, detect_engines
+from lipitex.hmst_lint import (
+    autofix_text,
+    format_report_markdown,
+    format_report_text,
+    lint_file,
+)
 from lipitex.scripts import SCRIPT_BY_KEY, analyze_file
 from lipitex.studio import DEFAULT_PORT, perform_git_update, run_studio
 from lipitex.translit import hk_to_iast, wylie_to_tibetan
@@ -134,6 +140,62 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lint(args: argparse.Namespace) -> int:
+    import json
+
+    target = Path(args.target)
+    if not target.exists():
+        print(f"Error: target not found: {target}", file=sys.stderr)
+        return 2
+
+    if target.is_dir():
+        files = sorted(
+            p for p in target.rglob("*")
+            if p.is_file() and p.suffix.lower() in (".tex", ".md") and "preamble" not in p.stem.lower()
+        )
+    else:
+        files = [target]
+
+    if not files:
+        print(f"No .tex or .md files found under {target}", file=sys.stderr)
+        return 2
+
+    total_errors = 0
+    total_fixes = 0
+    reports = []
+    for fp in files:
+        if args.fix:
+            orig = fp.read_text(encoding="utf-8")
+            fixed, count = autofix_text(orig, profile=args.profile)
+            if count > 0 and fixed != orig:
+                fp.write_text(fixed, encoding="utf-8")
+                total_fixes += count
+        rep = lint_file(fp, profile=args.profile)
+        total_errors += rep.error_count
+        reports.append(rep)
+
+    if args.format == "json":
+        payload = reports[0].to_dict() if len(reports) == 1 else {"reports": [r.to_dict() for r in reports]}
+        output_text = json.dumps(payload, ensure_ascii=False, indent=2)
+    elif args.format == "markdown":
+        output_text = "\n---\n\n".join(format_report_markdown(r) for r in reports)
+    else:
+        chunks = [format_report_text(r) for r in reports]
+        if args.fix:
+            chunks.append(f"\n[Auto-Fix] Applied {total_fixes} safe HMST replacement(s).")
+        output_text = "\n\n".join(chunks)
+
+    if args.output:
+        Path(args.output).write_text(output_text, encoding="utf-8")
+        print(f"Wrote HMST lint report to {args.output}")
+    else:
+        print(output_text)
+
+    if args.strict and total_errors > 0:
+        return 1
+    return 0
+
+
 def cmd_translit(args: argparse.Namespace) -> int:
     text = " ".join(args.text)
     if args.source == "hk":
@@ -174,7 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument(
         "--template",
         default="philology-article",
-        help="Template name (default: philology-article; also: minimal-multilingual).",
+        help="Template name (default: philology-article; also: hmst-paper, sanskrit-edition, minimal-multilingual).",
     )
     p_init.set_defaults(func=cmd_init)
 
@@ -193,6 +255,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_check = sub.add_parser("check", help="Inspect scripts, NFC normalization, and LipiTeX usage in a .tex file.")
     p_check.add_argument("file", help="Path to .tex file.")
     p_check.set_defaults(func=cmd_check)
+
+    p_lint = sub.add_parser("lint", help="Audit a .tex/.md paper or directory against HMST philological standards.")
+    p_lint.add_argument("target", help="Path to a .tex/.md file or paper directory.")
+    p_lint.add_argument("--style", choices=("hmst",), default="hmst", help="Style manual (default: hmst).")
+    p_lint.add_argument(
+        "--profile",
+        choices=("hmst-en", "hmst-zh"),
+        default="hmst-en",
+        help="Language profile: hmst-en (strict English HMST) or hmst-zh (Chinese/multilingual Tibetology).",
+    )
+    p_lint.add_argument("--fix", action="store_true", help="Apply safe deterministic autofixes in place before reporting.")
+    p_lint.add_argument("--format", choices=("text", "json", "markdown"), default="text", help="Output format.")
+    p_lint.add_argument("--output", default=None, help="Optional file path to save the audit report.")
+    p_lint.add_argument("--strict", action="store_true", help="Exit with code 1 if any HMST error is found.")
+    p_lint.set_defaults(func=cmd_lint)
 
     p_tr = sub.add_parser("translit", help="Convert Harvard-Kyoto to IAST or EWTS Wylie to Tibetan Unicode.")
     p_tr.add_argument("--from", dest="source", choices=("hk", "wylie"), required=True, help="Source transliteration scheme.")

@@ -25,8 +25,13 @@
   - **Layer P (Parallels / Testimonia)**: Paired superscript framing spans `\parspan{text}{note}` (`ᵃ-text-ᵃ`, supports nested critical notes and >26 letters via `alphalph`) and point notes `\parnote{note}`.
   - **Layer A (Critical Apparatus / Variants)**: Numbered apparatus `\critnote{lemma}{variants}` (`lemma⁽¹⁾` with automatic `lemma]` prefix), `\appnote{note}`, and span variants `\critspan{text}{variants}`.
   - **Unlimited Extensible Layers**: Add any number of extra footnote layers in one line with `\LipiNewApparatus{<ID>}{arabic|alph|Alph|roman|Roman|fnsymbol}[plain|paren|bracket]`, with optional compact horizontal apparatus (`para=true`) and per-page counter reset (`perpage=true`).
+- **Built-In HMST Philological Style Linter & LaTeX Suite (`lipitex lint`, `lipitex-hmst.sty`)**
+  - Modeled on the *Hamburg Manual of Style for Tibetology (HMST)* (Dorji Wangchuk, Universität Hamburg), with two profiles: `hmst-en` (strict English Tibetology/Indology) and `hmst-zh` (Chinese/multilingual Tibetology & Tangutology).
+  - Context-aware `.tex`/`.md` analyzer distinguishing body prose, headings, footnotes, block quotations, critical editions, and bibliographies: checks American spelling (§3.1), dash/range completeness (§3.11), Latin italics vs. roman exceptions (§3.12), singular/plural abbreviations (§3.15), curly quotes & Tibetan `’a` (`U+2019`, §7.8), `shad` spacing (§7.5), algorithmic Tibetan root-letter (*ming gzhi*) capitalization (§8.1), Sanskrit IAST & ghost-word blacklisting (§9, §18), positive apparatus witness completeness (§14.30), raised folio guillemets `‹...›` (§14.21), small-caps citations & bibliography cross-checking (§15–§17), and AI disclosure compliance (§20).
+  - Includes safe deterministic `--fix` autofixes, `text` / `json` / `markdown` reports (with a manual philological review checklist), an interactive **HMST Audit** side tab in LipiTeX Studio, `lipitex-hmst.sty` macros (`\hmstequiv`, `\hmstcite`, `\foliomark`, `hmstbib`), and the `hmst-paper` template.
 - **Zero-Dependency Python CLI (`lipitex`) & Local Studio (`LipiTeX.app`)**
-  - `lipitex studio` / **macOS Dock Icon (`LipiTeX.app`)** — Two-pane live LaTeX editor + PDF preview, quick philological macro bar, live HK→IAST / Wylie→Tibetan converter, Doctor modal, and **one-click auto-update** (clicking the Dock icon automatically checks `origin/main` and reloads whenever LipiTeX updates).
+  - `lipitex studio` / **macOS Dock Icon (`LipiTeX.app`)** — Two-pane live LaTeX editor + PDF preview, **HMST Audit** tab with click-to-jump line navigation and one-click safe autofixes, quick philological macro bar, live HK→IAST / Wylie→Tibetan converter, Doctor modal, and **one-click auto-update**.
+  - `lipitex lint <file|dir> --style hmst [--profile hmst-en|hmst-zh] [--fix] [--format md|json]` — Audit papers against HMST philological conventions.
   - `lipitex doctor` — Diagnose TeX engines, TeX Live packages, and installed fonts for all 8 scripts.
   - `lipitex init <dir>` — Scaffold a ready-to-compile philological paper from bundled templates.
   - `lipitex build [main.tex]` — Compile with LuaLaTeX or XeLaTeX, auto-injecting `TEXINPUTS`/`LUAINPUTS` and auditing logs for missing glyphs.
@@ -45,12 +50,14 @@ LipiTeX/
 │   ├── lipitex-fonts.sty       # Automatic cross-platform scholarly font cascades
 │   ├── lipitex-lua.lua         # LuaLaTeX Tibetan line-breaking & Unicode diagnostics
 │   ├── lipitex-crit.sty        # Multi-layer critical apparatus (a-text-a, text(1), extensible layers)
+│   ├── lipitex-hmst.sty        # HMST philological layout, citations, positive apparatus & 3-col bibliography
 │   └── lipitex-article.cls     # Philological & linguistic article document class
 ├── templates/
+│   ├── hmst-paper/             # HMST-compliant Tibetological paper template
 │   ├── philology-article/      # Full 8-script philology & linguistics specimen
 │   ├── sanskrit-edition/       # Sanskrit critical edition with 3 independent apparatus layers
 │   └── minimal-multilingual/   # Minimal starter template
-├── src/lipitex/                # Python CLI (`doctor`, `init`, `build`, `check`, `translit`)
+├── src/lipitex/                # Python CLI (`doctor`, `init`, `build`, `check`, `lint`, `translit`, `studio`)
 └── tests/                      # Standard-library unit & CLI smoke tests
 ```
 
@@ -150,6 +157,22 @@ and Russian \ru{филология}.
 
 Use options `perpage=true` (reset numbering on every page) and `para=true` (compact horizontal apparatus) as needed.
 
+### 8. HMST Philological Style Linting (`lipitex lint`)
+
+```bash
+# Audit an English Tibetological paper (strict HMST §1–§20)
+lipitex lint paper.tex --style hmst --profile hmst-en
+
+# Audit a Chinese/multilingual Tibetology or Tangutology thesis directory
+lipitex lint papers/my-thesis/sections --profile hmst-zh
+
+# Apply safe deterministic autofixes (Tibetan ’a, ming gzhi, en-dashes, BDRC brackets, etc.)
+lipitex lint paper.tex --fix
+
+# Export a Markdown audit report with the HMST manual philological review checklist
+lipitex lint paper.tex --format markdown --output hmst-audit.md
+```
+
 ---
 
 ## Recommended Open-Source Scholarly Fonts
@@ -168,8 +191,9 @@ Use options `perpage=true` (reset numbering on every page) and `para=true` (comp
 ## Roadmap
 
 - **v0.1**: Dual-engine multilingual core (`lipitex.sty`, `lipitex-fonts.sty`, `lipitex-article.cls`), 8-script automatic font cascade, Lua Tibetan line-breaking & Tangut CJK routing, `lipitex` CLI, LipiTeX Studio, and auto-updating macOS Dock app.
-- **v0.2 (Current)**: Multi-layer critical edition footnote apparatus (`lipitex-crit.sty`) with paired parallel spans (`a-text-a`), numbered variant apparatus (`text(1)`), unlimited custom layers (`\LipiNewApparatus`), `perpage`/`para` options, and `sanskrit-edition` template.
-- **v0.3 (Planned)**: Parallel facing-page bilingual editions (`reledpar`), vertical classical CJK/Tangut commentary (`雙行夾注`), Leipzig Glossing Rules (`expex`), and Vyutpatti / Markdown ` ```gloss ` → LaTeX exporter.
+- **v0.2**: Multi-layer critical edition footnote apparatus (`lipitex-crit.sty`) with paired parallel spans (`a-text-a`), numbered variant apparatus (`text(1)`), unlimited custom layers (`\LipiNewApparatus`), `perpage`/`para` options, and `sanskrit-edition` template.
+- **v0.3 (Current)**: Built-in **HMST Philological Style Linter** (`lipitex lint`, `hmst_rules.json`, `hmst_lint.py`), `lipitex-hmst.sty`, `hmst-paper` template, Tibetan *ming gzhi* root-letter validator, positive apparatus completeness checking, safe `--fix` autofixes, and LipiTeX Studio HMST Audit tab.
+- **v0.4 (Planned)**: Parallel facing-page bilingual editions (`reledpar`), vertical classical CJK/Tangut commentary (`雙行夾注`), Leipzig Glossing Rules (`expex`), and Vyutpatti / Markdown ` ```gloss ` → LaTeX exporter.
 
 ---
 

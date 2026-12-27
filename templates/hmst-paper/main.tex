@@ -1,0 +1,74 @@
+% !TEX program = lualatex
+% LipiTeX HMST Philological Paper Template
+% Compile: lipitex build main.tex
+% Lint:    lipitex lint main.tex --style hmst
+\documentclass[12pt,a4paper,twoside]{article}
+
+\usepackage[margin=2.6cm]{geometry}
+\usepackage[
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=black
+]{hyperref}
+\usepackage[mainlang=english]{lipitex}
+\usepackage[perpage=true,appmarkstyle=plain]{lipitex-crit}
+\usepackage{lipitex-hmst}
+
+% Declare witnesses for automated positive-apparatus completeness checking (HMST §14.30)
+\LipiWitnesses{P,D,N,C}
+
+\hmstshorttitle{LipiTeX HMST Philological Paper}
+\hmstchaptertitle{Sample Tibetological Study}
+
+\begin{document}
+\thispagestyle{hmstfirst}
+
+\begin{center}
+  {\large\bfseries Philological Studies in Indo-Tibetan Buddhism:\par
+  A Sample \textit{HMST}-Compliant Paper}\par
+  \vspace{0.5em}
+  {\normalsize Author Name (Institution)}\par
+  \vspace{1.0em}
+\end{center}
+
+\hmstprologue
+This template illustrates the conventions of the \hmsttitle{Hamburg Manual of Style for Tibetology} (\hmsttitle{HMST}) in LipiTeX. Every Sanskrit and Tibetan technical term is glossed on first occurrence in the form \hmstequiv{universal monarch}{cakravartin}{’khor los sgyur ba’i rgyal po} or \hmstapprox{two destinies}{dve gatī}{rnam pa gnyis}. Tibetan proper names capitalize the core letter (\hmstterm{ming gzhi}), such as Rong-zom Chos-kyi-bzang-po, Klong-chen-pa Dri-med-’od-zer (1308–1363), and lHa-sa. Secondary scholarship is cited by small-caps surname and year (\hmstcite[170–178]{Almogi}{2009}; \hmstcite{Schaeffer \& van der Kuijp}{2009}), while translations of modern scholarship include the translator in square brackets (\hmstcitetr[45]{Frauwallner}{Sangpo}{2010}).
+
+\hmstsection{1}{Textual Witness and Annotated Translation}
+When introducing a longer translated passage, place the footnote mark at the end of the introducing line rather than after the block quotation:\footnote{Rong-zom-pa, \hmsttitle{dKon mchog ’grel} (p. 78.6–15): \textit{de la dpang po gsum brjod par bya ste | ’di ltar lung bstan pa’i dpang po dang | gang zag gi dpang po dang | lung ’brel pa zhes bya ba’i sgo nas rigs pa’i dpang po’o ||}.}
+
+\begin{hmstquote}
+[In response] to this, the three kinds of witnesses (\hmstterm{dpang po rnam pa gsum}) should be stated, namely, the witness of prediction (\hmstterm{lung bstan pa’i dpang po}), the witness of person (\hmstterm{gang zag gi dpang po}), and the witness of reasoning (\hmstterm{rigs pa’i dpang po}).
+\end{hmstquote}
+
+Notice that the paragraph following a block quotation is not indented, and words supplied in translation stand in square brackets.
+
+\hmstsubsection{a}{Critical Edition with Positive Apparatus}
+In a critical edition, the edited Tibetan Wylie text and its positive apparatus are set in roman type, folio turns use raised single angle brackets, and all witnesses are explicitly reported in every entry:
+
+\begin{hmstedition}
+\foliomark{P81b} longs spyod mdza’ dang \critnote{bshes gnyen}{P\hmstpc{}N, gnyan bshes D\hmstac{}C} phyir mi ’brang ||
+\end{hmstedition}
+
+\hmstepilogue
+Run \texttt{lipitex lint main.tex --style hmst} to verify punctuation, Wylie \hmstterm{’a}, \hmstterm{ming gzhi} capitalization, Sanskrit IAST, ghost-words, positive apparatus completeness, and bibliography consistency.
+
+\hmstsection{2}{Abbreviations and Bibliography}
+
+\noindent\textbf{(a) Primary Sources: Tibetan}
+\begin{hmstbib}[3.8cm]
+  \hmstbibentry{\hmsttitle{dKon mchog ’grel}}{Rong-zom Chos-kyi-bzang-po, \hmsttitle{rGyud rgyal gsang ba snying po dkon cog ’grel}. In \hmsttitle{Rong zom gsung ’bum}, vol. 1, pp. 31–250.}
+  \hmstbibentry{\hmsttitle{Rong zom gsung ’bum}}{\hmsttitle{Rong zom chos bzang gi gsung ’bum}. 2 vols. Chengdu: Si-khron-mi-rigs-dpe-skrun-khang, 1999.}
+\end{hmstbib}
+
+\noindent\textbf{(b) Secondary Sources}
+\begin{hmstbib}[4.6cm]
+  \hmstbibentry{\textsc{Almogi} 2009}{Orna Almogi, \hmsttitle{Rong-zom-pa’s Discourses on Buddhology}. Studia Philologica Buddhica Monograph Series 24. Tokyo: The International Institute for Buddhist Studies, 2009.}
+  \hmstbibentry{\textsc{Frauwallner} [\textsc{Sangpo}] 2010}{Erich Frauwallner, \hmsttitle{The Philosophy of Buddhism}, translated by Gelong Lodrö Sangpo. Delhi: Motilal Banarsidass, 2010 [Originally published as \hmsttitle{Die Philosophie des Buddhismus}. Berlin: Akademie-Verlag, 1956].}
+  \hmstbibentry{\textsc{Schaeffer \& van der Kuijp} 2009}{Kurtis R. Schaeffer \& Leonard W. J. van der Kuijp, \hmsttitle{An Early Tibetan Survey of Buddhist Literature}. Harvard Oriental Series 64. Cambridge, Massachusetts: Harvard University, 2009.}
+\end{hmstbib}
+
+\hmstaidisclosure{The author acknowledges the use of automated style verification via LipiTeX HMST Linter for formatting and consistency checks. All readings, references, and interpretations have been verified directly against the primary and secondary sources.}
+
+\end{document}

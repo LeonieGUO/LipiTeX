@@ -4,13 +4,14 @@ from setuptools import find_packages, setup
 
 setup(
     name="lipitex",
-    version="0.1.0",
+    version="0.3.0",
     description=(
         "Multilingual philological & linguistic LaTeX suite "
         "(Sanskrit, Tibetan, Tangut, Chinese, IPA, German, English, Russian) with CLI & Studio."
     ),
     package_dir={"": "src"},
     packages=find_packages(where="src"),
+    package_data={"lipitex": ["hmst_rules.json"]},
     python_requires=">=3.9",
     entry_points={
         "console_scripts": [
