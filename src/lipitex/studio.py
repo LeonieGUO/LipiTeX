@@ -350,6 +350,7 @@ STUDIO_HTML = """<!doctype html>
       <select id="templateSelect" title="載入模板">
         <option value="">Load template…</option>
         <option value="philology-article">Philology Article (8 Scripts)</option>
+        <option value="sanskrit-edition">Sanskrit Critical Edition (Multi-Footnotes)</option>
         <option value="minimal-multilingual">Minimal Multilingual</option>
       </select>
       <select id="engineSelect" title="TeX 引擎">
@@ -374,6 +375,9 @@ STUDIO_HTML = """<!doctype html>
       <button class="macro-btn" data-snippet="\\ru{}">\\ru</button>
       <button class="macro-btn" data-snippet="\\recon{}">\\recon</button>
       <button class="macro-btn" data-snippet="\\folio{}">\\folio</button>
+      <button class="macro-btn" data-snippet="\\parspan{}{}">\\parspan</button>
+      <button class="macro-btn" data-snippet="\\critnote{}{}">\\critnote</button>
+      <button class="macro-btn" data-snippet="\\appnote{}">\\appnote</button>
     </div>
     <div class="translit-bar">
       <select id="translitScheme">
@@ -697,7 +701,7 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
 
                 qs = parse_qs(parsed.query)
                 name = (qs.get("name") or [""])[0]
-                if name not in ("philology-article", "minimal-multilingual"):
+                if name not in ("philology-article", "sanskrit-edition", "minimal-multilingual"):
                     self._send_json({"error": "Unknown template"}, HTTPStatus.BAD_REQUEST)
                     return
                 tpl = TEMPLATES_DIR / name / "main.tex"

@@ -1,0 +1,4 @@
+$pdf_mode = 4; # LuaLaTeX by default (set to 5 for XeLaTeX)
+$lualatex = 'lualatex -interaction=nonstopmode -halt-on-error -synctex=1 %O %S';
+$xelatex  = 'xelatex -interaction=nonstopmode -halt-on-error -synctex=1 %O %S';
+$hash_calc_ignore_pattern{'luc'} = '^';

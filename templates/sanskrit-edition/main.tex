@@ -1,0 +1,69 @@
+\documentclass[mainlang=english]{lipitex-article}
+% Load LipiTeX Critical Edition multi-layer footnote module:
+%   - Layer P (default): Parallel texts / Testimonia (`a-text-a`)
+%   - Layer A (default): Critical apparatus (`text(1)`)
+%   Options: para=true (compact horizontal apparatus), perpage=true (reset per page),
+%            parspanstyle=hyphen|en|bare, appmarkstyle=paren|plain|bracket
+\usepackage[parspanstyle=hyphen,appmarkstyle=paren]{lipitex-crit}
+
+% Example of declaring a 3rd independent footnote layer (Roman numerals: i, ii, iii)
+% for philological / doctrinal commentary:
+\LipiNewApparatus{C}{roman}[plain]
+
+\title{Sanskrit Critical Edition Specimen:\\
+  Multi-Layer Apparatus (Parallels \textsuperscript{a}-text-\textsuperscript{a},
+  Variants text\textsuperscript{(1)}, and Commentary \textsuperscript{i})}
+\author{Author Name}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This template illustrates how \textbf{LipiTeX} (\texttt{lipitex-crit.sty}) handles multiple
+independent apparatus layers in a Sanskrit critical edition:
+(1)~paired superscript letter spans (\textsuperscript{a}-text-\textsuperscript{a}) for parallel
+texts and testimonia (\verb|\parspan|),
+(2)~numbered critical apparatus notes (text\textsuperscript{(1)}) for manuscript variants
+(\verb|\appnote|, \verb|\critnote|, \verb|\critspan|), and
+(3)~user-extensible extra layers via \verb|\LipiNewApparatus| (here Layer \texttt{C} in Roman numerals).
+\end{abstract}
+
+\section{Critical Edition Text (IAST \& Devanagari)}
+
+\subsection{IAST Romanized Edition with Nested Apparatus}
+\parspan{%
+  \iast{evaṃ mayā \critnote{śrutam}{śrutaṃ \siglum{A}; śrutam \siglum{B} \siglum{C}}
+  ekasmin samaye bhagavān \critnote{rājagṛhe}{rājagṛheṣu \siglum{B}} viharati sma
+  gṛdhrakūṭaparvate}%
+}{%
+  Parallels: Tib.\ D~12a3 \tib{འདི་སྐད་བདག་གིས་ཐོས་པ་དུས་གཅིག་ན།};
+  Chin.\ T~251, 848c \zh{如是我聞，一時佛在王舍城耆闍崛山中}.%
+}
+\noteC{Standard \iast{nidāna} opening formula attested across Mahāyāna sūtra literature.}
+\parspan{%
+  \iast{atha khalu \critnote{āyuṣmān śāriputro}{āyuṣmāñ śāriputro \siglum{A}; āyuṣmān śāradvatīputro \siglum{C}}
+  bodhisattvaṃ mahāsattvam \critspan{avalokiteśvaram etad avocat}{avalokiteśvaraṃ bodhisattvam etad avocat \siglum{B}}}%
+}{%
+  Parallels: Tib.\ \tib{དེ་ནས་ཚེ་དང་ལྡན་པ་ཤཱ་རིའི་བུས་བྱང་ཆུབ་སེམས་དཔའ་སེམས་དཔའ་ཆེན་པོ་འཕགས་པ་སྤྱན་རས་གཟིགས་དབང་ཕྱུག་ལ་འདི་སྐད་ཅེས་སྨྲས་སོ།};
+  Chin.\ \zh{爾時舍利子白觀自在菩薩摩訶薩言}.%
+}
+
+\subsection{Devanagari Edition with Parallel Spans \& Variants}
+\parspan{%
+  \skt{आर्यावलोकितेश्वरो बोधिसत्त्वो गम्भीरां}
+  \critnote{\skt{प्रज्ञापारमिताचर्यां}}{\skt{प्रज्ञापारमितां} \siglum{A} (\om\ \iast{-caryāṃ}); \skt{प्रज्ञापारमिताचर्यां} \siglum{B} \siglum{C}}
+  \skt{चरमाणो व्यवलोकयति स्म।}%
+}{%
+  Cf.\ Tib.\ \tib{འཕགས་པ་སྤྱན་རས་གཟིགས་དབང་ཕྱུག་ཤེས་རབ་ཀྱི་ཕ་རོལ་ཏུ་ཕྱིན་པ་ཟབ་མོའི་སྤྱོད་པ་སྤྱོད་པའི་ཚེ།};
+  Chin.\ \zh{觀自在菩薩行深般若波羅蜜多時}.%
+}
+\noteC{Note the compound reading \iast{prajñāpāramitācaryāṃ} vs.\ shorter \iast{prajñāpāramitāṃ} in witness \siglum{A}.}
+
+\subsection{Point Notes Without Lemma Prefix}
+If you prefer writing the critical note manually without an automatic \iast{lemma}] prefix,
+use \verb|\appnote{...}| directly:
+\iast{rūpaṃ śūnyatā śūnyataiva rūpam}\appnote{\siglum{A} reads \iast{rūpaṃ śūnyataiva}; \siglum{B} \siglum{C} as edited.}.
+You can also combine \verb|\parnote{...}| for a single-point parallel reference\parnote{Cf.\ \iast{Aṣṭasāhasrikā Prajñāpāramitā} ch.~1.}.
+
+\end{document}

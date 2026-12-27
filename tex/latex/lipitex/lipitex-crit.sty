@@ -1,0 +1,274 @@
+% lipitex-crit.sty
+% Multi-layer critical apparatus & paired-span footnotes for Sanskrit / philological editions
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{lipitex-crit}[2026/12/27 v0.2.0 LipiTeX multi-layer critical edition footnotes]
+
+\RequirePackage{manyfoot}
+\RequirePackage{alphalph}
+\RequirePackage{perpage}
+
+% ---------------------------------------------------------------------------
+% Package options (LaTeX3 key-value interface)
+% ---------------------------------------------------------------------------
+\ExplSyntaxOn
+
+\bool_new:N \l_lipicrit_para_bool
+\bool_set_false:N \l_lipicrit_para_bool
+\bool_new:N \l_lipicrit_perpage_bool
+\bool_set_false:N \l_lipicrit_perpage_bool
+\tl_new:N \l_lipicrit_parspan_tl
+\tl_set:Nn \l_lipicrit_parspan_tl { hyphen }
+\tl_new:N \l_lipicrit_appmark_tl
+\tl_set:Nn \l_lipicrit_appmark_tl { paren }
+
+\keys_define:nn { lipitex-crit }
+  {
+    para         .bool_set:N = \l_lipicrit_para_bool,
+    perpage      .bool_set:N = \l_lipicrit_perpage_bool,
+    parspanstyle .tl_set:N   = \l_lipicrit_parspan_tl,
+    appmarkstyle .tl_set:N   = \l_lipicrit_appmark_tl,
+  }
+
+\ProcessKeyOptions [ lipitex-crit ]
+
+\cs_new:Npn \lipicrit@ifpara #1 #2 { \bool_if:NTF \l_lipicrit_para_bool {#1} {#2} }
+\cs_new:Npn \lipicrit@ifperpage #1 #2 { \bool_if:NTF \l_lipicrit_perpage_bool {#1} {#2} }
+\cs_new:Npn \lipicrit@parspanstyle { \tl_use:N \l_lipicrit_parspan_tl }
+\cs_new:Npn \lipicrit@appmarkstyle { \tl_use:N \l_lipicrit_appmark_tl }
+
+\ExplSyntaxOff
+
+% ---------------------------------------------------------------------------
+% Styling helpers for inline marks & paired spans
+% ---------------------------------------------------------------------------
+\newcommand*\lipicrit@format@mark[2]{%
+  % #1 = style (plain | paren | bracket)
+  % #2 = counter value text
+  \begingroup
+  \edef\lipicrit@st{#1}%
+  \def\lipicrit@st@paren{paren}%
+  \def\lipicrit@st@bracket{bracket}%
+  \ifx\lipicrit@st\lipicrit@st@paren
+    \textsuperscript{\textup{(#2)}}%
+  \else\ifx\lipicrit@st\lipicrit@st@bracket
+    \textsuperscript{\textup{[#2]}}%
+  \else
+    \textsuperscript{\textup{#2}}%
+  \fi\fi
+  \endgroup
+}
+
+\newcommand*\lipicrit@format@footlabel[2]{%
+  % #1 = style (plain | paren | bracket)
+  % #2 = counter value text
+  \begingroup
+  \edef\lipicrit@st{#1}%
+  \def\lipicrit@st@paren{paren}%
+  \def\lipicrit@st@bracket{bracket}%
+  \ifx\lipicrit@st\lipicrit@st@paren
+    (#2)%
+  \else\ifx\lipicrit@st\lipicrit@st@bracket
+    [#2]%
+  \else
+    \textsuperscript{#2}%
+  \fi\fi
+  \endgroup
+}
+
+\newcommand*\lipicrit@span@open[1]{%
+  % #1 = mark text (e.g. a, b, (1))
+  \begingroup
+  \edef\lipicrit@sp{\lipicrit@parspanstyle}%
+  \def\lipicrit@sp@en{en}%
+  \def\lipicrit@sp@bare{bare}%
+  \ifx\lipicrit@sp\lipicrit@sp@en
+    \textup{\textsuperscript{#1}--}%
+  \else\ifx\lipicrit@sp\lipicrit@sp@bare
+    \textup{\textsuperscript{#1}}%
+  \else
+    \textup{\textsuperscript{#1}-}%
+  \fi\fi
+  \endgroup
+}
+
+\newcommand*\lipicrit@span@close[1]{%
+  % #1 = mark text
+  \begingroup
+  \edef\lipicrit@sp{\lipicrit@parspanstyle}%
+  \def\lipicrit@sp@en{en}%
+  \def\lipicrit@sp@bare{bare}%
+  \ifx\lipicrit@sp\lipicrit@sp@en
+    \textup{--\textsuperscript{#1}}%
+  \else\ifx\lipicrit@sp\lipicrit@sp@bare
+    \textup{\textsuperscript{#1}}%
+  \else
+    \textup{-\textsuperscript{#1}}%
+  \fi\fi
+  \endgroup
+}
+
+% Subtle rule between apparatus layers
+\newcommand*\lipicrit@layerrule{%
+  \kern-3\p@
+  \hrule \@width 0.35\columnwidth \@height 0.4\p@
+  \kern2.6\p@
+}
+
+% ---------------------------------------------------------------------------
+% Declarative API for unlimited independent footnote / apparatus layers:
+%   \LipiNewApparatus{<ID>}{<counter-fmt>}[<mark-style>]
+%
+% Example:
+%   \LipiNewApparatus{C}{roman}[plain]     -> creates \noteC{...}, \spanC{text}{note}, \critC{lemma}{note}
+%   \LipiNewApparatus{T}{Alph}[bracket]    -> creates \noteT{...}, \spanT{text}{note}, \critT{lemma}{note}
+%
+% Supported <counter-fmt>: arabic | alph | Alph | roman | Roman | fnsymbol
+% Supported <mark-style>:  plain | paren | bracket
+% ---------------------------------------------------------------------------
+\newcommand*\lipicrit@apply@counterfmt[2]{%
+  % #1 = counter format keyword, #2 = counter name
+  \def\lipicrit@cf{#1}%
+  \def\lipicrit@cf@alph{alph}%
+  \def\lipicrit@cf@Alph{Alph}%
+  \def\lipicrit@cf@roman{roman}%
+  \def\lipicrit@cf@Roman{Roman}%
+  \def\lipicrit@cf@fnsymbol{fnsymbol}%
+  \ifx\lipicrit@cf\lipicrit@cf@alph
+    \expandafter\renewcommand\csname the#2\endcsname{\alphalph{\value{#2}}}%
+  \else\ifx\lipicrit@cf\lipicrit@cf@Alph
+    \expandafter\renewcommand\csname the#2\endcsname{\AlphAlph{\value{#2}}}%
+  \else\ifx\lipicrit@cf\lipicrit@cf@roman
+    \expandafter\renewcommand\csname the#2\endcsname{\roman{#2}}%
+  \else\ifx\lipicrit@cf\lipicrit@cf@Roman
+    \expandafter\renewcommand\csname the#2\endcsname{\Roman{#2}}%
+  \else\ifx\lipicrit@cf\lipicrit@cf@fnsymbol
+    \expandafter\renewcommand\csname the#2\endcsname{\fnsymbol{#2}}%
+  \else
+    \expandafter\renewcommand\csname the#2\endcsname{\arabic{#2}}%
+  \fi\fi\fi\fi\fi
+}
+
+\newcommand*\lipicrit@callfoot[3]{%
+  % #1 = fully expanded foot label token list, #2 = apparatus ID, #3 = note body
+  \csname Footnotetext#2\endcsname{#1}{#3}%
+}
+
+\newcommand*\lipicrit@makefootlbl[3]{%
+  % #1 = target macro, #2 = style (plain | paren | bracket), #3 = expanded counter text
+  \edef\lipicrit@st{#2}%
+  \def\lipicrit@st@paren{paren}%
+  \def\lipicrit@st@bracket{bracket}%
+  \ifx\lipicrit@st\lipicrit@st@paren
+    \edef#1{(#3)}%
+  \else\ifx\lipicrit@st\lipicrit@st@bracket
+    \edef#1{[#3]}%
+  \else
+    \edef#1{\noexpand\textsuperscript{#3}}%
+  \fi\fi
+}
+
+\NewDocumentCommand{\LipiNewApparatus}{m m O{plain}}{%
+  \lipicrit@ifpara{%
+    \DeclareNewFootnote[para]{#1}%
+  }{%
+    \DeclareNewFootnote{#1}%
+  }%
+  \lipicrit@apply@counterfmt{#2}{footnote#1}%
+  \lipicrit@ifperpage{%
+    \MakePerPage{footnote#1}%
+  }{}%
+  \expandafter\def\csname lipicrit@style@#1\endcsname{#3}%
+  % Set custom footnoterule for each layer
+  \expandafter\let\csname #1footnoterule\endcsname\lipicrit@layerrule
+  % Point footnote: \note<ID>{<note>}
+  \expandafter\DeclareRobustCommand\csname note#1\endcsname[1]{%
+    \stepcounter{footnote#1}%
+    \begingroup
+      \edef\lipicrit@curmark{\csname thefootnote#1\endcsname}%
+      \lipicrit@format@mark{#3}{\lipicrit@curmark}%
+      \lipicrit@makefootlbl{\lipicrit@footlbl}{#3}{\lipicrit@curmark}%
+      \expandafter\lipicrit@callfoot\expandafter{\lipicrit@footlbl}{#1}{##1}%
+    \endgroup
+  }%
+  % Paired span footnote: \span<ID>{<text>}{<note>}  ->  a-text-a (supports nested notes!)
+  \expandafter\DeclareRobustCommand\csname span#1\endcsname[2]{%
+    \stepcounter{footnote#1}%
+    \begingroup
+      \edef\lipicrit@curmark{\csname thefootnote#1\endcsname}%
+      \edef\lipicrit@st{#3}%
+      \def\lipicrit@st@paren{paren}%
+      \def\lipicrit@st@bracket{bracket}%
+      \ifx\lipicrit@st\lipicrit@st@paren
+        \edef\lipicrit@spanlbl{(\lipicrit@curmark)}%
+      \else\ifx\lipicrit@st\lipicrit@st@bracket
+        \edef\lipicrit@spanlbl{[\lipicrit@curmark]}%
+      \else
+        \edef\lipicrit@spanlbl{\lipicrit@curmark}%
+      \fi\fi
+      \leavevmode\lipicrit@span@open{\lipicrit@spanlbl}\nolinebreak[4]%
+      ##1%
+      \nolinebreak[4]\lipicrit@span@close{\lipicrit@spanlbl}%
+      \lipicrit@makefootlbl{\lipicrit@footlbl}{#3}{\lipicrit@curmark}%
+      \expandafter\lipicrit@callfoot\expandafter{\lipicrit@footlbl}{#1}{##2}%
+    \endgroup
+  }%
+  % Lemma + variant footnote: \crit<ID>{<lemma>}{<variant>}
+  \expandafter\DeclareRobustCommand\csname crit#1\endcsname[2]{%
+    \stepcounter{footnote#1}%
+    \begingroup
+      \edef\lipicrit@curmark{\csname thefootnote#1\endcsname}%
+      ##1\nolinebreak[4]\lipicrit@format@mark{#3}{\lipicrit@curmark}%
+      \lipicrit@makefootlbl{\lipicrit@footlbl}{#3}{\lipicrit@curmark}%
+      \expandafter\lipicrit@callfoot\expandafter{\lipicrit@footlbl}{#1}{\textit{##1}] ##2}%
+    \endgroup
+  }%
+}
+
+% Patch manyfoot's \Footnotetext so custom labels align cleanly on the left axis
+\renewcommand*\@makefntext[1]{%
+  \parindent 1em%
+  \noindent
+  \hb@xt@1.8em{\@thefnmark\hss}#1%
+}
+
+% ---------------------------------------------------------------------------
+% Pre-configured Indological / Philological Layers:
+%   Layer P: Parallel Texts / Testimonia (a, b, c, ..., z, aa, ab, ...)
+%   Layer A: Critical Apparatus / Variants ((1), (2), (3), ...)
+% ---------------------------------------------------------------------------
+\LipiNewApparatus{P}{alph}[plain]
+\LipiNewApparatus{A}{arabic}[\lipicrit@appmarkstyle]
+
+% Semantic aliases for Layer P (Parallels / 平行文本: a-文本-a)
+\newcommand{\parspan}[2]{\spanP{#1}{#2}}
+\newcommand{\parallelspan}[2]{\spanP{#1}{#2}}
+\newcommand{\parnote}[1]{\noteP{#1}}
+
+% Semantic aliases for Layer A (Critical Apparatus / 校勘記: 文本(1))
+\newcommand{\appnote}[1]{\noteA{#1}}
+\newcommand{\critnote}[2]{\critA{#1}{#2}}
+\newcommand{\var}[2]{\critA{#1}{#2}}
+\newcommand{\critspan}[2]{\spanA{#1}{#2}}
+
+% Compact philological siglum helper: \siglum{A}, \ms{Skt. MS A}
+\newcommand{\siglum}[1]{\textbf{#1}}
+\newcommand{\om}{\textit{om.}}
+\newcommand{\add}{\textit{add.}}
+\newcommand{\emend}[1]{\textit{em.}\ #1}
+\newcommand{\conj}[1]{\textit{conj.}\ #1}
+
+% Clean PDF bookmarks when hyperref is loaded
+\@ifpackageloaded{hyperref}{%
+  \pdfstringdefDisableCommands{%
+    \def\parspan#1#2{#1}%
+    \def\parallelspan#1#2{#1}%
+    \def\parnote#1{}%
+    \def\appnote#1{}%
+    \def\critnote#1#2{#1}%
+    \def\var#1#2{#1}%
+    \def\critspan#1#2{#1}%
+    \def\siglum#1{#1}%
+  }%
+}{}
+
+\endinput
