@@ -3109,11 +3109,12 @@
       const headings = extractHeadings(state.content);
 
       if (state.isMultiFile && state.files.length > 1) {
-        const groups = [
-          { key: "body", label: "正文與章節" },
-          { key: "front", label: "封面與摘要" },
-          { key: "back", label: "參考文獻與附錄" },
-        ];
+        const groupNames = {
+          front: "封面與摘要",
+          body: "正文與章節",
+          back: "參考文獻與附錄",
+        };
+        // Follow exact \input{} order from main.tex (never reorder chapters!)
         const visibleFiles = state.files.filter((f) => f.group !== "config");
         const configFiles = state.files.filter((f) => f.group === "config");
         if (countEl) countEl.textContent = `${visibleFiles.length} 份章節`;
@@ -3142,14 +3143,16 @@
           }
         };
 
-        groups.forEach((g) => {
-          const members = state.files.filter((f) => f.group === g.key);
-          if (!members.length) return;
-          const lbl = document.createElement("div");
-          lbl.className = "toc-group-label";
-          lbl.textContent = g.label;
-          container.appendChild(lbl);
-          members.forEach((f) => addFileBtn(container, f));
+        let lastGroup = null;
+        visibleFiles.forEach((f) => {
+          if (f.group !== lastGroup && groupNames[f.group]) {
+            const lbl = document.createElement("div");
+            lbl.className = "toc-group-label";
+            lbl.textContent = groupNames[f.group];
+            container.appendChild(lbl);
+            lastGroup = f.group;
+          }
+          addFileBtn(container, f);
         });
 
         if (configFiles.length) {
