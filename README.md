@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/lipitex-icon.png" alt="LipiTeX" width="120" />
+</p>
+
 # LipiTeX
 
 **Multilingual Philological & Linguistic LaTeX Suite** — *Sanskrit (Devanagari & IAST), Classical Tibetan, Tangut (西夏文), Chinese (Traditional/Simplified), IPA, German, English, and Russian.*
@@ -17,12 +21,14 @@
   - Scripts: `\skt{...}`, `\iast{...}`, `\tib{...}`, `\tangut{...}` / `\xixia{...}`, `\zh{...}`, `\ipa{...}`, `\phon{...}`, `\phonem{...}`, `\de{...}`, `\en{...}`, `\ru{...}`
   - Environments: `sanskrit`, `tibetan`, `tangutblock`, `chinese`
   - Philology helpers: `\recon{...}` (`*form`), `\meaningq{...}` (`‘gloss’`), `\folio{...}`, `\lexentry{script}{translit}{gloss}`, `\LipiFontReport`
-- **Zero-Dependency Python CLI (`lipitex`)**
+- **Zero-Dependency Python CLI (`lipitex`) & Local Studio (`LipiTeX.app`)**
+  - `lipitex studio` / **macOS Dock Icon (`LipiTeX.app`)** — Two-pane live LaTeX editor + PDF preview, quick philological macro bar, live HK→IAST / Wylie→Tibetan converter, Doctor modal, and **one-click auto-update** (clicking the Dock icon automatically checks `origin/main` and reloads whenever LipiTeX updates).
   - `lipitex doctor` — Diagnose TeX engines, TeX Live packages, and installed fonts for all 8 scripts.
   - `lipitex init <dir>` — Scaffold a ready-to-compile philological paper from bundled templates.
   - `lipitex build [main.tex]` — Compile with LuaLaTeX or XeLaTeX, auto-injecting `TEXINPUTS`/`LUAINPUTS` and auditing logs for missing glyphs.
   - `lipitex check <file.tex>` — Inspect Unicode script counts and flag decomposed (NFD) characters.
   - `lipitex translit --from hk|wylie <text>` — Convert Harvard-Kyoto → IAST or EWTS Wylie → Tibetan Unicode.
+  - `lipitex update` — Fast-forward update from `origin/main`.
 
 ---
 
@@ -55,10 +61,20 @@ LipiTeX/
 ```bash
 git clone https://github.com/LeonieGUO/LipiTeX.git
 cd LipiTeX
-python3 -m pip install -e .
+python3 -m pip install --user --no-build-isolation -e .
 ```
 
-### 3. Check your TeX & font environment
+> Compatible with both modern `pip` and older macOS system `pip` (21.x) via `setup.py`.
+
+### 3. Install the macOS Dock Launcher (`LipiTeX.app` with Auto-Update)
+
+```bash
+python3 scripts/install_macos_app.py --add-dock
+```
+
+Clicking the **LipiTeX** icon on your macOS Dock automatically checks for updates on `origin/main`, restarts the local Studio server if any files or commits changed, and opens **LipiTeX Studio** at `http://127.0.0.1:3198`.
+
+### 4. Check your TeX & font environment
 
 ```bash
 lipitex doctor

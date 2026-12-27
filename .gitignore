@@ -54,3 +54,8 @@ venv/
 .idea/
 *.swp
 *.swo
+
+# Local generated macOS bundle & Studio workspace data
+LipiTeX.app/
+data/
+
