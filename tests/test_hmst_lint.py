@@ -198,6 +198,16 @@ class TestHMSTLinter(unittest.TestCase):
             self.assertGreater(issue.end, issue.start)
             self.assertEqual(doc[issue.start:issue.end], issue.matched_text)
 
+    def test_misplaced_tibetan_prescript_apostrophe(self) -> None:
+        doc = _wrap_doc("See gsung’ bum, brtson’ grus, and chos ’ byung.")
+        rep = lint_text(doc, profile="hmst-en")
+        self.assertEqual(sum(1 for i in rep.issues if i.rule_id == "HMST-7.8"), 3)
+        fixed, n = autofix_text(doc, profile="hmst-en")
+        self.assertEqual(n, 3)
+        self.assertIn("gsung ’bum", fixed)
+        self.assertIn("brtson ’grus", fixed)
+        self.assertIn("chos ’byung", fixed)
+
 
 if __name__ == "__main__":
     unittest.main()

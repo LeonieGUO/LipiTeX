@@ -934,6 +934,27 @@ def lint_text(
                     suggestion=fixed,
                     fixable=True,
                 )
+            # Misplaced Tibetan prescript ’ attached to preceding consonant or followed by stray space (e.g. gsung’ bum, ’ byung)
+            for m in re.finditer(r"\b([a-zA-Z]*[bcdfghjklmnpqrstvwxyz])’\s+(bum|byung|grus|gyur|grel|brel|dod|du|dzin|gro|jug|khor|od|phags|phreng|phrul|tsho|das|dre|jam|jigs|brom|ba|dar)\b", s, re.IGNORECASE):
+                fixed = f"{m.group(1)} ’{m.group(2)}"
+                add(
+                    "HMST-7.8", "§7.8", "error", base + m.start(), ctx, m.group(0),
+                    f"Tibetan prescript ’a belongs directly before the following syllable without a space: write '{fixed}'.",
+                    suggestion=fixed,
+                    fixable=True,
+                    abs_end=base + m.end(),
+                    matched_text=m.group(0),
+                )
+            for m in re.finditer(r"(?<=\s)[‘’]\s+(bum|byung|grus|gyur|grel|brel|dod|du|dzin|gro|jug|khor|od|phags|phreng|phrul|tsho|das|dre|jam|jigs|brom)\b", s, re.IGNORECASE):
+                fixed = f"’{m.group(1)}"
+                add(
+                    "HMST-7.8", "§7.8", "error", base + m.start(), ctx, m.group(0),
+                    f"Remove space after Tibetan prescript ’a: write '{fixed}'.",
+                    suggestion=fixed,
+                    fixable=True,
+                    abs_end=base + m.end(),
+                    matched_text=m.group(0),
+                )
 
         # HMST §8.1, §8.2, §8.8, §8.11, §8.14 — Tibetan proper names & ming gzhi root-letter capitalization
         if ctx in ("body", "footnote", "heading"):
@@ -1467,6 +1488,18 @@ def autofix_text(text: str, *, profile: str = "hmst-en") -> Tuple[str, int]:
     protected = _sub(
         r"\b(bka|dga|mtha|bzhi|pa|ba|ma|lha|rtsa|gzhi|rdo|snga|skya|rgya|bstan|rgyud|gsung|mdo)'(i|o|am|ang)?(?![A-Za-z])",
         lambda m: m.group(0) if m.group(0).lower() == "ma'am" else f"{m.group(1)}’{m.group(2) or ''}",
+        protected,
+        flags=re.IGNORECASE,
+    )
+    protected = _sub(
+        r"\b([a-zA-Z]*[bcdfghjklmnpqrstvwxyz])’\s+(bum|byung|grus|gyur|grel|brel|dod|du|dzin|gro|jug|khor|od|phags|phreng|phrul|tsho|das|dre|jam|jigs|brom|ba|dar)\b",
+        r"\1 ’\2",
+        protected,
+        flags=re.IGNORECASE,
+    )
+    protected = _sub(
+        r"(?<=\s)[‘’]\s+(bum|byung|grus|gyur|grel|brel|dod|du|dzin|gro|jug|khor|od|phags|phreng|phrul|tsho|das|dre|jam|jigs|brom)\b",
+        r"’\1",
         protected,
         flags=re.IGNORECASE,
     )
