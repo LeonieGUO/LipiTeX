@@ -21,6 +21,10 @@
   - Scripts: `\skt{...}`, `\iast{...}`, `\tib{...}`, `\tangut{...}` / `\xixia{...}`, `\zh{...}`, `\ipa{...}`, `\phon{...}`, `\phonem{...}`, `\de{...}`, `\en{...}`, `\ru{...}`
   - Environments: `sanskrit`, `tibetan`, `tangutblock`, `chinese`
   - Philology helpers: `\recon{...}` (`*form`), `\meaningq{...}` (`‘gloss’`), `\folio{...}`, `\lexentry{script}{translit}{gloss}`, `\LipiFontReport`
+- **Multi-Layer Critical Edition Apparatus (`lipitex-crit.sty`)**
+  - **Layer P (Parallels / Testimonia)**: Paired superscript framing spans `\parspan{text}{note}` (`ᵃ-text-ᵃ`, supports nested critical notes and >26 letters via `alphalph`) and point notes `\parnote{note}`.
+  - **Layer A (Critical Apparatus / Variants)**: Numbered apparatus `\critnote{lemma}{variants}` (`lemma⁽¹⁾` with automatic `lemma]` prefix), `\appnote{note}`, and span variants `\critspan{text}{variants}`.
+  - **Unlimited Extensible Layers**: Add any number of extra footnote layers in one line with `\LipiNewApparatus{<ID>}{arabic|alph|Alph|roman|Roman|fnsymbol}[plain|paren|bracket]`, with optional compact horizontal apparatus (`para=true`) and per-page counter reset (`perpage=true`).
 - **Zero-Dependency Python CLI (`lipitex`) & Local Studio (`LipiTeX.app`)**
   - `lipitex studio` / **macOS Dock Icon (`LipiTeX.app`)** — Two-pane live LaTeX editor + PDF preview, quick philological macro bar, live HK→IAST / Wylie→Tibetan converter, Doctor modal, and **one-click auto-update** (clicking the Dock icon automatically checks `origin/main` and reloads whenever LipiTeX updates).
   - `lipitex doctor` — Diagnose TeX engines, TeX Live packages, and installed fonts for all 8 scripts.
@@ -40,9 +44,11 @@ LipiTeX/
 │   ├── lipitex.sty             # Core multilingual package (LuaLaTeX & XeLaTeX)
 │   ├── lipitex-fonts.sty       # Automatic cross-platform scholarly font cascades
 │   ├── lipitex-lua.lua         # LuaLaTeX Tibetan line-breaking & Unicode diagnostics
+│   ├── lipitex-crit.sty        # Multi-layer critical apparatus (a-text-a, text(1), extensible layers)
 │   └── lipitex-article.cls     # Philological & linguistic article document class
 ├── templates/
 │   ├── philology-article/      # Full 8-script philology & linguistics specimen
+│   ├── sanskrit-edition/       # Sanskrit critical edition with 3 independent apparatus layers
 │   └── minimal-multilingual/   # Minimal starter template
 ├── src/lipitex/                # Python CLI (`doctor`, `init`, `build`, `check`, `translit`)
 └── tests/                      # Standard-library unit & CLI smoke tests
@@ -123,6 +129,27 @@ and Russian \ru{филология}.
 ]{lipitex}
 ```
 
+### 7. Sanskrit Critical Edition Multi-Layer Footnotes (`lipitex-crit.sty`)
+
+```latex
+\documentclass{lipitex-article}
+\usepackage[parspanstyle=hyphen,appmarkstyle=paren]{lipitex-crit}
+
+% Add a 3rd independent footnote layer in Roman numerals (i, ii, iii):
+\LipiNewApparatus{C}{roman}[plain]
+
+\begin{document}
+\parspan{%
+  \iast{evaṃ mayā \critnote{śrutam}{śrutaṃ \siglum{A}; śrutam \siglum{B}} ekasmin samaye}%
+}{%
+  Parallels: Tib.\ \tib{འདི་སྐད་བདག་གིས་ཐོས་པ་དུས་གཅིག་ན།}; Chin.\ \zh{如是我聞，一時}.%
+}
+\noteC{Standard \iast{nidāna} opening formula.}
+\end{document}
+```
+
+Use options `perpage=true` (reset numbering on every page) and `para=true` (compact horizontal apparatus) as needed.
+
 ---
 
 ## Recommended Open-Source Scholarly Fonts
@@ -140,9 +167,9 @@ and Russian \ru{филология}.
 
 ## Roadmap
 
-- **v0.1 (Current)**: Dual-engine multilingual core (`lipitex.sty`, `lipitex-fonts.sty`, `lipitex-article.cls`), 8-script automatic font cascade, Lua Tibetan line-breaking & Tangut CJK routing, and `lipitex` CLI (`doctor`, `init`, `build`, `check`, `translit`).
-- **v0.2 (Planned)**: Critical edition & parallel bilingual layout module (`reledmac` / `reledpar`), vertical classical CJK/Tangut commentary (`割注` / `雙行夾注`).
-- **v0.3 (Planned)**: Leipzig Glossing Rules (`expex` / aligned interlinear glosses) & Markdown / Obsidian / Vyutpatti ` ```gloss ` → LaTeX exporter.
+- **v0.1**: Dual-engine multilingual core (`lipitex.sty`, `lipitex-fonts.sty`, `lipitex-article.cls`), 8-script automatic font cascade, Lua Tibetan line-breaking & Tangut CJK routing, `lipitex` CLI, LipiTeX Studio, and auto-updating macOS Dock app.
+- **v0.2 (Current)**: Multi-layer critical edition footnote apparatus (`lipitex-crit.sty`) with paired parallel spans (`a-text-a`), numbered variant apparatus (`text(1)`), unlimited custom layers (`\LipiNewApparatus`), `perpage`/`para` options, and `sanskrit-edition` template.
+- **v0.3 (Planned)**: Parallel facing-page bilingual editions (`reledpar`), vertical classical CJK/Tangut commentary (`雙行夾注`), Leipzig Glossing Rules (`expex`), and Vyutpatti / Markdown ` ```gloss ` → LaTeX exporter.
 
 ---
 
