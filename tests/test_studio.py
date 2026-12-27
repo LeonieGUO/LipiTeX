@@ -55,6 +55,26 @@ class TestStudioServer(unittest.TestCase):
             self.assertIn("’grel", fdata["content"])
             self.assertIn("Klong-chen-pa", fdata["content"])
 
+            # Verify Studio UI HTML, Lexicon API, and Markdown Report API
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as resp:
+                html = resp.read().decode("utf-8")
+            self.assertIn("格式校對", html)
+            self.assertIn("規範條目庫", html)
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/lexicon", timeout=3) as resp:
+                lex = json.loads(resp.read().decode("utf-8"))
+            self.assertGreaterEqual(len(lex.get("entries", [])), 50)
+
+            rep_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/lint/report",
+                data=json.dumps({"content": sample_tex, "profile": "hmst-en"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(rep_req, timeout=3) as resp:
+                rdata = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("HMST Philological Style Audit", rdata["markdown"])
+
             self.assertGreater(compute_code_mtime_ms(), 0)
         finally:
             server.shutdown()

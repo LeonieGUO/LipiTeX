@@ -187,6 +187,17 @@ class TestHMSTLinter(unittest.TestCase):
             md = format_report_markdown(lint_file(tex, profile="hmst-en"))
             self.assertIn("Manual Philological Review Checklist", md)
 
+    def test_lexicon_variants_legacy_diacritics_and_exact_spans(self) -> None:
+        doc = _wrap_doc("Rong zom pa discussed alayavijnana and sñiṅ po in rÑiṅ-ma.")
+        rep = lint_text(doc, profile="hmst-en")
+        ids = {i.rule_id for i in rep.issues}
+        self.assertIn("HMST-LEX", ids)
+        self.assertIn("HMST-7.1", ids)
+        # Every issue must carry an exact document slice matching its matched_text
+        for issue in rep.issues:
+            self.assertGreater(issue.end, issue.start)
+            self.assertEqual(doc[issue.start:issue.end], issue.matched_text)
+
 
 if __name__ == "__main__":
     unittest.main()

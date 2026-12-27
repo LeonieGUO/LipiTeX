@@ -1,0 +1,1773 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LipiTeX HMST 語文學格式校對與排版工作台</title>
+  <link rel="icon" type="image/png" href="/assets/lipitex-icon.png" />
+  <style>
+    :root {
+      --nav-bg: #1e2d40;
+      --nav-bg-2: #27394f;
+      --nav-border: #334862;
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e3a5f;
+      --primary-hover: #2b4e7c;
+      --teal: #1d8a72;
+      --teal-hover: #15735e;
+      --err: #dc2626;
+      --err-bg: #fee2e2;
+      --warn: #ea580c;
+      --warn-bg: #ffedd5;
+      --info: #ca8a04;
+      --info-bg: #fef9c3;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --purple: #7c3aed;
+      --purple-bg: #ede9fe;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "SF Pro Text", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Dark Navy Header (Screenshot 1 & 2) */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 16px;
+      background: var(--nav-bg);
+      color: #f8fafc;
+      border-bottom: 1px solid var(--nav-border);
+      flex-shrink: 0;
+    }
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: 0.2px;
+    }
+    .brand img { width: 24px; height: 24px; border-radius: 5px; }
+    .nav-tabs {
+      display: inline-flex;
+      background: #152232;
+      padding: 2px;
+      border-radius: 7px;
+      border: 1px solid var(--nav-border);
+    }
+    .nav-tab {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      background: #ffffff;
+      color: var(--nav-bg);
+      font-weight: 700;
+    }
+    .file-pill {
+      font-size: 12px;
+      color: #e2e8f0;
+      background: var(--nav-bg-2);
+      border: 1px solid var(--nav-border);
+      padding: 4px 10px;
+      border-radius: 6px;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .nav-btn {
+      background: var(--nav-bg-2);
+      color: #f1f5f9;
+      border: 1px solid var(--nav-border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .nav-btn:hover { background: #334a66; }
+    .nav-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .nav-btn.export {
+      background: var(--teal);
+      border-color: var(--teal);
+      font-weight: 600;
+    }
+    .nav-btn.export:hover { background: var(--teal-hover); }
+
+    /* Views */
+    .view { display: none; flex: 1; flex-direction: column; min-height: 0; }
+    .view.active { display: flex; }
+
+    /* Sub-toolbar (Light Crisp Bar) */
+    .subtoolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .group-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .label-muted { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+    .radio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      font-size: 12.5px;
+      cursor: pointer;
+      background: #fff;
+      color: var(--text);
+    }
+    .radio-pill.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .btn {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn.primary:hover { background: var(--primary-hover); color: #fff; }
+    .btn.sm { padding: 3px 8px; font-size: 12px; }
+    .btn.keep { background: #f8fafc; color: #334155; }
+    .btn.keep:hover { background: #e2e8f0; color: #0f172a; }
+    select, input[type="text"] {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    /* Proofread Workspace (Split Panes matching Screenshot 1) */
+    .proof-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(350px, 0.95fr);
+      gap: 10px;
+      padding: 10px 14px;
+      min-height: 0;
+    }
+    .card-pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 0;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .pane-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel-soft);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .seg-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .seg-btn.active {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .sev-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      cursor: pointer;
+      font-size: 12px;
+      user-select: none;
+    }
+    .sev-chip.off { opacity: 0.42; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dot.error { background: var(--err); }
+    .dot.warning { background: var(--warn); }
+    .dot.info { background: var(--info); }
+
+    /* Left Document Sheet */
+    .doc-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 30px;
+      background: #fff;
+      font-family: "Gentium Plus", "Songti TC", "Noto Serif CJK TC", Georgia, serif;
+      font-size: 16px;
+      line-height: 1.95;
+      color: #1e293b;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    textarea.raw-input {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 18px 22px;
+      font-family: "SF Mono", Menlo, "Gentium Plus", "Noto Serif Tangut", monospace;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #0f172a;
+      background: #fff;
+      display: none;
+    }
+    .hl {
+      border-radius: 3px;
+      padding: 1px 2px;
+      cursor: pointer;
+      transition: box-shadow 0.1s;
+    }
+    .hl.sev-error { background: var(--err-bg); border-bottom: 2px solid var(--err); }
+    .hl.sev-warning { background: var(--warn-bg); border-bottom: 2px solid var(--warn); }
+    .hl.sev-info { background: var(--info-bg); border-bottom: 2px solid var(--info); }
+    .hl.kept { background: var(--ok-bg); border-bottom: 1.5px dashed var(--ok); opacity: 0.78; }
+    .hl.active { outline: 2px solid #0f172a; box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.25); }
+
+    /* Bottom Action Inspector Bar (Screenshot 1 bottom-left) */
+    .inspector-bar {
+      border-top: 1px solid var(--border-strong);
+      background: #f8fafc;
+      padding: 10px 14px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .insp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .insp-token {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      padding: 2px 8px;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-family: "Gentium Plus", "Songti TC", Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .insp-desc { font-size: 12.5px; color: #334155; line-height: 1.45; }
+    .insp-basis { font-size: 11.5px; color: var(--muted); }
+    .insp-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .kbd {
+      display: inline-block;
+      font-size: 10.5px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.22);
+      border: 1px solid rgba(255,255,255,0.35);
+      margin-right: 4px;
+      font-family: ui-monospace, monospace;
+    }
+
+    /* Right Problem List Pane (Screenshot 1 right) */
+    .prob-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .status-tab {
+      background: transparent;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .status-tab.active {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .prob-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      background: #f8fafc;
+    }
+    .prob-group {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .prob-group-head {
+      padding: 9px 11px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+    .prob-group-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .prob-badge {
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 13px;
+      font-family: "Gentium Plus", "Songti TC", Georgia, serif;
+    }
+    .prob-badge.sev-error { background: var(--err-bg); color: #991b1b; }
+    .prob-badge.sev-warning { background: var(--warn-bg); color: #9a3412; }
+    .prob-badge.sev-info { background: var(--info-bg); color: #854d0e; }
+    .prob-occ {
+      padding: 7px 11px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+    .prob-occ:last-child { border-bottom: none; }
+    .prob-occ:hover { background: #f8fafc; }
+    .prob-occ.active { background: #eff6ff; }
+    .occ-meta { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .occ-snip { font-family: "Gentium Plus", "Songti TC", Georgia, serif; font-size: 13px; color: #1e293b; }
+    .occ-snip mark { background: #fef08a; padding: 0 2px; border-radius: 2px; font-weight: 600; }
+
+    /* Lexicon Editor Table (Screenshot 2) */
+    .lex-wrap {
+      flex: 1;
+      overflow: auto;
+      padding: 12px 16px;
+    }
+    table.lex-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 12.5px;
+    }
+    .lex-table th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      color: #334155;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      font-weight: 600;
+      z-index: 2;
+    }
+    .lex-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .lex-table tr:hover td { background: #fafcff; }
+    .lex-canonical {
+      font-family: "Gentium Plus", "Songti TC", Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+    .lex-sub { font-size: 11px; color: var(--muted); }
+    .lex-table textarea {
+      width: 100%;
+      min-height: 52px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 7px;
+      font-size: 12px;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .lex-table input[type="text"] { width: 100%; font-size: 12px; }
+    .pill-status {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .pill-status.reviewed { background: var(--ok-bg); color: var(--ok); border-color: #86efac; }
+    .pill-status.pending { background: var(--info-bg); color: #854d0e; border-color: #fde047; }
+    .prof-btn {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      cursor: pointer;
+      margin-right: 3px;
+      margin-bottom: 3px;
+    }
+    .prof-btn.on { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; font-weight: 600; }
+
+    /* TeX Preview Tab (Classic Split Studio) */
+    .tex-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 14px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .tex-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+    }
+    .tex-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-right: 1px solid var(--border);
+    }
+    .tex-pane:last-child { border-right: none; }
+    textarea#texEditor {
+      flex: 1;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 14px;
+      background: #0f172a;
+      color: #edf3ff;
+      font-family: "SF Mono", Menlo, "Gentium Plus", "Noto Serif Tangut", monospace;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    iframe#pdfFrame { flex: 1; width: 100%; border: none; background: #cbd5e1; }
+    .macro-btn {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 11.5px;
+      padding: 3px 7px;
+      background: #f8fafc;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .macro-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Footer Status Bar */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 16px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .st-ok { color: var(--ok); font-weight: 500; }
+    .st-warn { color: var(--warn); font-weight: 500; }
+    .st-err { color: var(--err); font-weight: 500; }
+
+    dialog {
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 16px 20px;
+      max-width: 680px;
+      width: 92vw;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    pre.diag {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      max-height: 55vh;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <img src="/assets/lipitex-icon.png" alt="LipiTeX" />
+        <span>LipiTeX HMST 格式校對</span>
+      </div>
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-view="proof">格式校對</button>
+        <button class="nav-tab" data-view="lexicon">規範條目庫</button>
+        <button class="nav-tab" data-view="tex">TeX 排版預覽</button>
+      </div>
+      <span id="filePill" class="file-pill">main.tex</span>
+      <span id="versionBadge" style="font-size:11px;color:#93c5fd;">v0.4.0</span>
+    </div>
+    <div class="topbar-right">
+      <button id="undoBtn" class="nav-btn" disabled title="復原 (⌘Z)">↶ 復原</button>
+      <button id="redoBtn" class="nav-btn" disabled title="重做 (⌘⇧Z)">↷ 重做</button>
+      <label class="nav-btn" style="cursor:pointer;">
+        載入文件
+        <input id="fileInput" type="file" accept=".tex,.md,.txt,.docx" style="display:none;" />
+      </label>
+      <button id="exportSourceBtn" class="nav-btn export">匯出文檔</button>
+      <button id="exportReportBtn" class="nav-btn">匯出審查報告</button>
+      <button id="doctorBtn" class="nav-btn">Doctor</button>
+      <button id="updateBtn" class="nav-btn">Update</button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: INTERACTIVE HMST PROOFREADER (Screenshot 1) -->
+  <section id="view-proof" class="view active">
+    <div class="subtoolbar">
+      <div class="group-row">
+        <span class="label-muted">目標規範：</span>
+        <button class="radio-pill active" data-profile="hmst-en">● HMST-EN（漢堡英文）</button>
+        <button class="radio-pill" data-profile="hmst-zh">○ HMST-ZH（漢文藏學／西夏學）</button>
+        <label style="font-size:12px;color:#334155;display:inline-flex;align-items:center;gap:4px;margin-left:6px;">
+          <input id="skipKeptChk" type="checkbox" checked /> 校對時略過已保留項
+        </label>
+        <button id="autoFixBtn" class="btn primary" style="margin-left:4px;">自動修正安全項…</button>
+        <select id="templateSelect" title="載入範本">
+          <option value="">載入範本…</option>
+          <option value="hmst-paper">HMST 標準藏學論文範本</option>
+          <option value="philology-article">八語種語文學文章範本</option>
+          <option value="sanskrit-edition">梵文精校本多層腳註範本</option>
+          <option value="minimal-multilingual">極簡多語範本</option>
+        </select>
+      </div>
+      <div class="group-row">
+        <button id="recheckBtn" class="btn">重新審查</button>
+      </div>
+    </div>
+
+    <div class="proof-main">
+      <!-- Left Document Sheet + Bottom Inspector -->
+      <div class="card-pane">
+        <div class="pane-bar">
+          <div class="seg-toggle">
+            <button id="modeInputBtn" class="seg-btn">輸入模式</button>
+            <button id="modeProofBtn" class="seg-btn active">校對模式</button>
+          </div>
+          <div class="group-row">
+            <span id="progressLabel" class="label-muted">已核對 0 / 0（修改 0，保留 0）</span>
+            <button id="fontMinusBtn" class="btn sm">A-</button>
+            <button id="fontPlusBtn" class="btn sm">A+</button>
+            <button id="copyTextBtn" class="btn sm" title="複製全文">複製</button>
+          </div>
+        </div>
+        <div class="filter-strip">
+          <span class="label-muted">顯示：</span>
+          <span class="sev-chip" data-sev="error"><span class="dot error"></span>不符規範：<strong id="cntError">0</strong></span>
+          <span class="sev-chip" data-sev="warning"><span class="dot warning"></span>通常有誤：<strong id="cntWarn">0</strong></span>
+          <span class="sev-chip" data-sev="info"><span class="dot info"></span>爭議／核對：<strong id="cntInfo">0</strong></span>
+        </div>
+        <div id="proofSheet" class="doc-scroll"></div>
+        <textarea id="proofInput" class="raw-input" spellcheck="false"></textarea>
+
+        <!-- Bottom Action Inspector Bar -->
+        <div id="inspectorBar" class="inspector-bar">
+          <div class="insp-top">
+            <div class="group-row">
+              <span id="inspToken" class="insp-token">—</span>
+              <div>
+                <div id="inspHeader" style="font-size:13px;font-weight:600;">尚未選取項目</div>
+                <div id="inspBasis" class="insp-basis">點擊文中標記或右側清單開始校對（快捷鍵：1 套用建議、K 保留、↑/↓ 切換）</div>
+              </div>
+            </div>
+            <div class="group-row">
+              <button id="editInLexBtn" class="btn sm">在條目庫編輯</button>
+              <button id="prevIssueBtn" class="btn sm">▲</button>
+              <span id="inspCounter" class="label-muted">0 / 0</span>
+              <button id="nextIssueBtn" class="btn sm">▼</button>
+            </div>
+          </div>
+          <div id="inspDesc" class="insp-desc"></div>
+          <div class="insp-actions">
+            <span id="inspCandBtns" class="group-row"></span>
+            <span class="label-muted" style="margin-left:4px;">改為</span>
+            <input id="customReplInput" type="text" placeholder="輸入自訂寫法…" style="width:155px;" />
+            <button id="customReplBtn" class="btn sm">修改</button>
+            <button id="keepBtn" class="btn sm keep">保留 (K)</button>
+            <button id="showGroupBtn" class="btn sm">篩選同類項</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Problem List Pane -->
+      <div class="card-pane">
+        <div class="pane-bar">
+          <strong id="probTitle" style="font-size:13.5px;">問題清單 (0)</strong>
+          <div class="seg-toggle">
+            <button id="sortSeqBtn" class="seg-btn">從先到後</button>
+            <button id="sortGrpBtn" class="seg-btn active">依條目分組</button>
+          </div>
+        </div>
+        <div class="prob-tabs">
+          <div class="group-row" style="gap:4px;">
+            <button class="status-tab active" data-tab="pending">待核對 (<span id="tabPendingCnt">0</span>)</button>
+            <button class="status-tab" data-tab="resolved">已核對 (<span id="tabResolvedCnt">0</span>)</button>
+            <button class="status-tab" data-tab="all">全部 (<span id="tabAllCnt">0</span>)</button>
+          </div>
+          <div class="group-row" style="gap:5px;">
+            <input id="probSearch" type="text" placeholder="篩詞 / 條號…" style="width:105px;" />
+            <select id="probRuleFilter">
+              <option value="">全部類型</option>
+              <option value="error">不符規範</option>
+              <option value="warning">通常有誤</option>
+              <option value="info">爭議／核對</option>
+            </select>
+          </div>
+        </div>
+        <div id="probList" class="prob-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: EDITABLE HMST & CORPUS LEXICON TABLE (Screenshot 2) -->
+  <section id="view-lexicon" class="view">
+    <div class="subtoolbar">
+      <div class="group-row">
+        <button id="addLexBtn" class="btn primary">+ 新增條目</button>
+        <input id="lexSearch" type="text" placeholder="搜尋標準寫法、異體、HMST 條號或說明…" style="width:270px;" />
+        <select id="lexCatFilter">
+          <option value="">分類：全部</option>
+          <option value="proper_name">藏文專名 / 宗派 / 地名</option>
+          <option value="equivalent">梵藏術語對照</option>
+          <option value="title">典籍題名</option>
+          <option value="siglum">版本簡稱 / 縮寫</option>
+          <option value="terminology">術語 / 鬼詞 / 題記詞彙</option>
+          <option value="orthography">標點 / 轉寫體例</option>
+        </select>
+        <select id="lexSevFilter">
+          <option value="">級別：全部</option>
+          <option value="error">不符規範</option>
+          <option value="warning">通常有誤</option>
+          <option value="review">爭議案例</option>
+        </select>
+        <select id="lexStatusFilter">
+          <option value="">審核：全部</option>
+          <option value="reviewed">已審核</option>
+          <option value="pending">待審核</option>
+        </select>
+      </div>
+      <div class="group-row">
+        <span id="lexSaveState" class="label-muted">已載入內建 HMST + 語料規範庫</span>
+        <label class="btn" style="cursor:pointer;">
+          載入規範庫
+          <input id="lexImportInput" type="file" accept=".json" style="display:none;" />
+        </label>
+        <button id="lexExportBtn" class="btn">匯出規範庫</button>
+        <button id="lexResetBtn" class="btn">重設預設</button>
+        <button id="lexSaveBtn" class="btn primary">儲存並套用審查</button>
+      </div>
+    </div>
+    <div class="lex-wrap">
+      <table class="lex-table">
+        <thead>
+          <tr>
+            <th style="width:16%;">標準寫法 / 條號</th>
+            <th style="width:14%;">適用規範與分類</th>
+            <th style="width:11%;">級別</th>
+            <th style="width:17%;">常見誤寫／異體（逗號分隔）</th>
+            <th style="width:20%;">規範說明與示例</th>
+            <th style="width:14%;">校勘記／語料依據</th>
+            <th style="width:8%;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="lexTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- VIEW 3: CLASSIC TEX EDITOR & PDF PREVIEW -->
+  <section id="view-tex" class="view">
+    <div class="tex-subbar">
+      <div class="group-row" style="gap:5px;">
+        <button class="macro-btn" data-snippet="\skt{}">\skt</button>
+        <button class="macro-btn" data-snippet="\iast{}">\iast</button>
+        <button class="macro-btn" data-snippet="\tib{}">\tib</button>
+        <button class="macro-btn" data-snippet="\tangut{}">\tangut</button>
+        <button class="macro-btn" data-snippet="\zh{}">\zh</button>
+        <button class="macro-btn" data-snippet="\hmstequiv{}{}{}">\hmstequiv</button>
+        <button class="macro-btn" data-snippet="\hmstcite{}{}">\hmstcite</button>
+        <button class="macro-btn" data-snippet="\foliomark{}">\foliomark</button>
+        <button class="macro-btn" data-snippet="\critnote{}{}">\critnote</button>
+      </div>
+      <div class="group-row">
+        <select id="translitScheme">
+          <option value="hk">HK → IAST</option>
+          <option value="wylie">Wylie → བོད་ཡིག</option>
+        </select>
+        <input id="translitInput" type="text" placeholder="prajJApAramitA / bod skad du /" style="width:175px;" />
+        <span id="translitOut" style="font-size:13px;color:var(--primary);font-weight:600;min-width:70px;"></span>
+        <button id="insertTranslitBtn" class="btn sm">插入</button>
+        <select id="engineSelect">
+          <option value="lualatex" selected>LuaLaTeX</option>
+          <option value="xelatex">XeLaTeX</option>
+        </select>
+        <button id="buildBtn" class="btn primary">編譯 PDF (⌘S)</button>
+        <button id="logBtn" class="btn sm">Log</button>
+      </div>
+    </div>
+    <div class="tex-main">
+      <div class="tex-pane">
+        <div class="pane-bar">
+          <span class="label-muted" id="texFileLabel">main.tex (UTF-8)</span>
+          <span class="label-muted" id="scriptStats">Analyzing…</span>
+        </div>
+        <textarea id="texEditor" spellcheck="false"></textarea>
+      </div>
+      <div class="tex-pane">
+        <div class="pane-bar">
+          <span class="label-muted">PDF 即時預覽</span>
+          <a href="/api/pdf" download="lipitex-output.pdf" style="color:var(--primary);font-size:12px;text-decoration:none;font-weight:600;">下載 PDF</a>
+        </div>
+        <iframe id="pdfFrame" title="PDF Preview"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER STATUS BAR -->
+  <footer class="statusbar">
+    <span id="statusText">就緒。</span>
+    <span id="footerStats"></span>
+  </footer>
+
+  <dialog id="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong id="modalTitle">Diagnostics</strong>
+      <button id="closeModalBtn" class="btn sm">關閉</button>
+    </div>
+    <pre id="modalBody" class="diag"></pre>
+  </dialog>
+
+  <script>
+    // ---------- Global State ----------
+    const state = {
+      content: "",
+      filename: "main.tex",
+      profile: "hmst-en",
+      view: "proof",
+      proofMode: "proof", // "proof" | "input"
+      sortMode: "group",  // "group" | "seq"
+      probTab: "pending", // "pending" | "resolved" | "all"
+      sevVisible: { error: true, warning: true, info: true },
+      fontSize: 16,
+      issues: [],
+      selectedIdx: -1,
+      keptKeys: new Set(),
+      modifiedCount: 0,
+      undoStack: [],
+      redoStack: [],
+      lexicon: { version: "", source: "", entries: [] },
+      lexDirty: false,
+      lastLog: "No build log yet.",
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function setStatus(msg, cls = "") {
+      const el = $("statusText");
+      el.className = cls;
+      el.textContent = msg;
+    }
+
+    function showModal(title, body) {
+      $("modalTitle").textContent = title;
+      $("modalBody").textContent = body;
+      $("modal").showModal();
+    }
+    $("closeModalBtn").onclick = () => $("modal").close();
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function issueKey(it) {
+      return `${it.rule_id}@${it.start}:${it.end}:${it.matched_text}`;
+    }
+
+    function pushUndo(prevContent) {
+      state.undoStack.push(prevContent);
+      if (state.undoStack.length > 60) state.undoStack.shift();
+      state.redoStack = [];
+      updateUndoButtons();
+    }
+
+    function updateUndoButtons() {
+      $("undoBtn").disabled = state.undoStack.length === 0;
+      $("redoBtn").disabled = state.redoStack.length === 0;
+    }
+
+    $("undoBtn").onclick = () => {
+      if (!state.undoStack.length) return;
+      state.redoStack.push(state.content);
+      setDocumentContent(state.undoStack.pop(), { pushHistory: false });
+      updateUndoButtons();
+    };
+    $("redoBtn").onclick = () => {
+      if (!state.redoStack.length) return;
+      state.undoStack.push(state.content);
+      setDocumentContent(state.redoStack.pop(), { pushHistory: false });
+      updateUndoButtons();
+    };
+
+    function setDocumentContent(newContent, { pushHistory = true, relint = true } = {}) {
+      if (pushHistory && newContent !== state.content) {
+        pushUndo(state.content);
+      }
+      state.content = newContent;
+      $("proofInput").value = newContent;
+      $("texEditor").value = newContent;
+      if (relint) runLint();
+      refreshScriptStats();
+    }
+
+    // ---------- View Switching ----------
+    document.querySelectorAll(".nav-tab").forEach((btn) => {
+      btn.onclick = () => {
+        state.view = btn.dataset.view;
+        document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        $(`view-${state.view}`).classList.add("active");
+        if (state.view === "lexicon") renderLexiconTable();
+      };
+    });
+
+    // ---------- Profile & Mode Switching ----------
+    document.querySelectorAll(".radio-pill").forEach((btn) => {
+      btn.onclick = () => {
+        state.profile = btn.dataset.profile;
+        document.querySelectorAll(".radio-pill").forEach((b) => {
+          const active = b.dataset.profile === state.profile;
+          b.classList.toggle("active", active);
+          b.textContent = (active ? "● " : "○ ") + b.textContent.slice(2);
+        });
+        runLint();
+      };
+    });
+
+    $("modeInputBtn").onclick = () => {
+      state.proofMode = "input";
+      $("modeInputBtn").classList.add("active");
+      $("modeProofBtn").classList.remove("active");
+      $("proofSheet").style.display = "none";
+      $("proofInput").style.display = "block";
+    };
+    $("modeProofBtn").onclick = () => {
+      state.proofMode = "proof";
+      $("modeProofBtn").classList.add("active");
+      $("modeInputBtn").classList.remove("active");
+      $("proofInput").style.display = "none";
+      $("proofSheet").style.display = "block";
+      if ($("proofInput").value !== state.content) {
+        setDocumentContent($("proofInput").value, { pushHistory: true, relint: true });
+      } else {
+        renderProofSheet();
+      }
+    };
+    $("proofInput").addEventListener("input", () => {
+      state.content = $("proofInput").value;
+      $("texEditor").value = state.content;
+      clearTimeout(window.__lintTimer);
+      window.__lintTimer = setTimeout(runLint, 450);
+    });
+
+    $("fontMinusBtn").onclick = () => {
+      state.fontSize = Math.max(12, state.fontSize - 1);
+      $("proofSheet").style.fontSize = state.fontSize + "px";
+    };
+    $("fontPlusBtn").onclick = () => {
+      state.fontSize = Math.min(24, state.fontSize + 1);
+      $("proofSheet").style.fontSize = state.fontSize + "px";
+    };
+    $("copyTextBtn").onclick = async () => {
+      await navigator.clipboard.writeText(state.content);
+      setStatus("已複製全文至剪貼簿。", "st-ok");
+    };
+
+    document.querySelectorAll(".sev-chip").forEach((chip) => {
+      chip.onclick = () => {
+        const s = chip.dataset.sev;
+        state.sevVisible[s] = !state.sevVisible[s];
+        chip.classList.toggle("off", !state.sevVisible[s]);
+        renderProofSheet();
+        renderProbList();
+      };
+    });
+
+    $("sortSeqBtn").onclick = () => {
+      state.sortMode = "seq";
+      $("sortSeqBtn").classList.add("active");
+      $("sortGrpBtn").classList.remove("active");
+      renderProbList();
+    };
+    $("sortGrpBtn").onclick = () => {
+      state.sortMode = "group";
+      $("sortGrpBtn").classList.add("active");
+      $("sortSeqBtn").classList.remove("active");
+      renderProbList();
+    };
+    document.querySelectorAll(".status-tab").forEach((t) => {
+      t.onclick = () => {
+        state.probTab = t.dataset.tab;
+        document.querySelectorAll(".status-tab").forEach((x) => x.classList.toggle("active", x === t));
+        renderProbList();
+      };
+    });
+    $("probSearch").oninput = renderProbList;
+    $("probRuleFilter").onchange = renderProbList;
+    $("skipKeptChk").onchange = () => { renderProofSheet(); renderProbList(); };
+
+    // ---------- Linting & Rendering ----------
+    async function runLint() {
+      setStatus(`正在依 ${state.profile.toUpperCase()} 規範審查…`);
+      try {
+        const res = await fetch("/api/lint", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: state.content, profile: state.profile, filename: state.filename }),
+        });
+        const data = await res.json();
+        state.issues = (data.issues || []).filter((it) => it.end > it.start && it.end <= state.content.length);
+        $("cntError").textContent = data.summary?.errors || 0;
+        $("cntWarn").textContent = data.summary?.warnings || 0;
+        $("cntInfo").textContent = data.summary?.info || 0;
+        if (state.issues.length && (state.selectedIdx < 0 || state.selectedIdx >= state.issues.length)) {
+          state.selectedIdx = 0;
+        } else if (!state.issues.length) {
+          state.selectedIdx = -1;
+        }
+        renderAllProof();
+        setStatus(
+          state.issues.length
+            ? `審查完成：共檢出 ${state.issues.length} 處待確認項（${data.summary.errors} 不符規範、${data.summary.warnings} 通常有誤、${data.summary.info} 爭議核對）。`
+            : `審查通過：符合 ${state.profile.toUpperCase()} 全部檢核項目（0 問題）！`,
+          data.summary?.errors ? "st-err" : (state.issues.length ? "st-warn" : "st-ok")
+        );
+      } catch (err) {
+        setStatus(`審查失敗：${err}`, "st-err");
+      }
+    }
+
+    function renderAllProof() {
+      const keptCount = state.issues.filter((it) => state.keptKeys.has(issueKey(it))).length;
+      const pendingCount = state.issues.length - keptCount;
+      $("progressLabel").textContent = `已核對 ${state.modifiedCount + keptCount} / ${state.issues.length + state.modifiedCount}（修改 ${state.modifiedCount}，保留 ${keptCount}）`;
+      $("probTitle").textContent = `問題清單 (${state.issues.length})`;
+      $("tabPendingCnt").textContent = pendingCount;
+      $("tabResolvedCnt").textContent = keptCount;
+      $("tabAllCnt").textContent = state.issues.length;
+      $("footerStats").textContent = `規範：${state.profile.toUpperCase()} ｜ 全文 ${state.content.length.toLocaleString()} 字元 ｜ 待核對 ${pendingCount} 處`;
+      renderProofSheet();
+      renderInspector();
+      renderProbList();
+    }
+
+    function renderProofSheet() {
+      const sheet = $("proofSheet");
+      const text = state.content;
+      const skipKept = $("skipKeptChk").checked;
+      // Sort non-overlapping visible spans
+      const visible = state.issues
+        .map((it, idx) => ({ it, idx }))
+        .filter(({ it }) => state.sevVisible[it.severity])
+        .sort((a, b) => a.it.start - b.it.start || b.it.end - a.it.end);
+
+      let html = "";
+      let cursor = 0;
+      for (const { it, idx } of visible) {
+        if (it.start < cursor) continue; // skip overlapping span
+        const kept = state.keptKeys.has(issueKey(it));
+        html += escapeHtml(text.slice(cursor, it.start));
+        const cls = [
+          "hl",
+          `sev-${it.severity}`,
+          kept ? "kept" : "",
+          idx === state.selectedIdx ? "active" : "",
+        ].filter(Boolean).join(" ");
+        const segText = escapeHtml(text.slice(it.start, it.end));
+        if (skipKept && kept) {
+          html += segText;
+        } else {
+          html += `<span class="${cls}" data-idx="${idx}" title="${escapeHtml(it.rule_id + ' (' + it.section + '): ' + it.message)}">${segText}</span>`;
+        }
+        cursor = it.end;
+      }
+      html += escapeHtml(text.slice(cursor));
+      sheet.innerHTML = html || '<span style="color:#94a3b8;">（空白文件，請點右上角「載入文件」或「載入範本」）</span>';
+
+      sheet.querySelectorAll(".hl").forEach((sp) => {
+        sp.onclick = () => selectIssue(Number(sp.dataset.idx), { scrollSheet: false });
+      });
+    }
+
+    function selectIssue(idx, { scrollSheet = true } = {}) {
+      if (idx < 0 || idx >= state.issues.length) return;
+      state.selectedIdx = idx;
+      renderProofSheet();
+      renderInspector();
+      renderProbList();
+      if (scrollSheet) {
+        const el = $("proofSheet").querySelector(`.hl[data-idx="${idx}"]`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function applyReplacement(idx, replacement) {
+      const it = state.issues[idx];
+      if (!it) return;
+      const before = state.content.slice(0, it.start);
+      const after = state.content.slice(it.end);
+      state.modifiedCount += 1;
+      setDocumentContent(before + replacement + after, { pushHistory: true, relint: true });
+    }
+
+    function applyBatchReplacement(indices, replacement) {
+      if (!indices.length) return;
+      const sorted = [...indices].sort((a, b) => state.issues[b].start - state.issues[a].start);
+      let txt = state.content;
+      let lastStart = Infinity;
+      let applied = 0;
+      for (const idx of sorted) {
+        const it = state.issues[idx];
+        if (!it || it.end > lastStart) continue;
+        txt = txt.slice(0, it.start) + replacement + txt.slice(it.end);
+        lastStart = it.start;
+        applied += 1;
+      }
+      if (applied > 0) {
+        state.modifiedCount += applied;
+        setDocumentContent(txt, { pushHistory: true, relint: true });
+        setStatus(`已批次修改 ${applied} 處為「${replacement}」。`, "st-ok");
+      }
+    }
+
+    function keepIssue(idx) {
+      const it = state.issues[idx];
+      if (!it) return;
+      state.keptKeys.add(issueKey(it));
+      // Advance to next pending issue
+      const next = findNextPending(idx);
+      if (next !== -1) state.selectedIdx = next;
+      renderAllProof();
+    }
+
+    function findNextPending(fromIdx) {
+      for (let step = 1; step <= state.issues.length; step++) {
+        const cand = (fromIdx + step) % state.issues.length;
+        if (!state.keptKeys.has(issueKey(state.issues[cand]))) return cand;
+      }
+      return -1;
+    }
+
+    function renderInspector() {
+      const it = state.issues[state.selectedIdx];
+      const candWrap = $("inspCandBtns");
+      candWrap.innerHTML = "";
+      if (!it) {
+        $("inspToken").textContent = "✓";
+        $("inspHeader").textContent = "目前無待核對項目";
+        $("inspBasis").textContent = "全文已核對完畢，或可切換規範重新審查。";
+        $("inspDesc").textContent = "";
+        $("inspCounter").textContent = "0 / 0";
+        return;
+      }
+      const sevName = it.severity === "error" ? "不符規範" : (it.severity === "warning" ? "通常有誤" : "爭議／核對");
+      $("inspToken").textContent = it.matched_text || it.excerpt;
+      $("inspHeader").textContent = `${sevName}（第 ${it.line} 行，第 ${it.column} 列｜${it.rule_id} ${it.section}｜${it.context}）`;
+      $("inspBasis").textContent = `依據：${it.corpus_basis || ("HMST " + it.section)}`;
+      $("inspDesc").textContent = it.message;
+      $("inspCounter").textContent = `${state.selectedIdx + 1} / ${state.issues.length}`;
+      $("customReplInput").value = (it.candidates && it.candidates[0]) || "";
+
+      (it.candidates || []).slice(0, 3).forEach((cand, ci) => {
+        const btn = document.createElement("button");
+        btn.className = "btn sm primary";
+        btn.innerHTML = `<span class="kbd">${ci + 1}</span>改為「${escapeHtml(cand)}」`;
+        btn.onclick = () => applyReplacement(state.selectedIdx, cand);
+        candWrap.appendChild(btn);
+      });
+    }
+
+    $("customReplBtn").onclick = () => {
+      if (state.selectedIdx < 0) return;
+      applyReplacement(state.selectedIdx, $("customReplInput").value);
+    };
+    $("keepBtn").onclick = () => keepIssue(state.selectedIdx);
+    $("prevIssueBtn").onclick = () => {
+      if (!state.issues.length) return;
+      selectIssue((state.selectedIdx - 1 + state.issues.length) % state.issues.length);
+    };
+    $("nextIssueBtn").onclick = () => {
+      if (!state.issues.length) return;
+      selectIssue((state.selectedIdx + 1) % state.issues.length);
+    };
+    $("showGroupBtn").onclick = () => {
+      const it = state.issues[state.selectedIdx];
+      if (!it) return;
+      $("probSearch").value = it.matched_text || it.rule_id;
+      renderProbList();
+    };
+    $("editInLexBtn").onclick = () => {
+      const it = state.issues[state.selectedIdx];
+      document.querySelector('.nav-tab[data-view="lexicon"]').click();
+      if (it) {
+        $("lexSearch").value = it.suggestion || it.matched_text || it.section;
+        renderLexiconTable();
+      }
+    };
+
+    function getSnippetHtml(it) {
+      const s = Math.max(0, it.start - 22);
+      const e = Math.min(state.content.length, it.end + 26);
+      const pre = escapeHtml(state.content.slice(s, it.start).replace(/\n/g, " "));
+      const mid = escapeHtml(state.content.slice(it.start, it.end).replace(/\n/g, " "));
+      const post = escapeHtml(state.content.slice(it.end, e).replace(/\n/g, " "));
+      return `${pre}<mark>${mid}</mark>${post}`;
+    }
+
+    function renderProbList() {
+      const list = $("probList");
+      const q = $("probSearch").value.trim().toLowerCase();
+      const sevF = $("probRuleFilter").value;
+      const filtered = state.issues
+        .map((it, idx) => ({ it, idx, kept: state.keptKeys.has(issueKey(it)) }))
+        .filter(({ it, kept }) => {
+          if (!state.sevVisible[it.severity]) return false;
+          if (sevF && it.severity !== sevF) return false;
+          if (state.probTab === "pending" && kept) return false;
+          if (state.probTab === "resolved" && !kept) return false;
+          if (q) {
+            const hay = `${it.matched_text} ${it.rule_id} ${it.section} ${it.message} ${it.suggestion || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+      list.innerHTML = "";
+      if (!filtered.length) {
+        list.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">目前篩選條件下無問題項目 ✓</div>';
+        return;
+      }
+
+      if (state.sortMode === "seq") {
+        const card = document.createElement("div");
+        card.className = "prob-group";
+        filtered.forEach(({ it, idx, kept }) => {
+          const row = document.createElement("div");
+          row.className = "prob-occ" + (idx === state.selectedIdx ? " active" : "");
+          const cand = it.candidates && it.candidates[0];
+          row.innerHTML = `
+            <div style="flex:1;min-width:0;">
+              <div class="occ-meta">第 ${it.line} 行 · ${escapeHtml(it.rule_id)} (${escapeHtml(it.section)})${kept ? " · 已保留" : ""}</div>
+              <div class="occ-snip">${getSnippetHtml(it)}</div>
+            </div>
+            <div class="group-row" style="gap:4px;flex-shrink:0;">
+              ${cand ? `<button class="btn sm act-fix">改為「${escapeHtml(cand.slice(0, 14))}」</button>` : ""}
+              <button class="btn sm keep act-keep">${kept ? "已保留" : "保留"}</button>
+            </div>
+          `;
+          row.onclick = (e) => {
+            if (e.target.closest("button")) return;
+            selectIssue(idx);
+          };
+          const fixB = row.querySelector(".act-fix");
+          if (fixB) fixB.onclick = () => applyReplacement(idx, cand);
+          row.querySelector(".act-keep").onclick = () => keepIssue(idx);
+          card.appendChild(row);
+        });
+        list.appendChild(card);
+        return;
+      }
+
+      // Grouped by token/rule (依條目分組 — matching Screenshot 1 right pane!)
+      const groups = new Map();
+      for (const item of filtered) {
+        const gk = item.it.group_key || item.it.rule_id;
+        if (!groups.has(gk)) groups.set(gk, []);
+        groups.get(gk).push(item);
+      }
+
+      for (const [, items] of groups.entries()) {
+        const first = items[0].it;
+        const cand = first.candidates && first.candidates[0];
+        const card = document.createElement("div");
+        card.className = "prob-group";
+        const sevLabel = first.severity === "error" ? "不符規範" : (first.severity === "warning" ? "通常有誤" : "爭議案例");
+        const head = document.createElement("div");
+        head.className = "prob-group-head";
+        head.innerHTML = `
+          <div class="prob-group-title">
+            <div class="group-row" style="gap:6px;">
+              <span class="prob-badge sev-${first.severity}">${escapeHtml(first.matched_text || first.rule_id)}</span>
+              <div>
+                <div style="font-size:12.5px;font-weight:600;">${sevLabel} · ${escapeHtml(first.rule_id)} (${escapeHtml(first.section)})</div>
+                <div style="font-size:11px;color:#64748b;">待核對 ${items.filter(x => !x.kept).length} / ${items.length}</div>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#475569;margin-bottom:7px;line-height:1.45;">${escapeHtml(first.message)}</div>
+          <div class="group-row" style="gap:5px;">
+            ${cand ? `<button class="btn sm primary grp-fix-all">全部改為「${escapeHtml(cand.slice(0, 18))}」</button>` : ""}
+            <button class="btn sm keep grp-keep-all">全部保留</button>
+          </div>
+        `;
+        const fixAllBtn = head.querySelector(".grp-fix-all");
+        if (fixAllBtn) {
+          fixAllBtn.onclick = () => applyBatchReplacement(items.filter(x => !x.kept).map(x => x.idx), cand);
+        }
+        head.querySelector(".grp-keep-all").onclick = () => {
+          items.forEach((x) => state.keptKeys.add(issueKey(x.it)));
+          renderAllProof();
+        };
+        card.appendChild(head);
+
+        items.slice(0, 18).forEach(({ it, idx, kept }) => {
+          const row = document.createElement("div");
+          row.className = "prob-occ" + (idx === state.selectedIdx ? " active" : "");
+          row.innerHTML = `
+            <div style="flex:1;min-width:0;">
+              <div class="occ-meta">第 ${it.line} 行，第 ${it.column} 列</div>
+              <div class="occ-snip">${getSnippetHtml(it)}</div>
+            </div>
+            <div class="group-row" style="gap:4px;flex-shrink:0;">
+              ${cand ? `<button class="btn sm occ-fix">改為「${escapeHtml(cand.slice(0, 12))}」</button>` : ""}
+              <button class="btn sm keep occ-keep">${kept ? "已保留" : "保留"}</button>
+            </div>
+          `;
+          row.onclick = (e) => {
+            if (e.target.closest("button")) return;
+            selectIssue(idx);
+          };
+          const ob = row.querySelector(".occ-fix");
+          if (ob) ob.onclick = () => applyReplacement(idx, cand);
+          row.querySelector(".occ-keep").onclick = () => keepIssue(idx);
+          card.appendChild(row);
+        });
+        if (items.length > 18) {
+          const more = document.createElement("div");
+          more.style.cssText = "padding:6px 11px;font-size:11.5px;color:#64748b;text-align:center;";
+          more.textContent = `… 其餘 ${items.length - 18} 處可用「全部改為」一次處理`;
+          card.appendChild(more);
+        }
+        list.appendChild(card);
+      }
+    }
+
+    // ---------- Safe Auto-Fix, File Load & Export ----------
+    $("recheckBtn").onclick = runLint;
+    $("autoFixBtn").onclick = async () => {
+      const res = await fetch("/api/lint/fix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: state.content, profile: state.profile }),
+      });
+      const data = await res.json();
+      if (data.fixes > 0) {
+        state.modifiedCount += data.fixes;
+        setDocumentContent(data.content, { pushHistory: true, relint: true });
+        setStatus(`已自動套用 ${data.fixes} 處安全 HMST 修正（可用「復原」還原）。`, "st-ok");
+      } else {
+        setStatus("無可安全自動修正的項目。", "st-ok");
+      }
+    };
+
+    $("templateSelect").onchange = async () => {
+      const name = $("templateSelect").value;
+      if (!name) return;
+      const res = await fetch(`/api/template?name=${encodeURIComponent(name)}`);
+      const data = await res.json();
+      if (data.content) {
+        state.filename = `${name}/main.tex`;
+        $("filePill").textContent = state.filename;
+        $("texFileLabel").textContent = state.filename + " (UTF-8)";
+        state.keptKeys.clear();
+        state.modifiedCount = 0;
+        setDocumentContent(data.content, { pushHistory: true, relint: true });
+      }
+      $("templateSelect").value = "";
+    };
+
+    $("fileInput").onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      state.filename = file.name;
+      $("filePill").textContent = file.name;
+      $("texFileLabel").textContent = file.name;
+      state.keptKeys.clear();
+      state.modifiedCount = 0;
+      if (file.name.toLowerCase().endsWith(".docx")) {
+        setStatus(`正在解析 Word 文件 ${file.name}…`);
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i += 8192) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        }
+        const res = await fetch("/api/upload-docx", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, dataBase64: btoa(bin) }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          setDocumentContent(data.content, { pushHistory: true, relint: true });
+        } else {
+          setStatus(`Word 解析失敗：${data.error}`, "st-err");
+        }
+      } else {
+        const txt = await file.text();
+        setDocumentContent(txt, { pushHistory: true, relint: true });
+      }
+      e.target.value = "";
+    };
+
+    function downloadFile(filename, content, mime = "text/plain;charset=utf-8") {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    $("exportSourceBtn").onclick = () => {
+      const base = state.filename.replace(/\.docx$/i, ".tex");
+      downloadFile(base, state.content);
+      setStatus(`已匯出校對後文檔：${base}`, "st-ok");
+    };
+    $("exportReportBtn").onclick = async () => {
+      const res = await fetch("/api/lint/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: state.content, profile: state.profile, filename: state.filename }),
+      });
+      const data = await res.json();
+      downloadFile("hmst-audit-report.md", data.markdown || "", "text/markdown;charset=utf-8");
+      setStatus("已匯出 HMST Markdown 審查報告。", "st-ok");
+    };
+
+    // ---------- View 2: Editable Lexicon Table (Screenshot 2) ----------
+    async function loadLexicon() {
+      const res = await fetch("/api/lexicon");
+      state.lexicon = await res.json();
+      renderLexiconTable();
+    }
+
+    function markLexDirty() {
+      state.lexDirty = true;
+      $("lexSaveState").textContent = "有未儲存的變更 — 請點擊「儲存並套用審查」";
+      $("lexSaveState").className = "st-warn";
+    }
+
+    function renderLexiconTable() {
+      const tbody = $("lexTableBody");
+      const q = $("lexSearch").value.trim().toLowerCase();
+      const cat = $("lexCatFilter").value;
+      const sev = $("lexSevFilter").value;
+      const st = $("lexStatusFilter").value;
+      const entries = state.lexicon.entries || [];
+      const rows = entries
+        .map((e, idx) => ({ e, idx }))
+        .filter(({ e }) => {
+          if (cat && e.category !== cat) return false;
+          if (sev && e.severity !== sev) return false;
+          if (st && e.status !== st) return false;
+          if (q) {
+            const hay = `${e.canonical} ${(e.variants || []).join(" ")} ${e.hmst_section} ${e.norm_note} ${e.apparatus_note}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+      tbody.innerHTML = "";
+      rows.forEach(({ e, idx }) => {
+        const tr = document.createElement("tr");
+        const hasEn = (e.profiles || []).includes("hmst-en");
+        const hasZh = (e.profiles || []).includes("hmst-zh");
+        tr.innerHTML = `
+          <td>
+            <input type="text" class="lex-canonical-in" value="${escapeHtml(e.canonical || "")}" style="font-weight:700;font-size:13.5px;margin-bottom:4px;" />
+            <input type="text" class="lex-sec-in" value="${escapeHtml(e.hmst_section || "")}" placeholder="HMST §..." style="font-size:11.5px;color:#475569;" />
+          </td>
+          <td>
+            <div style="margin-bottom:4px;">
+              <button class="prof-btn ${hasEn ? "on" : ""} p-en">${hasEn ? "✓" : "☐"} HMST-EN</button>
+              <button class="prof-btn ${hasZh ? "on" : ""} p-zh">${hasZh ? "✓" : "☐"} HMST-ZH</button>
+            </div>
+            <select class="lex-cat-in" style="width:100%;font-size:11.5px;">
+              <option value="proper_name" ${e.category === "proper_name" ? "selected" : ""}>藏文專名/地名</option>
+              <option value="equivalent" ${e.category === "equivalent" ? "selected" : ""}>梵藏術語對照</option>
+              <option value="title" ${e.category === "title" ? "selected" : ""}>典籍題名</option>
+              <option value="siglum" ${e.category === "siglum" ? "selected" : ""}>版本簡稱</option>
+              <option value="terminology" ${e.category === "terminology" ? "selected" : ""}>術語/鬼詞</option>
+              <option value="orthography" ${e.category === "orthography" ? "selected" : ""}>標點/轉寫</option>
+            </select>
+          </td>
+          <td>
+            <select class="lex-sev-in" style="width:100%;">
+              <option value="error" ${e.severity === "error" ? "selected" : ""}>不符規範</option>
+              <option value="warning" ${e.severity === "warning" ? "selected" : ""}>通常有誤</option>
+              <option value="review" ${e.severity === "review" ? "selected" : ""}>爭議案例</option>
+            </select>
+          </td>
+          <td>
+            <input type="text" class="lex-var-in" value="${escapeHtml((e.variants || []).join(", "))}" placeholder="以逗號分隔誤寫形式…" />
+          </td>
+          <td><textarea class="lex-note-in">${escapeHtml(e.norm_note || "")}</textarea></td>
+          <td><textarea class="lex-app-in">${escapeHtml(e.apparatus_note || "")}</textarea></td>
+          <td style="text-align:center;">
+            <button class="pill-status ${e.status === "reviewed" ? "reviewed" : "pending"} lex-st-btn" style="width:100%;margin-bottom:5px;">
+              ${e.status === "reviewed" ? "已審核" : "待審核"}
+            </button>
+            <button class="btn sm lex-del-btn" style="width:100%;color:#b91c1c;">刪除</button>
+          </td>
+        `;
+        tr.querySelector(".lex-canonical-in").oninput = (ev) => { e.canonical = ev.target.value; markLexDirty(); };
+        tr.querySelector(".lex-sec-in").oninput = (ev) => { e.hmst_section = ev.target.value; markLexDirty(); };
+        tr.querySelector(".lex-cat-in").onchange = (ev) => { e.category = ev.target.value; markLexDirty(); };
+        tr.querySelector(".lex-sev-in").onchange = (ev) => { e.severity = ev.target.value; markLexDirty(); };
+        tr.querySelector(".lex-var-in").oninput = (ev) => {
+          e.variants = ev.target.value.split(",").map((x) => x.trim()).filter(Boolean);
+          markLexDirty();
+        };
+        tr.querySelector(".lex-note-in").oninput = (ev) => { e.norm_note = ev.target.value; markLexDirty(); };
+        tr.querySelector(".lex-app-in").oninput = (ev) => { e.apparatus_note = ev.target.value; markLexDirty(); };
+        tr.querySelector(".p-en").onclick = () => {
+          const s = new Set(e.profiles || []);
+          s.has("hmst-en") ? s.delete("hmst-en") : s.add("hmst-en");
+          e.profiles = [...s];
+          markLexDirty();
+          renderLexiconTable();
+        };
+        tr.querySelector(".p-zh").onclick = () => {
+          const s = new Set(e.profiles || []);
+          s.has("hmst-zh") ? s.delete("hmst-zh") : s.add("hmst-zh");
+          e.profiles = [...s];
+          markLexDirty();
+          renderLexiconTable();
+        };
+        tr.querySelector(".lex-st-btn").onclick = () => {
+          e.status = e.status === "reviewed" ? "pending" : "reviewed";
+          markLexDirty();
+          renderLexiconTable();
+        };
+        tr.querySelector(".lex-del-btn").onclick = () => {
+          state.lexicon.entries.splice(idx, 1);
+          markLexDirty();
+          renderLexiconTable();
+        };
+        tbody.appendChild(tr);
+      });
+    }
+
+    $("lexSearch").oninput = renderLexiconTable;
+    $("lexCatFilter").onchange = renderLexiconTable;
+    $("lexSevFilter").onchange = renderLexiconTable;
+    $("lexStatusFilter").onchange = renderLexiconTable;
+
+    $("addLexBtn").onclick = () => {
+      state.lexicon.entries.unshift({
+        id: "user-" + Date.now(),
+        canonical: "",
+        category: "proper_name",
+        severity: "warning",
+        profiles: ["hmst-en", "hmst-zh"],
+        variants: [],
+        hmst_section: "§8.1",
+        norm_note: "",
+        apparatus_note: "自訂條目",
+        status: "pending",
+      });
+      markLexDirty();
+      renderLexiconTable();
+    };
+
+    $("lexSaveBtn").onclick = async () => {
+      const res = await fetch("/api/lexicon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.lexicon),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        state.lexDirty = false;
+        $("lexSaveState").textContent = `已儲存（共 ${state.lexicon.entries.length} 條規範），並重新套用審查`;
+        $("lexSaveState").className = "st-ok";
+        runLint();
+      }
+    };
+
+    $("lexResetBtn").onclick = async () => {
+      if (!confirm("確定重設為內建 HMST + 導師語料預設規範庫？")) return;
+      const res = await fetch("/api/lexicon/reset", { method: "POST" });
+      state.lexicon = await res.json();
+      state.lexDirty = false;
+      $("lexSaveState").textContent = "已還原預設規範庫";
+      $("lexSaveState").className = "st-ok";
+      renderLexiconTable();
+      runLint();
+    };
+
+    $("lexExportBtn").onclick = () => {
+      downloadFile("hmst-lexicon.json", JSON.stringify(state.lexicon, null, 2), "application/json");
+    };
+    $("lexImportInput").onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        if (Array.isArray(parsed.entries)) {
+          state.lexicon = parsed;
+          markLexDirty();
+          renderLexiconTable();
+        }
+      } catch (err) {
+        alert("JSON 格式錯誤：" + err);
+      }
+      e.target.value = "";
+    };
+
+    // ---------- View 3: TeX Editor & PDF Preview ----------
+    $("texEditor").addEventListener("input", () => {
+      state.content = $("texEditor").value;
+      $("proofInput").value = state.content;
+      clearTimeout(window.__statTimer);
+      window.__statTimer = setTimeout(refreshScriptStats, 400);
+    });
+
+    function insertAtTexCursor(snippet) {
+      const ed = $("texEditor");
+      const start = ed.selectionStart;
+      const end = ed.selectionEnd;
+      const sel = ed.value.slice(start, end);
+      let txt = snippet;
+      if (snippet.endsWith("{}") && sel) txt = snippet.slice(0, -1) + sel + "}";
+      ed.setRangeText(txt, start, end, "end");
+      state.content = ed.value;
+      $("proofInput").value = state.content;
+      ed.focus();
+      refreshScriptStats();
+    }
+    document.querySelectorAll(".macro-btn").forEach((b) => {
+      b.onclick = () => insertAtTexCursor(b.dataset.snippet);
+    });
+
+    async function runTranslit() {
+      const text = $("translitInput").value.trim();
+      if (!text) { $("translitOut").textContent = ""; return; }
+      const res = await fetch("/api/translit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scheme: $("translitScheme").value, text }),
+      });
+      const data = await res.json();
+      $("translitOut").textContent = data.result || "";
+    }
+    $("translitInput").oninput = runTranslit;
+    $("translitScheme").onchange = runTranslit;
+    $("insertTranslitBtn").onclick = () => {
+      const out = $("translitOut").textContent;
+      if (!out) return;
+      insertAtTexCursor($("translitScheme").value === "wylie" ? `\\tib{${out}}` : `\\iast{${out}}`);
+    };
+
+    async function refreshScriptStats() {
+      try {
+        const res = await fetch("/api/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: state.content }),
+        });
+        const data = await res.json();
+        const parts = Object.entries(data.counts || {}).map(([k, v]) => `${k}:${v}`);
+        $("scriptStats").textContent = parts.length ? parts.join(" · ") : "ASCII only";
+      } catch (_) {}
+    }
+
+    async function compileDoc() {
+      const eng = $("engineSelect").value;
+      setStatus(`正在使用 ${eng} 編譯 PDF…`);
+      const res = await fetch("/api/build", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: state.content, engine: eng }),
+      });
+      const data = await res.json();
+      state.lastLog = data.log || "No log output.";
+      if (data.ok) {
+        $("pdfFrame").src = `/api/pdf?t=${Date.now()}`;
+        setStatus(`編譯成功（${eng}）— ${(data.missingCharacters || []).length} 處缺字。`, "st-ok");
+      } else {
+        setStatus("編譯失敗，請點 Log 查看詳情。", "st-err");
+        showModal("Build Error Log", state.lastLog);
+      }
+    }
+    $("buildBtn").onclick = compileDoc;
+    $("logBtn").onclick = () => showModal("Build Log", state.lastLog);
+
+    $("doctorBtn").onclick = async () => {
+      const res = await fetch("/api/doctor");
+      const data = await res.json();
+      showModal("LipiTeX Environment & Font Doctor", data.report);
+    };
+    $("updateBtn").onclick = async () => {
+      setStatus("正在檢查 GitHub 更新…");
+      const res = await fetch("/api/update", { method: "POST" });
+      const data = await res.json();
+      setStatus(data.message || "完成。", data.ok ? "st-ok" : "st-warn");
+      if (data.updated) setTimeout(() => location.reload(), 1800);
+    };
+
+    // ---------- Keyboard Shortcuts (Screenshot 1 ergonomics!) ----------
+    window.addEventListener("keydown", (e) => {
+      const inInput = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (state.view === "lexicon") $("lexSaveBtn").click();
+        else compileDoc();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !inInput) {
+        e.preventDefault();
+        if (e.shiftKey) $("redoBtn").click();
+        else $("undoBtn").click();
+        return;
+      }
+      if (state.view !== "proof" || state.proofMode !== "proof" || inInput) return;
+      if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); $("nextIssueBtn").click(); }
+      else if (e.key === "ArrowUp" || e.key === "k") {
+        if (e.key === "k") { e.preventDefault(); $("keepBtn").click(); }
+        else { e.preventDefault(); $("prevIssueBtn").click(); }
+      } else if (e.key === "1" || e.key === "2" || e.key === "3") {
+        const it = state.issues[state.selectedIdx];
+        const cand = it && it.candidates && it.candidates[Number(e.key) - 1];
+        if (cand) { e.preventDefault(); applyReplacement(state.selectedIdx, cand); }
+      }
+    });
+
+    // ---------- Boot ----------
+    async function init() {
+      const [hRes, docRes] = await Promise.all([fetch("/api/health"), fetch("/api/document")]);
+      const health = await hRes.json();
+      const doc = await docRes.json();
+      $("versionBadge").textContent = `v${health.version} (${health.commit || "local"})`;
+      await loadLexicon();
+      setDocumentContent(doc.content || "", { pushHistory: false, relint: true });
+      if (doc.hasPdf) $("pdfFrame").src = `/api/pdf?t=${Date.now()}`;
+    }
+    init();
+  </script>
+</body>
+</html>

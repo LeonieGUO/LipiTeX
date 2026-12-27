@@ -10,6 +10,8 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 
 RULES_PATH = Path(__file__).resolve().with_name("hmst_rules.json")
+LEXICON_PATH = Path(__file__).resolve().with_name("hmst_lexicon.json")
+USER_LEXICON_PATH = Path(__file__).resolve().parents[2] / "data" / "user_hmst_lexicon.json"
 _RULES_CACHE: Optional[Dict] = None
 
 
@@ -18,6 +20,75 @@ def load_hmst_rules() -> Dict:
     if _RULES_CACHE is None:
         _RULES_CACHE = json.loads(RULES_PATH.read_text(encoding="utf-8"))
     return _RULES_CACHE
+
+
+def load_hmst_lexicon() -> Dict:
+    """Load bundled HMST + Corpus lexicon merged with any local user edits."""
+    if USER_LEXICON_PATH.is_file():
+        try:
+            return json.loads(USER_LEXICON_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    if LEXICON_PATH.is_file():
+        return json.loads(LEXICON_PATH.read_text(encoding="utf-8"))
+    return {"version": "0", "source": "HMST", "entries": []}
+
+
+def save_user_lexicon(payload: Dict) -> Path:
+    USER_LEXICON_PATH.parent.mkdir(parents=True, exist_ok=True)
+    USER_LEXICON_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return USER_LEXICON_PATH
+
+
+def reset_user_lexicon() -> Dict:
+    if USER_LEXICON_PATH.is_file():
+        USER_LEXICON_PATH.unlink()
+    return load_hmst_lexicon()
+
+
+def extract_docx_text(docx_bytes: bytes) -> str:
+    """Zero-dependency .docx text extractor (paragraphs + footnotes) for proofreading Word files."""
+    import io
+    import xml.etree.ElementTree as ET
+    import zipfile
+
+    ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    w_tag = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    with zipfile.ZipFile(io.BytesIO(docx_bytes)) as z:
+        footnotes: Dict[str, str] = {}
+        if "word/footnotes.xml" in z.namelist():
+            fn_root = ET.fromstring(z.read("word/footnotes.xml"))
+            for fn in fn_root.findall("w:footnote", ns):
+                fid = fn.attrib.get(w_tag + "id")
+                ftype = fn.attrib.get(w_tag + "type", "")
+                if ftype in ("separator", "continuationSeparator") or fid in ("-1", "0"):
+                    continue
+                ftxt = " ".join("".join(p.itertext()).strip() for p in fn.findall("w:p", ns)).strip()
+                if fid and ftxt:
+                    footnotes[fid] = ftxt
+
+        doc_root = ET.fromstring(z.read("word/document.xml"))
+        paras: List[str] = []
+        for p in doc_root.findall(".//w:body/w:p", ns):
+            chunks: List[str] = []
+            in_instr = False
+            for r in p.findall(".//w:r", ns):
+                for ch in r:
+                    if ch.tag == w_tag + "fldChar":
+                        ft = ch.attrib.get(w_tag + "fldCharType", "")
+                        in_instr = ft == "begin"
+                    elif ch.tag == w_tag + "instrText":
+                        continue
+                    elif ch.tag == w_tag + "t" and not in_instr and ch.text:
+                        chunks.append(ch.text)
+                    elif ch.tag == w_tag + "footnoteReference":
+                        fid = ch.attrib.get(w_tag + "id")
+                        if fid in footnotes:
+                            chunks.append(f"\\footnote{{{footnotes[fid]}}}")
+            line = "".join(chunks).strip()
+            if line:
+                paras.append(line)
+        return "\n\n".join(paras)
 
 
 @dataclass
@@ -32,6 +103,13 @@ class LintIssue:
     message: str
     suggestion: Optional[str] = None
     fixable: bool = False
+    start: int = 0
+    end: int = 0
+    matched_text: str = ""
+    candidates: List[str] = field(default_factory=list)
+    group_key: str = ""
+    corpus_basis: str = ""
+    lexicon_id: Optional[str] = None
 
     def to_dict(self) -> Dict:
         return asdict(self)
@@ -479,11 +557,24 @@ def lint_text(
         message: str,
         suggestion: Optional[str] = None,
         fixable: bool = False,
+        abs_end: Optional[int] = None,
+        matched_text: Optional[str] = None,
+        candidates: Optional[List[str]] = None,
+        corpus_basis: str = "",
+        lexicon_id: Optional[str] = None,
     ) -> None:
         line, col = _offset_to_line_col(offsets, abs_pos)
+        m_txt = matched_text if matched_text is not None else excerpt
+        span_end = abs_end if abs_end is not None else min(len(text), abs_pos + max(1, len(m_txt)))
+        # Ensure matched_text matches actual document slice when valid
+        actual_slice = text[abs_pos:span_end]
+        if matched_text is None and actual_slice and actual_slice.strip():
+            m_txt = actual_slice
         clean_excerpt = excerpt.replace("\n", " ").strip()
         if len(clean_excerpt) > 72:
             clean_excerpt = clean_excerpt[:69] + "..."
+        cand_list = list(candidates) if candidates else ([suggestion] if suggestion else [])
+        g_key = f"{rule_id}::{m_txt.strip() or clean_excerpt[:24]}"
         issues.append(
             LintIssue(
                 rule_id=rule_id,
@@ -496,6 +587,13 @@ def lint_text(
                 message=message,
                 suggestion=suggestion,
                 fixable=fixable,
+                start=abs_pos,
+                end=span_end,
+                matched_text=m_txt,
+                candidates=cand_list,
+                group_key=g_key,
+                corpus_basis=corpus_basis or f"HMST {section}",
+                lexicon_id=lexicon_id,
             )
         )
 
@@ -554,6 +652,9 @@ def lint_text(
                     "HMST-5.5", "§5.5", "error", base + m.start(), ctx,
                     s[max(0, m.start() - 20):min(len(s), m.end() + 20)],
                     "A footnote must be one continuous paragraph; do not insert paragraph breaks or blank lines inside a footnote.",
+                    suggestion=" ",
+                    abs_end=base + m.end(),
+                    matched_text=m.group(0),
                 )
 
         # HMST §4.11 — Never use ALL-CAPS titles/headings
@@ -589,6 +690,8 @@ def lint_text(
                     f"Write '{m.group(1)},' with a following comma.",
                     suggestion=m.group(1) + ",",
                     fixable=True,
+                    abs_end=base + m.end(),
+                    matched_text=m.group(0),
                 )
             if en_mode and ctx == "body":
                 for m in re.finditer(r"(?<![A-Za-z])(e\.g\.|i\.e\.|etc\.)", s):
@@ -599,6 +702,8 @@ def lint_text(
                             s[max(0, m.start() - 10):min(len(s), m.end() + 15)],
                             f"Avoid '{m.group(1)}' in flowing English prose; spell it out as '{repl}'.",
                             suggestion=repl,
+                            abs_end=base + m.end(),
+                            matched_text=m.group(0),
                         )
 
         # HMST §3.11 — En-dash in numeric ranges, full second number, unspaced em-dash
@@ -634,6 +739,8 @@ def lint_text(
                         "An em-dash (—) takes no space before or after it.",
                         suggestion="—",
                         fixable=True,
+                        abs_end=base + m.end(),
+                        matched_text=m.group(0),
                     )
 
         # HMST §3.12 & §14.47 — Latin italics vs roman
@@ -721,6 +828,9 @@ def lint_text(
                         "HMST-6.1", "§6.1", "warning", base + m.start(), ctx,
                         s[max(0, m.start() - 10):min(len(s), m.end() + 10)],
                         "Use curly quotation marks (“ ”) instead of straight ASCII quotes (\").",
+                        candidates=["“", "”"],
+                        abs_end=base + m.end(),
+                        matched_text=m.group(0),
                     )
                 # §6.4 — Period or comma outside closing double quote
                 for m in re.finditer(r"([^“\n]{2,40})”([.,])", s):
@@ -736,6 +846,8 @@ def lint_text(
                         "HMST-6.6", "§6.6", "error", base + m.start(), ctx,
                         s[max(0, m.start() - 15):min(len(s), m.end() + 10)],
                         "Avoid two double quotation marks standing next to each other; use single quotes inside double quotes.",
+                        abs_end=base + m.end(),
+                        matched_text=m.group(0),
                     )
 
         # HMST §7.3, §8.10, §12.7 — Avoid phonetic Tibetan spellings in prose
@@ -757,6 +869,8 @@ def lint_text(
                         s[max(0, m.start() - 12):min(len(s), m.end() + 5)],
                         "Render Tibetan double shad as ' ||' (pipes), never '//'.",
                         suggestion=" ||",
+                        abs_end=base + m.end(),
+                        matched_text=m.group(0),
                     )
             # Spaced double pipe '| |'
             for m in re.finditer(r"\| \|", s):
@@ -767,6 +881,8 @@ def lint_text(
                         "A Tibetan double shad has no space between the pipes: write ' ||', not '| |'.",
                         suggestion="||",
                         fixable=True,
+                        abs_end=base + m.end(),
+                        matched_text=m.group(0),
                     )
             # Missing space before shad pipe after Tibetan syllable
             for m in re.finditer(r"([a-z’]{2,})(\|\|?)(?=[\s.,;)}\]]|$)", s):
@@ -1224,6 +1340,68 @@ def lint_text(
                     "HMST-15.6", "§15.6", "warning", pos, "body", ref_key,
                     f"Cited short reference '{ref_key}' was not found in the bibliography.",
                 )
+
+    # Dynamic Lexicon & Corpus Variant Check (from hmst_lexicon.json + user_hmst_lexicon.json)
+    lexicon = load_hmst_lexicon()
+    existing_spans = {(i.start, i.end) for i in issues}
+    for entry in lexicon.get("entries", []):
+        if profile not in entry.get("profiles", ["hmst-en", "hmst-zh"]):
+            continue
+        variants = [v for v in entry.get("variants", []) if v and len(v) >= 2]
+        if not variants:
+            continue
+        canonical = entry.get("canonical", "")
+        sev = entry.get("severity", "warning")
+        if sev == "review":
+            sev = "info"
+        sec = entry.get("hmst_section", "HMST")
+        basis = entry.get("apparatus_note", f"HMST {sec}")
+        note = entry.get("norm_note", "")
+        var_re = re.compile(r"(?<![A-Za-z’\-])(" + "|".join(re.escape(v) for v in variants) + r")(?![A-Za-z\-])")
+        for seg in segments:
+            if seg.context not in ("body", "footnote", "heading"):
+                continue
+            for m in var_re.finditer(seg.raw):
+                abs_s = seg.start + m.start()
+                abs_e = seg.start + m.end()
+                if (abs_s, abs_e) in existing_spans:
+                    continue
+                if any(abs_s < es and abs_e > s0 for s0, es in existing_spans):
+                    continue
+                existing_spans.add((abs_s, abs_e))
+                add(
+                    "HMST-LEX", sec, sev, abs_s, seg.context, m.group(1),
+                    f"Standardize '{m.group(1)}' to '{canonical}'. {note}",
+                    suggestion=canonical,
+                    fixable=(sev == "error"),
+                    abs_end=abs_e,
+                    matched_text=m.group(1),
+                    candidates=[canonical],
+                    corpus_basis=basis,
+                    lexicon_id=entry.get("id"),
+                )
+
+    # Legacy Nebesky-Wojkowitz / Indological diacritic Tibetan transliteration check (HMST §7.1)
+    for seg in segments:
+        if seg.context not in ("body", "footnote", "edition"):
+            continue
+        for m in re.finditer(r"\b(?:rÑiṅ|Rñiṅ|sñiṅ|gśegs|bśad|sṅags|mñam|ñams|bsTan-ḥgyur|Bkaḥ-ḥgyur|bzaṅ)\b", seg.raw):
+            abs_s = seg.start + m.start()
+            abs_e = seg.start + m.end()
+            if any(abs_s < es and abs_e > s0 for s0, es in existing_spans):
+                continue
+            w = m.group(0)
+            wylie = w.replace("ñ", "ny").replace("Ñ", "Ny").replace("ṅ", "ng").replace("ś", "sh").replace("ḥ", "’")
+            add(
+                "HMST-7.1", "§7.1", "error", abs_s, seg.context, w,
+                f"Use strict Wylie transliteration ('{wylie}') rather than legacy diacritic Tibetan ('{w}').",
+                suggestion=wylie,
+                fixable=True,
+                abs_end=abs_e,
+                matched_text=w,
+                candidates=[wylie],
+                corpus_basis="HMST §7.1 (strict Wylie, not legacy Indological diacritics)",
+            )
 
     issues.sort(key=lambda i: (i.line, i.column, i.rule_id))
     report.stats = {
