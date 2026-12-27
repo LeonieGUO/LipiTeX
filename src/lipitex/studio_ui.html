@@ -1630,6 +1630,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
           插入多語／學術標記
         </button>
+        <label class="btn ghost sm" style="cursor:pointer;gap:5px;font-weight:550;color:var(--accent);" title="開啟後，在編輯區直接打字或貼上藏文、西夏文、梵文天城文時，會自動包成 \\tib{}、\\tangut{}、\\skt{}">
+          <input id="autoScriptTagChk" type="checkbox" checked style="accent-color:var(--accent);" />
+          ✨ 自動語種感應
+        </label>
       </div>
 
       <div class="group-row">
@@ -1811,7 +1815,8 @@
     </div>
     <div class="dlg-body">
       <div class="inserter-grid" id="insChoices">
-        <button class="ins-choice active" data-kind="tib"><strong>藏文 བོད་ཡིག</strong><span>支援 Wylie 拼音即時轉換</span></button>
+        <button class="ins-choice active" data-kind="auto"><strong>✨ 智慧自動感應</strong><span>輸入任何語種自動轉對應 LaTeX</span></button>
+        <button class="ins-choice" data-kind="tib"><strong>藏文 བོད་ཡིག</strong><span>支援 Wylie 拼音即時轉換</span></button>
         <button class="ins-choice" data-kind="iast"><strong>梵文轉寫 IAST</strong><span>支援 HK 簡易拼音轉音符</span></button>
         <button class="ins-choice" data-kind="skt"><strong>梵文天城文</strong><span>संस्कृतम् 原文排版</span></button>
         <button class="ins-choice" data-kind="tangut"><strong>西夏文 𗼇𗟲</strong><span>自動啟用西夏文字體</span></button>
@@ -1910,7 +1915,7 @@
       lastLog: "尚未執行編譯。",
       lastHints: [],
       darkEditor: false,
-      insKind: "tib",
+      insKind: "auto",
       insSnippet: "",
       pdfUrl: "",
       files: [],
@@ -1950,7 +1955,7 @@
       } else {
         $("modalLogDetails").open = true;
       }
-      $("modal").showModal();
+      openDialogSafe($("modal"));
     }
     $("closeModalBtn").onclick = () => $("modal").close();
 
@@ -1968,8 +1973,8 @@
       $("moreMenu").classList.toggle("open");
     };
     document.addEventListener("click", () => $("moreMenu").classList.remove("open"));
-    $("guideBtn").onclick = () => $("guideModal").showModal();
-    $("newPaperBtn").onclick = () => { $("moreMenu").classList.remove("open"); $("wizardModal").showModal(); };
+    $("guideBtn").onclick = () => openDialogSafe($("guideModal"));
+    $("newPaperBtn").onclick = () => { $("moreMenu").classList.remove("open"); openDialogSafe($("wizardModal")); };
     $("brandHomeBtn").onclick = () => switchView("home");
     $("toggleProofTocBtn").onclick = () => $("proofTocPane").classList.toggle("open");
 
@@ -2018,11 +2023,25 @@
       refreshScriptStats();
     }
 
-    // ---------- View Switching (destroy/recreate PDF iframe off-tab to prevent Chromium PDF compositor ghosting) ----------
+    // ---------- View Switching (destroy/recreate PDF iframe off-tab or behind modals to prevent Chromium PDF compositor overlap) ----------
+    function anyDialogOpen() {
+      return Array.from(document.querySelectorAll("dialog")).some((d) => d.open);
+    }
+
+    function openDialogSafe(dlg) {
+      if (!dlg) return;
+      if (!dlg.open) dlg.showModal();
+      syncPdfFrame();
+    }
+
+    document.querySelectorAll("dialog").forEach((d) => {
+      d.addEventListener("close", syncPdfFrame);
+    });
+
     function syncPdfFrame() {
       const stage = document.querySelector(".pdf-stage");
       const existing = $("pdfFrame");
-      if (state.view === "tex" && state.pdfUrl) {
+      if (state.view === "tex" && state.pdfUrl && !anyDialogOpen()) {
         if (!existing) {
           const iframe = document.createElement("iframe");
           iframe.id = "pdfFrame";
@@ -2636,10 +2655,75 @@
     // =====================================================================
     // Guided Multi-Script & Philology Inserter Modal
     // =====================================================================
+    // =====================================================================
+    // Smart Auto-Detect Script Engine (Modal + Live Editor Typing & Paste)
+    // =====================================================================
+    const SCRIPT_PATTERNS = {
+      tib: /[\u0F00-\u0FFF]/,
+      tangut: /[\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]/u,
+      skt: /[\u0900-\u097F]/,
+      iast: /[āīūṛṝḷḹṃḥṅñṭḍṇśṣĀĪŪṚṜḶḸṂḤṄÑṬḌṆŚṢ]/,
+      ru: /[\u0400-\u04FF]/,
+    };
+
+    function detectDominantScript(text) {
+      if (!text) return null;
+      if (SCRIPT_PATTERNS.tangut.test(text)) return { kind: "tangut", macro: "tangut", label: "西夏文" };
+      if (SCRIPT_PATTERNS.tib.test(text)) return { kind: "tib", macro: "tib", label: "藏文" };
+      if (SCRIPT_PATTERNS.skt.test(text)) return { kind: "skt", macro: "skt", label: "梵文天城文" };
+      if (SCRIPT_PATTERNS.iast.test(text)) return { kind: "iast", macro: "iast", label: "梵文 IAST" };
+      if (SCRIPT_PATTERNS.ru.test(text)) return { kind: "ru", macro: "ru", label: "俄文" };
+      return null;
+    }
+
+    function autoTagMultilingualText(text, { includeIastAndRu = true } = {}) {
+      if (!text) return { tagged: "", detected: [] };
+      const detected = new Set();
+      // Skip already-wrapped macros so we never double-wrap
+      const existingMacroRe = /(\\(?:tib|tangut|xixia|skt|iast|ru|zh)\{[^{}]*\})/g;
+      const parts = text.split(existingMacroRe);
+      const out = parts.map((part, idx) => {
+        if (idx % 2 === 1) return part;
+        let seg = part;
+        seg = seg.replace(/([\u{17000}-\u{18AFF}\u{18D00}-\u{18D7F}]+)/gu, (m) => {
+          detected.add("西夏文 → \\tangut{}");
+          return `\\tangut{${m}}`;
+        });
+        seg = seg.replace(/([\u0F00-\u0FFF]+(?:[ \t]+[\u0F00-\u0FFF]+)*)/g, (m) => {
+          detected.add("藏文 → \\tib{}");
+          return `\\tib{${m}}`;
+        });
+        seg = seg.replace(/([\u0900-\u097F]+(?:[ \t]+[\u0900-\u097F]+)*)/g, (m) => {
+          detected.add("梵文天城文 → \\skt{}");
+          return `\\skt{${m}}`;
+        });
+        if (includeIastAndRu) {
+          seg = seg.replace(/([A-Za-zāīūṛṝḷḹṃḥṅñṭḍṇśṣĀĪŪṚṜḶḸṂḤṄÑṬḌṆŚṢ'-]*[āīūṛṝḷḹṃḥṅñṭḍṇśṣĀĪŪṚṜḶḸṂḤṄÑṬḌṆŚṢ][A-Za-zāīūṛṝḷḹṃḥṅñṭḍṇśṣĀĪŪṚṜḶḸṂḤṄÑṬḌṆŚṢ'-]*)/g, (m) => {
+            detected.add("梵文 IAST → \\iast{}");
+            return `\\iast{${m}}`;
+          });
+          seg = seg.replace(/([\u0400-\u04FF]+(?:[ \t]+[\u0400-\u04FF]+)*)/g, (m) => {
+            detected.add("俄文 → \\ru{}");
+            return `\\ru{${m}}`;
+          });
+        }
+        return seg;
+      });
+      return { tagged: out.join(""), detected: [...detected] };
+    }
+
     function renderInserterForm() {
       const area = $("insFormArea");
       const k = state.insKind;
-      if (k === "tib") {
+      if (k === "auto") {
+        area.innerHTML = `
+          <div class="field" style="margin-bottom:8px;">
+            <label>直接輸入或貼上任何文字（藏文、西夏文、梵文、IAST、俄文，甚至中藏夏梵混排）</label>
+            <input id="insMain" type="text" placeholder="試試輸入或貼上：བོད་སྐད་དུ།、𗴂𗹭、प्रज्ञा 或 prajñāpāramitā" />
+          </div>
+          <div id="insDetectedBadges" class="group-row" style="min-height:22px;font-size:11.5px;color:var(--muted);">等待輸入，將自動辨識語種並生成 LaTeX 語法…</div>
+        `;
+      } else if (k === "tib") {
         area.innerHTML = `
           <div class="field">
             <label>輸入藏文，或輸入 Wylie 拼音（例如 <code>bod skad du /</code>）自動轉藏文</label>
@@ -2713,42 +2797,76 @@
       let visual = "";
       let code = "";
 
-      if (k === "tib") {
+      if (k === "auto") {
         const raw = ($("insMain")?.value || "").trim();
-        const auto = $("insAutoConv")?.checked;
-        let out = raw;
-        if (raw && auto && /[A-Za-z]/.test(raw) && !/[\u0F00-\u0FFF]/.test(raw)) {
-          const r = await fetch("/api/translit", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ scheme: "wylie", text: raw }),
-          });
-          out = (await r.json()).result || raw;
+        const badgeWrap = $("insDetectedBadges");
+        if (!raw) {
+          visual = "བོད་སྐད་དུ།  ·  𗴂𗹭  ·  प्रज्ञा";
+          code = "\\tib{བོད་སྐད་དུ།} · \\tangut{𗴂𗹭} · \\skt{प्रज्ञा}";
+          if (badgeWrap) badgeWrap.innerHTML = '<span>提示：直接貼上藏文會自動變 <code>\\tib{}</code>，貼上西夏文自動變 <code>\\tangut{}</code>！</span>';
+        } else {
+          const { tagged, detected } = autoTagMultilingualText(raw, { includeIastAndRu: true });
+          visual = raw;
+          code = tagged;
+          if (badgeWrap) {
+            badgeWrap.innerHTML = detected.length
+              ? `<span style="color:var(--ok);font-weight:600;">✓ 已自動感應：</span>` + detected.map((d) => `<span class="ws-badge blue">${escapeHtml(d)}</span>`).join("")
+              : `<span style="color:var(--muted);">未偵測到特殊古文字（可直接輸入藏文、西夏文、天城文或帶音符 IAST）</span>`;
+          }
         }
-        visual = out || "བོད་སྐད་དུ།";
-        code = `\\tib{${out || "བོད་སྐད་དུ།"}}`;
+      } else if (k === "tib") {
+        const raw = ($("insMain")?.value || "").trim();
+        // Auto-rescue: if user pasted Tangut/Devanagari into the Tibetan box, auto-wrap with the right script!
+        const det = detectDominantScript(raw);
+        if (det && det.kind !== "tib" && (det.kind === "tangut" || det.kind === "skt")) {
+          const { tagged } = autoTagMultilingualText(raw, { includeIastAndRu: false });
+          visual = raw;
+          code = tagged;
+        } else {
+          const auto = $("insAutoConv")?.checked;
+          let out = raw;
+          if (raw && auto && /[A-Za-z]/.test(raw) && !/[\u0F00-\u0FFF]/.test(raw)) {
+            const r = await fetch("/api/translit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ scheme: "wylie", text: raw }),
+            });
+            out = (await r.json()).result || raw;
+          }
+          visual = out || "བོད་སྐད་དུ།";
+          code = `\\tib{${out || "བོད་སྐད་དུ།"}}`;
+        }
       } else if (k === "iast") {
         const raw = ($("insMain")?.value || "").trim();
-        const auto = $("insAutoConv")?.checked;
-        let out = raw;
-        if (raw && auto && /[A-Z]/.test(raw)) {
-          const r = await fetch("/api/translit", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ scheme: "hk", text: raw }),
-          });
-          out = (await r.json()).result || raw;
+        const det = detectDominantScript(raw);
+        if (det && (det.kind === "tib" || det.kind === "tangut" || det.kind === "skt")) {
+          const { tagged } = autoTagMultilingualText(raw, { includeIastAndRu: false });
+          visual = raw;
+          code = tagged;
+        } else {
+          const auto = $("insAutoConv")?.checked;
+          let out = raw;
+          if (raw && auto && /[A-Z]/.test(raw)) {
+            const r = await fetch("/api/translit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ scheme: "hk", text: raw }),
+            });
+            out = (await r.json()).result || raw;
+          }
+          visual = out || "prajñāpāramitā";
+          code = `\\iast{${out || "prajñāpāramitā"}}`;
         }
-        visual = out || "prajñāpāramitā";
-        code = `\\iast{${out || "prajñāpāramitā"}}`;
       } else if (k === "skt") {
         const raw = ($("insMain")?.value || "").trim() || "प्रज्ञापारमिता";
+        const det = detectDominantScript(raw);
         visual = raw;
-        code = `\\skt{${raw}}`;
+        code = (det && (det.kind === "tib" || det.kind === "tangut")) ? autoTagMultilingualText(raw, { includeIastAndRu: false }).tagged : `\\skt{${raw}}`;
       } else if (k === "tangut") {
         const raw = ($("insMain")?.value || "").trim() || "𗴂𗹭";
+        const det = detectDominantScript(raw);
         visual = raw;
-        code = `\\tangut{${raw}}`;
+        code = (det && (det.kind === "tib" || det.kind === "skt")) ? autoTagMultilingualText(raw, { includeIastAndRu: false }).tagged : `\\tangut{${raw}}`;
       } else if (k === "equiv") {
         const a = ($("insEq1")?.value || "").trim() || "universal monarch";
         const b = ($("insEq2")?.value || "").trim() || "cakravartin";
@@ -2800,7 +2918,7 @@
 
     $("openInserterBtn").onclick = () => {
       renderInserterForm();
-      $("inserterModal").showModal();
+      openDialogSafe($("inserterModal"));
     };
     $("insApplyBtn").onclick = () => {
       if (state.insSnippet) insertAtTexCursor(state.insSnippet);
@@ -3209,7 +3327,130 @@
       ed.scrollTop = approxY;
     }
 
-    $("texEditor").addEventListener("input", () => {
+    // ---------- Live Auto-Script Tagging While Typing & Pasting in #texEditor ----------
+    let isComposingTex = false;
+
+    function isInsideCommentOrBlockEnv(text, pos) {
+      const lineStart = text.lastIndexOf("\n", pos - 1) + 1;
+      const lineBefore = text.slice(lineStart, pos);
+      if (/(^|[^\\])%/.test(lineBefore)) return true;
+      const before = text.slice(Math.max(0, pos - 4000), pos);
+      for (const env of ["tibetan", "sanskrit", "tangutblock"]) {
+        const lastBeg = before.lastIndexOf(`\\begin{${env}}`);
+        const lastEnd = before.lastIndexOf(`\\end{${env}}`);
+        if (lastBeg > lastEnd) return true;
+      }
+      return false;
+    }
+
+    function findEnclosingScriptMacro(text, pos) {
+      // Check if cursor is inside \tib{...}, \tangut{...}, \skt{...}
+      const winStart = Math.max(0, pos - 240);
+      const before = text.slice(winStart, pos);
+      const m = before.match(/\\(tib|tangut|xixia|skt)\{([^{}]*)$/);
+      if (!m) return null;
+      return {
+        macro: m[1] === "xixia" ? "tangut" : m[1],
+        innerBefore: m[2],
+        start: winStart + m.index,
+      };
+    }
+
+    function applyLiveAutoScriptTag(ed, insertedData) {
+      if (!$("autoScriptTagChk")?.checked) return;
+      if (!insertedData || ed.selectionStart !== ed.selectionEnd) return;
+      const pos = ed.selectionStart;
+      const val = ed.value;
+      if (isInsideCommentOrBlockEnv(val, pos)) return;
+
+      // Case A: Cursor is inside \tib{...}, \tangut{...}, or \skt{...} right before "}"
+      const enclosing = findEnclosingScriptMacro(val, pos);
+      if (enclosing) {
+        const nextChar = val.slice(pos, pos + 1);
+        const detOther = detectDominantScript(insertedData);
+        const isBreakChar = /[\u4E00-\u9FFF\u3000-\u303F\uFF00-\uFFEF A-Za-z0-9.,;:!?()[\]「」『』《》]/.test(insertedData) || Boolean(detOther);
+        const matchesOwn =
+          (enclosing.macro === "tib" && (SCRIPT_PATTERNS.tib.test(insertedData) || insertedData === " ")) ||
+          (enclosing.macro === "tangut" && SCRIPT_PATTERNS.tangut.test(insertedData)) ||
+          (enclosing.macro === "skt" && (SCRIPT_PATTERNS.skt.test(insertedData) || insertedData === " "));
+
+        // If user finished typing Tangut/Tibetan/Sanskrit and started typing Chinese/punctuation/another script right before "}",
+        // automatically move those characters OUTSIDE the closing "}" so the user never gets stuck inside!
+        if (!matchesOwn && isBreakChar && nextChar === "}" && pos >= insertedData.length) {
+          const moveStart = pos - insertedData.length;
+          if (val.slice(moveStart, pos) === insertedData) {
+            const replacement = (detOther && (detOther.kind === "tib" || detOther.kind === "tangut" || detOther.kind === "skt"))
+              ? `}\\${detOther.macro}{${insertedData}}`
+              : `}${insertedData}`;
+            ed.setRangeText(replacement, moveStart, pos + 1, "end");
+            if (detOther && (detOther.kind === "tib" || detOther.kind === "tangut" || detOther.kind === "skt")) {
+              const p = ed.selectionStart - 1;
+              ed.setSelectionRange(p, p);
+            }
+            state.content = ed.value;
+            $("proofInput").value = state.content;
+          }
+        }
+        return;
+      }
+
+      // Case B: Cursor is outside script macros — detect newly typed Tibetan, Tangut, or Devanagari
+      const det = detectDominantScript(insertedData);
+      if (!det || !["tib", "tangut", "skt"].includes(det.kind)) return;
+
+      const start = pos - insertedData.length;
+      if (start < 0 || val.slice(start, pos) !== insertedData) return;
+
+      // If immediately preceded by the SAME macro (e.g. \tangut{𗴂}| + 𗹭), merge into \tangut{𗴂𗹭}
+      const prevSlice = val.slice(Math.max(0, start - 200), start);
+      const adjRe = new RegExp(`\\\\${det.macro}\\{([^{}]*)\\}$`);
+      const adj = prevSlice.match(adjRe);
+      if (adj) {
+        const mergeEnd = start; // right after "}"
+        ed.setRangeText(`${insertedData}}`, mergeEnd - 1, pos, "end");
+        const insidePos = ed.selectionStart - 1;
+        ed.setSelectionRange(insidePos, insidePos);
+      } else {
+        const { tagged } = autoTagMultilingualText(insertedData, { includeIastAndRu: false });
+        if (tagged !== insertedData) {
+          ed.setRangeText(tagged, start, pos, "end");
+          // If it wrapped a single script run ending in "}", place cursor inside "}" so continuous typing merges!
+          if (tagged.startsWith(`\\${det.macro}{`) && tagged.endsWith("}")) {
+            const insidePos = ed.selectionStart - 1;
+            ed.setSelectionRange(insidePos, insidePos);
+          }
+        }
+      }
+      state.content = ed.value;
+      $("proofInput").value = state.content;
+      setStatus(`✨ 已自動感應${det.label}並套用 \\${det.macro}{}`, "st-ok");
+    }
+
+    $("texEditor").addEventListener("compositionstart", () => { isComposingTex = true; });
+    $("texEditor").addEventListener("compositionend", (e) => {
+      isComposingTex = false;
+      if (e.data) applyLiveAutoScriptTag($("texEditor"), e.data);
+    });
+    $("texEditor").addEventListener("paste", (e) => {
+      if (!$("autoScriptTagChk")?.checked) return;
+      const raw = e.clipboardData?.getData("text/plain");
+      if (!raw) return;
+      const ed = $("texEditor");
+      const pos = ed.selectionStart;
+      if (isInsideCommentOrBlockEnv(ed.value, pos) || findEnclosingScriptMacro(ed.value, pos)) return;
+      const { tagged, detected } = autoTagMultilingualText(raw, { includeIastAndRu: false });
+      if (tagged !== raw) {
+        e.preventDefault();
+        ed.setRangeText(tagged, ed.selectionStart, ed.selectionEnd, "end");
+        setDocumentContent(ed.value, { pushHistory: true, relint: false });
+        setStatus(`✨ 貼上時已自動標記：${detected.join("、")}`, "st-ok");
+      }
+    });
+
+    $("texEditor").addEventListener("input", (e) => {
+      if (!isComposingTex && e.data && (e.inputType === "insertText" || e.inputType === "insertReplacementText")) {
+        applyLiveAutoScriptTag($("texEditor"), e.data);
+      }
       state.content = $("texEditor").value;
       $("proofInput").value = state.content;
       updateNoviceBanner();
@@ -3553,7 +3794,7 @@
         setStatus(`無法開啟資料夾：${data.error || "請改用右側輸入路徑"}`, "st-warn");
       }
     };
-    $("homeNewPaperBtn").onclick = () => $("wizardModal").showModal();
+    $("homeNewPaperBtn").onclick = () => openDialogSafe($("wizardModal"));
     $("homeImportFileBtn").onclick = () => $("fileInput").click();
     $("manualFolderBtn").onclick = () => {
       const p = $("manualFolderInput").value.trim();
