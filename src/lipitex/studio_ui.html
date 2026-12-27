@@ -3604,9 +3604,9 @@
         return;
       }
 
-      // Case B: Cursor is outside script macros — detect newly typed Tibetan, Tangut, or Devanagari
+      // Case B: Cursor is outside script macros — detect newly typed Tibetan, Tangut, Devanagari, or IAST
       const det = detectDominantScript(insertedData);
-      if (!det || !["tib", "tangut", "skt"].includes(det.kind)) return;
+      if (!det || !["tib", "tangut", "skt", "iast"].includes(det.kind)) return;
 
       const start = pos - insertedData.length;
       if (start < 0 || val.slice(start, pos) !== insertedData) return;
@@ -3621,7 +3621,7 @@
         const insidePos = ed.selectionStart - 1;
         ed.setSelectionRange(insidePos, insidePos);
       } else {
-        const { tagged } = autoTagMultilingualText(insertedData, { includeIastAndRu: false });
+        const { tagged } = autoTagMultilingualText(insertedData, { includeIastAndRu: det.kind === "iast" });
         if (tagged !== insertedData) {
           ed.setRangeText(tagged, start, pos, "end");
           // If it wrapped a single script run ending in "}", place cursor inside "}" so continuous typing merges!
@@ -3648,12 +3648,12 @@
       const ed = $("texEditor");
       const pos = ed.selectionStart;
       if (isInsideCommentOrBlockEnv(ed.value, pos) || findEnclosingScriptMacro(ed.value, pos)) return;
-      const { tagged, detected } = autoTagMultilingualText(raw, { includeIastAndRu: false });
+      const { tagged, detected } = autoTagMultilingualText(raw, { includeIastAndRu: true });
       if (tagged !== raw) {
         e.preventDefault();
         ed.setRangeText(tagged, ed.selectionStart, ed.selectionEnd, "end");
         setDocumentContent(ed.value, { pushHistory: true, relint: false });
-        setStatus(`✨ 貼上時已自動標記：${detected.join("、")}`, "st-ok");
+        setStatus(`✨ 貼上時已自動感應：${detected.join("、")}`, "st-ok");
       }
     });
 
@@ -4211,9 +4211,43 @@
         }
       }
     }
+    // Zero-click live script auto-detection directly inside Word Visual Mode (#vePaper)
+    let isComposingVisual = false;
+
+    function announceVisualAutoScript(rawText) {
+      if (!$("autoScriptTagChk")?.checked || !rawText) return;
+      const { detected } = autoTagMultilingualText(rawText, { includeIastAndRu: true });
+      if (detected.length) {
+        setStatus(`✨ 已直接自動感應：${detected.join("、")}（無需開彈窗，存檔與排版會自動生成 LaTeX）`, "st-ok");
+      }
+    }
+
+    $("vePaper").addEventListener("compositionstart", () => { isComposingVisual = true; });
+    $("vePaper").addEventListener("compositionend", (e) => {
+      isComposingVisual = false;
+      if (e.data) announceVisualAutoScript(e.data);
+      state.visualDirty = true;
+      scheduleVisualSync();
+    });
+    $("vePaper").addEventListener("paste", (e) => {
+      if (!$("autoScriptTagChk")?.checked) return;
+      const raw = e.clipboardData?.getData("text/plain");
+      if (!raw) return;
+      const { tagged, detected } = autoTagMultilingualText(raw, { includeIastAndRu: true });
+      if (detected.length) {
+        e.preventDefault();
+        saveVisualSelection();
+        insertSnippetIntoVisual(tagged);
+        setStatus(`✨ 貼上時已自動感應：${detected.join("、")}`, "st-ok");
+      }
+    });
+
     $("vePaper").addEventListener("keyup", saveVisualSelection);
     $("vePaper").addEventListener("mouseup", saveVisualSelection);
-    $("vePaper").addEventListener("input", () => {
+    $("vePaper").addEventListener("input", (e) => {
+      if (!isComposingVisual && e.data) {
+        announceVisualAutoScript(e.data);
+      }
       state.visualDirty = true;
       scheduleVisualSync();
     });
