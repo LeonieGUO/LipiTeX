@@ -125,6 +125,48 @@ class TestStudioServer(unittest.TestCase):
         self.assertEqual(hints[0]["line"], 12)
         self.assertIn("&", hints[0]["summary"])
 
+    def test_multifile_workspace_listing(self) -> None:
+        import os
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "sections").mkdir()
+            (root / "main.tex").write_text(
+                "\\documentclass{article}\n\\begin{document}\n\\input{sections/01_intro}\n\\end{document}\n",
+                encoding="utf-8",
+            )
+            (root / "sections" / "01_intro.tex").write_text(
+                "\\section{Introduction}\nHello world.\n",
+                encoding="utf-8",
+            )
+            old_env = os.environ.get("LIPITEX_WORKSPACE")
+            os.environ["LIPITEX_WORKSPACE"] = str(root)
+            server = ThreadingHTTPServer(("127.0.0.1", 0), create_handler(0, 123456, "abc1234"))
+            port = server.server_address[1]
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/files", timeout=3) as resp:
+                    meta = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(meta["defaultFile"], "sections/01_intro.tex")
+                paths = [f["path"] for f in meta["files"]]
+                self.assertEqual(paths, ["main.tex", "sections/01_intro.tex"])
+
+                with urllib.request.urlopen(
+                    f"http://127.0.0.1:{port}/api/document?file=sections/01_intro.tex", timeout=3
+                ) as resp:
+                    doc = json.loads(resp.read().decode("utf-8"))
+                self.assertIn("Introduction", doc["content"])
+            finally:
+                server.shutdown()
+                server.server_close()
+                if old_env is None:
+                    os.environ.pop("LIPITEX_WORKSPACE", None)
+                else:
+                    os.environ["LIPITEX_WORKSPACE"] = old_env
+
 
 if __name__ == "__main__":
     unittest.main()
