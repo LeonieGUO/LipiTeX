@@ -1,0 +1,90 @@
+\documentclass[mainlang=english]{lipitex-article}
+
+\title{LipiTeX Multilingual Philological Specimen:\\
+  Sanskrit, Classical Tibetan, Tangut, Chinese, IPA, German, English, and Russian}
+\author{Author Name\thanks{Affiliation / Department of Philology \& Linguistics.}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This specimen demonstrates \textbf{LipiTeX}, a dual-engine (LuaLaTeX-first, XeLaTeX-compatible)
+typesetting framework designed for multilingual philology, historical linguistics, and
+manuscript studies. It harmonizes Devanagari and IAST Sanskrit, Classical Tibetan (Uchen),
+Tangut (\zh{西夏文}), Traditional and Simplified Chinese, IPA phonetic transcriptions, and
+European scholarly prose in English, German, and Russian within a single document.
+\end{abstract}
+
+\section{Multilingual Script Showcase}
+
+\subsection{Sanskrit (Devanagari \& IAST)}
+In Indological and Buddhist philology, original Devanagari script and IAST transliteration
+regularly co-occur inline: \skt{धर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः}
+(\iast{dharmakṣetre kurukṣetre samavetā yuyutsavaḥ}).
+Common scholarly diacritics—such as \iast{prajñāpāramitā}, \iast{śūnyatā}, \iast{saṃskṛta},
+\iast{ṛṣi}, and \iast{duḥkha}—are rendered cleanly with balanced italics and kerning.
+
+\begin{sanskrit}
+प्रज्ञापारमिताहृदयसूत्रम्। नमो भगवत्यै आर्यप्रज्ञापारमितायै॥
+\end{sanskrit}
+
+\subsection{Classical Tibetan (\tib{བོད་ཡིག})}
+Tibetan script requires proper HarfBuzz vertical stacking and clean line-breaking after
+\iast{tsheg} (\tib{་}) and \iast{shad} (\tib{།}). For example, the opening homage
+\tib{རྒྱ་གར་སྐད་དུ།} (\iast{rgya gar skad du}, \meaningq{in the Indian language})
+and \tib{བོད་སྐད་དུ།} (\iast{bod skad du}, \meaningq{in the Tibetan language})
+align smoothly with surrounding Latin text.
+
+\begin{tibetan}
+འཕགས་པ་ཤེས་རབ་ཀྱི་ཕ་རོལ་ཏུ་ཕྱིན་པའི་སྙིང་པོ། བཅོམ་ལྡན་འདས་མ་ཤེས་རབ་ཀྱི་ཕ་རོལ་ཏུ་ཕྱིན་པ་ལ་ཕྱག་འཚལ་ལོ།
+\end{tibetan}
+
+\subsection{Tangut (\tangut{𗴂𗹭} / \zh{西夏文}) \& Chinese (\zh{漢文})}
+Tangut characters reside in Unicode Supplementary Multilingual Plane blocks
+(\texttt{U+17000--U+18AFF} and \texttt{U+18D00--U+18D7F}). LipiTeX automatically resolves
+an available Tangut typeface and applies CJK-compatible character line-breaking:
+the Tangut state name \tangut{𗴂𗹭𘜶𗴲𗂧} corresponds to Chinese \zh{白高大夏國}
+(\meaningq{Great State of the White and High})\folio{Tangut specimen}.
+In LuaLaTeX with \texttt{autofont=true}, bare Chinese (\zh{語文學與比較語言學}) and bare
+Tangut (\tangut{𗴂𗹭}) can also be typed directly without wrapper macros.
+
+\subsection{Phonetics \& Historical Linguistics (IPA)}
+Phonetic and phonological forms use \verb|\ipa{}|, \verb|\phon{}|, \verb|\phonem{}|,
+and \verb|\recon{}|:
+\begin{itemize}
+  \item Retroflex stops and sibilants: \phon{ʈʰ ɖ ɳ ʂ ʐ}, \phonem{tɕʰ \textasciitilde{} dʑ}.
+  \item Reconstructed forms and tonal contours: \recon{pʰjow¹-bjij²-lhjij²}, \phon{mji˥˧}.
+  \item Vowel quality and length: \phon{ɑː ɛ̃ ɔː ɯ ɤ ɨ ə ɐ}.
+\end{itemize}
+
+\subsection{German, English, and Russian Scholarly Prose}
+\begin{itemize}
+  \item \textbf{English:} \en{Philological editions often collate Sanskrit, Tibetan, Chinese, and Tangut witnesses side by side.}
+  \item \textbf{German:} \de{Die historisch-vergleichende Sprachwissenschaft und die Handschriftenforschung erfordern eine präzise typografische Darstellung mehrerer Schriftsysteme.}
+  \item \textbf{Russian:} \ru{Тангутоведение, тибетология и индология опираются на сопоставительный анализ рукописных памятников и лингвистическую реконструкцию.}
+\end{itemize}
+
+\section{Comparative Lexical Table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Cross-script lexical comparison rendered in a single LipiTeX table.}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Tradition} & \textbf{Script} & \textbf{Transliteration / IPA} & \textbf{Gloss} \\
+    \midrule
+    Sanskrit & \skt{प्रज्ञा} & \iast{prajñā} \phon{prɐdʑɲɑː} & \meaningq{wisdom, insight} \\
+    Tibetan  & \tib{ཤེས་རབ།} & \iast{shes rab} \phon{ɕeː˥˥.rɐp̚˥˨} & \meaningq{wisdom} \\
+    Chinese  & \zh{般若、智慧} & \iast{bōrě / zhìhuì} & \meaningq{prajñā; wisdom} \\
+    Tangut   & \tangut{𗴂𗹭} & \recon{phjow¹-bjij²} & \meaningq{White and High} \\
+    Russian  & \ru{мудрость} & \iast{mudrostʹ} \phon{ˈmudrəsʲtʲ} & \meaningq{wisdom} \\
+    German   & \de{Weisheit} & \phon{ˈvaɪ̯shaɪ̯t} & \meaningq{wisdom} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Resolved Font Configuration}
+\LipiFontReport
+
+\end{document}

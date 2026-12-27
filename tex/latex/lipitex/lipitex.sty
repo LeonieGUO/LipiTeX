@@ -1,0 +1,243 @@
+% lipitex.sty
+% Core multilingual philological & linguistic package for LuaLaTeX & XeLaTeX
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{lipitex}[2026/12/27 v0.1.0 Multilingual philological & linguistic typesetting]
+
+\RequirePackage{iftex}
+\ifPDFTeX
+  \PackageError{lipitex}{LipiTeX requires LuaLaTeX (recommended) or XeLaTeX}{%
+    Please compile your document with `lualatex` or `xelatex` (or `lipitex build`).%
+  }
+\fi
+
+% ---------------------------------------------------------------------------
+% Package options (LaTeX3 key-value interface)
+% ---------------------------------------------------------------------------
+\ExplSyntaxOn
+
+\tl_new:N \l_lipitex_mainlang_tl
+\tl_set:Nn \l_lipitex_mainlang_tl { english }
+\bool_new:N \l_lipitex_autofont_bool
+\bool_set_true:N \l_lipitex_autofont_bool
+\bool_new:N \l_lipitex_cjk_bool
+\bool_set_true:N \l_lipitex_cjk_bool
+\bool_new:N \l_lipitex_tibbreaks_bool
+\bool_set_true:N \l_lipitex_tibbreaks_bool
+
+\keys_define:nn { lipitex }
+  {
+    mainlang       .tl_set:N   = \l_lipitex_mainlang_tl,
+    autofont       .bool_set:N = \l_lipitex_autofont_bool,
+    cjk            .bool_set:N = \l_lipitex_cjk_bool,
+    tibetanbreaks  .bool_set:N = \l_lipitex_tibbreaks_bool,
+    mainfont       .code:n     = { \def\lipitex@opt@mainfont{#1} },
+    sansfont       .code:n     = { \def\lipitex@opt@sansfont{#1} },
+    monofont       .code:n     = { \def\lipitex@opt@monofont{#1} },
+    ipafont        .code:n     = { \def\lipitex@opt@ipafont{#1} },
+    cyrillicfont   .code:n     = { \def\lipitex@opt@cyrillicfont{#1} },
+    devanagarifont .code:n     = { \def\lipitex@opt@devanagarifont{#1} },
+    tibetanfont    .code:n     = { \def\lipitex@opt@tibetanfont{#1} },
+    tangutfont     .code:n     = { \def\lipitex@opt@tangutfont{#1} },
+    cjkfont        .code:n     = { \def\lipitex@opt@cjkfont{#1} },
+  }
+
+\ProcessKeyOptions [ lipitex ]
+
+% Bridge expl3 booleans/tokens to LaTeX2e conditionals for clean loading below
+\cs_new:Npn \lipitex@mainlang { \tl_use:N \l_lipitex_mainlang_tl }
+\cs_new:Npn \lipitex@ifautofont #1 #2 { \bool_if:NTF \l_lipitex_autofont_bool {#1} {#2} }
+\cs_new:Npn \lipitex@ifcjk #1 #2 { \bool_if:NTF \l_lipitex_cjk_bool {#1} {#2} }
+\cs_new:Npn \lipitex@iftibbreaks #1 #2 { \bool_if:NTF \l_lipitex_tibbreaks_bool {#1} {#2} }
+
+\ExplSyntaxOff
+
+% ---------------------------------------------------------------------------
+% Multilingual hyphenation via babel (English, German, Russian)
+% ---------------------------------------------------------------------------
+\RequirePackage[russian,ngerman,english]{babel}
+
+% Select requested main document language
+\edef\lipitex@tmp@lang{\lipitex@mainlang}
+\def\lipitex@lang@de{german}
+\def\lipitex@lang@ng{ngerman}
+\def\lipitex@lang@ru{russian}
+\ifx\lipitex@tmp@lang\lipitex@lang@de
+  \AtBeginDocument{\selectlanguage{ngerman}}
+\else\ifx\lipitex@tmp@lang\lipitex@lang@ng
+  \AtBeginDocument{\selectlanguage{ngerman}}
+\else\ifx\lipitex@tmp@lang\lipitex@lang@ru
+  \AtBeginDocument{\selectlanguage{russian}}
+\else
+  \AtBeginDocument{\selectlanguage{english}}
+\fi\fi\fi
+
+% ---------------------------------------------------------------------------
+% Load automatic font cascade
+% ---------------------------------------------------------------------------
+\RequirePackage{lipitex-fonts}
+
+% Bind babel Cyrillic font so Russian uses the resolved Cyrillic font seamlessly
+\ifx\lipitex@font@cyrillic\@empty\else
+  \babelfont[russian]{rm}{\lipitex@font@cyrillic}
+\fi
+
+% ---------------------------------------------------------------------------
+% Engine-specific CJK & automatic Unicode script routing
+% ---------------------------------------------------------------------------
+\ifluatex
+  % Load Lua helpers (Tibetan tsheg/shad line-break support + diagnostics)
+  \directlua{lipitex = require("lipitex-lua")}
+  \lipitex@iftibbreaks{%
+    \directlua{lipitex.enable_tibetan_linebreaks()}%
+  }{}
+
+  % Enable CJK + Tangut automatic script routing via luatexja-fontspec
+  \lipitex@ifcjk{%
+    \RequirePackage{luatexja}
+    \RequirePackage{luatexja-fontspec}
+    % Keep Greek/Cyrillic (-2) and Western punctuation/quotes (-3) proportional;
+    % treat CJK ideographs/kana (+6), CJK punctuation (+7), and Tangut (+9) as CJK.
+    \ltjdefcharrange{9}{"17000-"18AFF, "18D00-"18D7F}
+    \ltjsetparameter{jacharrange={-1, -2, -3, -4, -5, +6, +7, -8, +9}}
+    \ifx\lipitex@font@cjk\@empty\else
+      \ifx\lipitex@font@tangut\@empty
+        \setmainjfont{\lipitex@font@cjk}[Scale=0.96]
+      \else
+        \setmainjfont{\lipitex@font@cjk}[%
+          Scale=0.96,
+          AltFont={%
+            {Range={"17000-"18AFF,"18D00-"18D7F}, Font={\lipitex@font@tangut}, Scale=1.0}%
+          }%
+        ]
+      \fi
+    \fi
+  }{}
+
+  % Automatic on-character switching for Devanagari, Tibetan, and Cyrillic in LuaLaTeX
+  \lipitex@ifautofont{%
+    \ifx\lipitex@font@devanagari\@empty\else
+      \babelprovide[onchar=ids fonts]{sanskrit-devanagari}
+      \babelfont[sanskrit-devanagari]{rm}[Renderer=HarfBuzz,Script=Devanagari,Scale=MatchLowercase]{\lipitex@font@devanagari}
+    \fi
+    \ifx\lipitex@font@tibetan\@empty\else
+      \babelprovide[onchar=ids fonts]{tibetan}
+      \babelfont[tibetan]{rm}[Renderer=HarfBuzz,Script=Tibetan,Scale=1.08]{\lipitex@font@tibetan}
+    \fi
+    \ifx\lipitex@font@cyrillic\@empty\else
+      \babelprovide[onchar=ids fonts]{russian}
+      \babelfont[russian]{rm}[Script=Cyrillic]{\lipitex@font@cyrillic}
+    \fi
+  }{}
+\else
+  % XeLaTeX path: xeCJK for Chinese + Tangut subblock and explicit script macros
+  \lipitex@ifcjk{%
+    \RequirePackage{xeCJK}
+    \xeCJKDeclareSubCJKBlock{Tangut}{ "17000 -> "18AFF, "18D00 -> "18D7F }
+    \ifx\lipitex@font@cjk\@empty\else
+      \setCJKmainfont[Scale=0.96]{\lipitex@font@cjk}
+    \fi
+    \ifx\lipitex@font@tangut\@empty\else
+      \setCJKmainfont[Tangut,Scale=1.0]{\lipitex@font@tangut}
+    \fi
+  }{}
+\fi
+
+% ---------------------------------------------------------------------------
+% Semantic multilingual inline macros & environments
+% ---------------------------------------------------------------------------
+
+% Sanskrit: Devanagari (\skt / \dev) and IAST romanization (\iast)
+\newcommand{\skt}[1]{{\lipitexdevanagarifont #1}}
+\newcommand{\dev}[1]{{\lipitexdevanagarifont #1}}
+\newcommand{\iast}[1]{\emph{#1}}
+\newenvironment{sanskrit}{\par\begingroup\lipitexdevanagarifont}{\endgroup\par}
+
+% Classical Tibetan (\tib)
+\newcommand{\tib}[1]{{\lipitextibetanfont #1}}
+\newenvironment{tibetan}{\par\begingroup\lipitextibetanfont\linespread{1.25}\selectfont}{\endgroup\par}
+
+% Tangut / Xixia (\tangut / \xixia)
+\ifluatex
+  \newcommand{\tangut}[1]{{\lipitextangutfont\ltjsetparameter{alxspmode={`\ ,0}}#1}}
+\else
+  \newcommand{\tangut}[1]{{\lipitextangutfont #1}}
+\fi
+\newcommand{\xixia}[1]{\tangut{#1}}
+\newenvironment{tangutblock}{\par\begingroup\lipitextangutfont\linespread{1.2}\selectfont}{\endgroup\par}
+
+% Chinese (\zh / \han / \cjk)
+% Note: babel-russian defines legacy \zh, so use \DeclareRobustCommand safely.
+\ifluatex
+  \DeclareRobustCommand{\zh}[1]{#1}
+\else
+  \DeclareRobustCommand{\zh}[1]{{\lipitexcjkfont #1}}
+\fi
+\newcommand{\han}[1]{\zh{#1}}
+\newcommand{\cjk}[1]{\zh{#1}}
+\newenvironment{chinese}{\par\begingroup}{\endgroup\par}
+
+% IPA phonetics & phonology (\ipa, \phon, \phonem)
+\newcommand{\ipa}[1]{{\lipitexipafont #1}}
+\newcommand{\phon}[1]{[\ipa{#1}]}
+\newcommand{\phonem}[1]{/\ipa{#1}/}
+
+% Modern European scholarly languages (with babel hyphenation)
+\newcommand{\de}[1]{\foreignlanguage{ngerman}{#1}}
+\newcommand{\en}[1]{\foreignlanguage{english}{#1}}
+\newcommand{\ru}[1]{\foreignlanguage{russian}{{\lipitexcyrillicfont #1}}}
+
+% ---------------------------------------------------------------------------
+% Philological & linguistic helper macros
+% ---------------------------------------------------------------------------
+
+% Reconstructed / ungrammatical form: \recon{...} -> *...
+\newcommand{\recon}[1]{\textasteriskcentered\textit{#1}}
+
+% Gloss meaning in single scholarly quotes: \meaningq{...} -> ‘...’
+\newcommand{\meaningq}[1]{‘#1’}
+
+% Manuscript folio / line marker: \folio{Tang. 2892, 12r3}
+\newcommand{\folio}[1]{\textsuperscript{\footnotesize\textsf{[#1]}}}
+
+% Compact philological citation tuple: \lexentry{script}{translit}{gloss}
+\newcommand{\lexentry}[3]{#1\ (\iast{#2}, \meaningq{#3})}
+
+% Clean Unicode PDF bookmarks when hyperref is loaded
+\@ifpackageloaded{hyperref}{%
+  \pdfstringdefDisableCommands{%
+    \def\skt#1{#1}%
+    \def\dev#1{#1}%
+    \def\iast#1{#1}%
+    \def\tib#1{#1}%
+    \def\tangut#1{#1}%
+    \def\xixia#1{#1}%
+    \def\zh#1{#1}%
+    \def\han#1{#1}%
+    \def\cjk#1{#1}%
+    \def\ipa#1{#1}%
+    \def\phon#1{[#1]}%
+    \def\phonem#1{/#1/}%
+    \def\de#1{#1}%
+    \def\en#1{#1}%
+    \def\ru#1{#1}%
+    \def\recon#1{*#1}%
+    \def\meaningq#1{‘#1’}%
+    \def\folio#1{[#1]}%
+  }%
+}{}
+
+% Print resolved font summary table inside a document (useful for debugging)
+\newcommand{\LipiFontReport}{%
+  \begin{description}
+    \item[Engine] \ifluatex LuaLaTeX\else XeLaTeX\fi
+    \item[Main (Latin / IAST)] \texttt{\lipitex@font@main}
+    \item[IPA] \texttt{\lipitex@font@ipa}
+    \item[Cyrillic (Russian)] \texttt{\lipitex@font@cyrillic}
+    \item[Devanagari (Sanskrit)] \texttt{\lipitex@font@devanagari}
+    \item[Tibetan (Uchen)] \texttt{\lipitex@font@tibetan}
+    \item[Tangut (Xixia)] \texttt{\lipitex@font@tangut}
+    \item[Chinese (CJK)] \texttt{\lipitex@font@cjk}
+  \end{description}%
+}
+
+\endinput
