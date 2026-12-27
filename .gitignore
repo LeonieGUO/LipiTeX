@@ -1,0 +1,56 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*
+*secret*
+
+# macOS / OS artifacts
+.DS_Store
+Thumbs.db
+._*
+
+# TeX / LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.xdv
+*.pdf
+!docs/assets/*.pdf
+build/
+
+# Python build / cache / virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Editor / IDE local settings
+.vscode/
+.idea/
+*.swp
+*.swo
