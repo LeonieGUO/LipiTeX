@@ -1043,6 +1043,161 @@
       background: #161b26;
       color: #e6edf7;
     }
+
+    /* =====================================================================
+       6b. Word / Apple Pages Style Visual WYSIWYG Editor
+       ===================================================================== */
+    .visual-editor {
+      flex: 1;
+      overflow-y: auto;
+      background: #f3f4f6;
+      padding: 20px 22px 48px;
+      display: none;
+    }
+    .visual-editor.active { display: block; }
+    .ve-paper {
+      max-width: 72ch;
+      min-height: calc(100% - 8px);
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 12px;
+      box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05);
+      padding: 34px 40px 56px;
+      font-family: var(--font-doc);
+      font-size: 16px;
+      line-height: 1.92;
+      color: var(--ink);
+      outline: none;
+    }
+    .ve-paper:focus { box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05), 0 0 0 2px var(--accent-ring); }
+    .ve-paper p {
+      margin: 0 0 14px;
+      text-indent: 0;
+      min-height: 1.4em;
+    }
+    .ve-paper h2 {
+      font-family: var(--font-doc);
+      font-size: 1.32em;
+      font-weight: 700;
+      margin: 22px 0 12px;
+      color: var(--ink);
+      line-height: 1.45;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+      padding-bottom: 6px;
+    }
+    .ve-paper h2:first-child { margin-top: 0; }
+    .ve-paper h3 {
+      font-family: var(--font-doc);
+      font-size: 1.12em;
+      font-weight: 650;
+      margin: 18px 0 9px;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .ve-paper blockquote {
+      margin: 12px 0 16px;
+      padding: 10px 16px;
+      border-left: 3px solid var(--accent);
+      background: #f8fafc;
+      border-radius: 0 10px 10px 0;
+      color: var(--ink-2);
+    }
+    .ve-paper .ve-tibblock {
+      margin: 12px 0 16px;
+      padding: 12px 18px;
+      border-left: 3px solid #7c3aed;
+      background: #faf5ff;
+      border-radius: 0 10px 10px 0;
+      font-family: "LipiTibetan", "BabelStone Tibetan", "Jomolhari", "Noto Serif Tibetan", "Kailasa", serif;
+      font-size: 1.16em;
+      line-height: 2.15;
+    }
+    .ve-paper em { font-style: italic; }
+    .ve-paper strong { font-weight: 700; }
+    .ve-meaning::before { content: "‘"; color: var(--muted); }
+    .ve-meaning::after { content: "’"; color: var(--muted); }
+    .ve-url {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-color: rgba(0, 113, 227, 0.35);
+      font-size: 0.92em;
+      word-break: break-all;
+    }
+    .ve-fn {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: super;
+      font-family: var(--font-ui);
+      font-size: 10.5px;
+      font-weight: 650;
+      line-height: 1;
+      padding: 2px 6px;
+      margin: 0 2px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(0, 113, 227, 0.22);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s;
+    }
+    .ve-fn:hover { background: var(--accent); color: #fff; }
+    .ve-chip {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      cursor: pointer;
+      user-select: none;
+    }
+    .ve-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .ve-raw-card {
+      margin: 12px 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      color: var(--muted);
+      user-select: none;
+    }
+    .ve-raw-card.ve-hidden-meta {
+      margin: 4px 0;
+      border-style: dashed;
+      opacity: 0.72;
+    }
+    .ve-raw-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+    .ve-raw-head:hover { color: var(--ink); }
+    .ve-raw-code {
+      display: none;
+      width: 100%;
+      min-height: 86px;
+      border: none;
+      border-top: 1px solid var(--border);
+      border-radius: 0 0 10px 10px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink);
+      background: #fff;
+      resize: vertical;
+      outline: none;
+    }
+    .ve-raw-card.expanded .ve-raw-code { display: block; }
     .pdf-stage {
       flex: 1;
       position: relative;
@@ -1321,7 +1476,7 @@
         <span>LipiTeX</span>
       </button>
       <span id="filePill" class="file-pill" title="目前開啟的檔案">main.tex</span>
-      <select id="fileSwitcher" style="display:none;max-width:170px;border-radius:999px;padding:4px 10px;font-size:12px;background:rgba(15,23,42,0.045);border-color:transparent;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="切換論文各章節檔案"></select>
+      <select id="fileSwitcher" style="display:none;max-width:170px;height:28px;line-height:1.2;border-radius:999px;padding:0 10px;font-size:12px;background:rgba(15,23,42,0.045);border-color:transparent;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="切換論文各章節檔案"></select>
       <button id="saveFileBtn" class="btn soft pill sm" style="display:none;" title="儲存目前章節（若已連結 GitHub 私有庫，會自動同步上雲端）">儲存</button>
     </div>
 
@@ -1617,13 +1772,16 @@
           論文目錄
         </button>
 
-        <div class="fmt-group" title="選取文字後點擊即可套用格式，完全免背 LaTeX 指令">
-          <button class="fmt-btn" data-wrap="\section{" data-end="}" data-placeholder="章節標題">標題一</button>
-          <button class="fmt-btn" data-wrap="\subsection{" data-end="}" data-placeholder="小節標題">標題二</button>
-          <button class="fmt-btn" data-wrap="\textbf{" data-end="}" data-placeholder="粗體文字"><strong>B</strong></button>
-          <button class="fmt-btn" data-wrap="\textit{" data-end="}" data-placeholder="斜體文字"><em>I</em></button>
-          <button class="fmt-btn" data-wrap="\footnote{" data-end="}" data-placeholder="腳註內容">腳註</button>
-          <button class="fmt-btn" data-wrap="\begin{quote}\n" data-end="\n\end{quote}" data-placeholder="引文段落">引文</button>
+        <div class="fmt-group" title="就像 Word 一樣：選取文字後點擊即可套用格式，完全免背 LaTeX 語法">
+          <select id="veStyleSelect" style="border:none;background:transparent;font-size:12px;font-weight:550;color:var(--ink);padding:3px 6px;" title="段落樣式">
+            <option value="p">正文段落</option>
+            <option value="h2">章節標題</option>
+            <option value="h3">小節標題</option>
+          </select>
+          <button class="fmt-btn" data-ve-cmd="bold" data-wrap="\textbf{" data-end="}" data-placeholder="粗體文字" title="粗體 (⌘B)"><strong>B</strong></button>
+          <button class="fmt-btn" data-ve-cmd="italic" data-wrap="\textit{" data-end="}" data-placeholder="斜體文字" title="斜體 (⌘I)"><em>I</em></button>
+          <button class="fmt-btn" data-ve-cmd="footnote" data-wrap="\footnote{" data-end="}" data-placeholder="腳註內容" title="插入腳註（Word 模式會以藍色註腳徽章顯示）">插入腳註</button>
+          <button class="fmt-btn" data-ve-cmd="quote" data-wrap="\begin{quote}\n" data-end="\n\end{quote}" data-placeholder="引文段落" title="引文段落">引文</button>
         </div>
 
         <button id="openInserterBtn" class="btn soft pill sm">
@@ -1661,13 +1819,22 @@
       </aside>
 
       <div class="tex-split">
-        <!-- Editor Card -->
+        <!-- Editor Card (Word Visual Mode + Raw LaTeX Source Toggle) -->
         <div class="card-pane">
           <div class="pane-bar">
-            <span class="label-muted" id="texFileLabel">main.tex</span>
+            <div class="group-row">
+              <div class="seg-toggle" title="新手推薦「Word 視覺模式」：所見即所得，不用看 LaTeX 語法">
+                <button id="editVisualBtn" class="seg-btn active">Word 視覺模式</button>
+                <button id="editSourceBtn" class="seg-btn">LaTeX 原始碼</button>
+              </div>
+              <span class="label-muted" id="texFileLabel">main.tex</span>
+            </div>
             <span class="label-muted" id="scriptStats">偵測語種中…</span>
           </div>
-          <textarea id="texEditor" spellcheck="false" placeholder="在這裡撰寫論文。可使用上方「插入多語／學術標記」按鈕自動生成藏文、梵文、西夏文與校勘腳註！"></textarea>
+          <div id="visualEditor" class="visual-editor active">
+            <div id="vePaper" class="ve-paper" contenteditable="true" spellcheck="false"></div>
+          </div>
+          <textarea id="texEditor" style="display:none;" spellcheck="false" placeholder="在這裡撰寫論文。可使用上方「插入多語／學術標記」按鈕自動生成藏文、梵文、西夏文與校勘腳註！"></textarea>
         </div>
 
         <!-- Live PDF Preview Card -->
@@ -1890,6 +2057,31 @@
     </div>
   </dialog>
 
+  <!-- =====================================================================
+       MODAL 5: WORD-STYLE FOOTNOTE & INLINE CHIP EDITOR
+       ===================================================================== -->
+  <dialog id="footnoteModal">
+    <div class="dlg-head">
+      <span id="fnModalTitle" class="dlg-title">編輯腳註</span>
+      <button class="btn ghost sm" onclick="document.getElementById('footnoteModal').close()">關閉</button>
+    </div>
+    <div class="dlg-body">
+      <div class="group-row" style="margin-bottom:8px;">
+        <button id="fnBoldBtn" class="btn sm"><strong>B 粗體</strong></button>
+        <button id="fnItalicBtn" class="btn sm"><em>I 斜體（書名／外文）</em></button>
+        <span class="label-muted">直接輸入文字即可，不用手寫 \footnote{}</span>
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <textarea id="fnTextarea" style="min-height:130px;font-family:var(--font-doc);font-size:14.5px;line-height:1.7;" placeholder="輸入腳註內容（如文獻出處、藏梵對音說明、異文注釋）…"></textarea>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button id="fnDeleteBtn" class="btn sm" style="margin-right:auto;color:var(--err);">刪除此腳註</button>
+      <button class="btn" onclick="document.getElementById('footnoteModal').close()">取消</button>
+      <button id="fnSaveBtn" class="btn primary pill">儲存腳註</button>
+    </div>
+  </dialog>
+
   <script>
     // =====================================================================
     // Global State
@@ -1915,6 +2107,8 @@
       lastLog: "尚未執行編譯。",
       lastHints: [],
       darkEditor: false,
+      editMode: "visual", // "visual" (Word-like) | "source" (Raw LaTeX)
+      visualDirty: false,
       insKind: "auto",
       insSnippet: "",
       pdfUrl: "",
@@ -2015,8 +2209,10 @@
         pushUndo(state.content);
       }
       state.content = newContent;
+      state.visualDirty = false;
       $("proofInput").value = newContent;
       $("texEditor").value = newContent;
+      if (state.editMode === "visual") renderVisualEditor();
       updateNoviceBanner();
       renderOutline();
       if (relint) runLint();
@@ -2057,6 +2253,10 @@
     }
 
     function switchView(viewName) {
+      if (state.view === "tex" && state.editMode === "visual" && state.visualDirty) {
+        syncVisualToContent({ immediate: true });
+        if (viewName === "proof") runLint();
+      }
       state.view = viewName;
       document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
@@ -2064,7 +2264,11 @@
       syncPdfFrame();
       if (viewName === "home") loadWorkspacesHome();
       if (viewName === "lexicon") renderLexiconTable();
-      if (viewName === "tex" || viewName === "proof") renderOutline();
+      if (viewName === "tex") {
+        if (state.editMode === "visual") renderVisualEditor();
+        renderOutline();
+      }
+      if (viewName === "proof") renderOutline();
     }
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.onclick = () => switchView(btn.dataset.view);
@@ -2921,7 +3125,13 @@
       openDialogSafe($("inserterModal"));
     };
     $("insApplyBtn").onclick = () => {
-      if (state.insSnippet) insertAtTexCursor(state.insSnippet);
+      if (state.insSnippet) {
+        if (state.view === "tex" && state.editMode === "visual") {
+          insertSnippetIntoVisual(state.insSnippet);
+        } else {
+          insertAtTexCursor(state.insSnippet);
+        }
+      }
       $("inserterModal").close();
     };
 
@@ -3471,8 +3681,713 @@
       ed.focus();
     }
 
+    // =====================================================================
+    // Word-Style Visual WYSIWYG Editor (Lossless LaTeX <-> Visual HTML)
+    // =====================================================================
+    let savedVisualRange = null;
+    let activeFnChip = null;
+
+    function readBracedArg(str, openIdx) {
+      if (str[openIdx] !== "{") return null;
+      let depth = 0;
+      for (let i = openIdx; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === "\\" && i + 1 < str.length) { i++; continue; }
+        if (ch === "{") depth++;
+        else if (ch === "}") {
+          depth--;
+          if (depth === 0) {
+            return { inner: str.slice(openIdx + 1, i), endIdx: i + 1 };
+          }
+        }
+      }
+      return null;
+    }
+
+    function readBracketArg(str, openIdx) {
+      if (str[openIdx] !== "[") return null;
+      let depth = 0;
+      for (let i = openIdx; i < str.length; i++) {
+        const ch = str[i];
+        if (ch === "\\" && i + 1 < str.length) { i++; continue; }
+        if (ch === "[") depth++;
+        else if (ch === "]") {
+          depth--;
+          if (depth === 0) return { inner: str.slice(openIdx + 1, i), endIdx: i + 1 };
+        }
+      }
+      return null;
+    }
+
+    function texInlineToHtml(tex, fnState) {
+      let out = "";
+      let i = 0;
+      const len = tex.length;
+      while (i < len) {
+        if (tex[i] === "\\") {
+          // Escaped punctuation
+          if (tex.startsWith("\\textasciitilde{}", i)) {
+            out += '<span data-tex-esc="tilde">~</span>';
+            i += 17;
+            continue;
+          }
+          const nextCh = tex[i + 1];
+          if (nextCh && "&%{}_#$".includes(nextCh)) {
+            out += `<span data-tex-esc="${escapeHtml(nextCh)}">${escapeHtml(nextCh)}</span>`;
+            i += 2;
+            continue;
+          }
+          if (nextCh === "\\") {
+            out += '<br data-tex-br="1" />';
+            i += 2;
+            continue;
+          }
+          // Command name
+          const mCmd = tex.slice(i + 1).match(/^([A-Za-z@]+)/);
+          if (mCmd) {
+            const cmd = mCmd[1];
+            let cursor = i + 1 + cmd.length;
+            let optArg = null;
+            if (tex[cursor] === "[") {
+              optArg = readBracketArg(tex, cursor);
+              if (optArg) cursor = optArg.endIdx;
+            }
+            const arg1 = tex[cursor] === "{" ? readBracedArg(tex, cursor) : null;
+
+            if (arg1 && !optArg && cmd === "textbf") {
+              out += `<strong data-tex="textbf">${texInlineToHtml(arg1.inner, fnState)}</strong>`;
+              i = arg1.endIdx;
+              continue;
+            }
+            if (arg1 && !optArg && ["textit", "emph", "iast", "hmsttitle", "hmstterm"].includes(cmd)) {
+              out += `<em data-tex="${cmd}">${texInlineToHtml(arg1.inner, fnState)}</em>`;
+              i = arg1.endIdx;
+              continue;
+            }
+            if (arg1 && !optArg && ["tib", "tangut", "xixia", "skt", "zh", "ru"].includes(cmd)) {
+              const langAttr = cmd === "tib" ? ' lang="bo"' : "";
+              out += `<span data-tex="${cmd}"${langAttr}>${texInlineToHtml(arg1.inner, fnState)}</span>`;
+              i = arg1.endIdx;
+              continue;
+            }
+            if (arg1 && !optArg && cmd === "meaningq") {
+              out += `<span class="ve-meaning" data-tex="meaningq">${texInlineToHtml(arg1.inner, fnState)}</span>`;
+              i = arg1.endIdx;
+              continue;
+            }
+            if (arg1 && !optArg && cmd === "url") {
+              out += `<span class="ve-url" data-tex="url">${escapeHtml(arg1.inner)}</span>`;
+              i = arg1.endIdx;
+              continue;
+            }
+            if (arg1 && !optArg && cmd === "footnote") {
+              fnState.count += 1;
+              const num = fnState.count;
+              const preview = arg1.inner.replace(/\\[a-zA-Z]+\{([^{}]*)\}/g, "$1").slice(0, 80);
+              out += `<span class="ve-fn" contenteditable="false" data-fn-tex="${escapeHtml(arg1.inner)}" title="${escapeHtml(preview)}">註 ${num}</span>`;
+              i = arg1.endIdx;
+              continue;
+            }
+
+            // Preserve any other inline macro (e.g. \hmstcite, \critnote, \hmstequiv, \foliomark, \label) verbatim as a chip!
+            let endPos = cursor;
+            const args = [];
+            while (tex[endPos] === "{") {
+              const a = readBracedArg(tex, endPos);
+              if (!a) break;
+              args.push(a.inner);
+              endPos = a.endIdx;
+            }
+            const rawCmd = tex.slice(i, endPos);
+            let chipLabel = rawCmd;
+            if (cmd === "hmstcite" && args.length >= 2) chipLabel = optArg ? `${args[0]} ${args[1]}: ${optArg.inner}` : `${args[0]} ${args[1]}`;
+            else if (cmd === "foliomark" && args[0]) chipLabel = `‹${args[0]}›`;
+            else if (cmd === "critnote" && args[0]) chipLabel = `${args[0]} [異文]`;
+            else if (cmd === "hmstequiv" && args.length >= 3) chipLabel = `${args[0]} (${args[1]}; ${args[2]})`;
+            else if (cmd === "sym" && args[0]) chipLabel = args[0];
+            out += `<span class="ve-chip" contenteditable="false" data-raw-tex="${escapeHtml(rawCmd)}" title="點擊編輯 LaTeX 標記：${escapeHtml(rawCmd)}">${escapeHtml(chipLabel)}</span>`;
+            i = endPos;
+            continue;
+          }
+        }
+        out += escapeHtml(tex[i]);
+        i++;
+      }
+      return out;
+    }
+
+    function parseTexBlocks(tex) {
+      const blocks = [];
+      let rest = tex || "";
+
+      // Extract preamble up to \begin{document}
+      const docStart = rest.indexOf("\\begin{document}");
+      if (docStart !== -1) {
+        const preEnd = docStart + "\\begin{document}".length;
+        blocks.push({
+          type: "raw",
+          label: "⚙️ 論文排版檔頭設定（字體、邊距與套件，新手免動）",
+          raw: rest.slice(0, preEnd),
+          subtle: false,
+        });
+        rest = rest.slice(preEnd);
+      }
+
+      const lines = rest.split("\n");
+      let i = 0;
+      let paraBuf = [];
+
+      const flushPara = () => {
+        const joined = paraBuf.join("\n").trim();
+        paraBuf = [];
+        if (joined) blocks.push({ type: "para", tex: joined });
+      };
+
+      const envLabels = {
+        longtable: "📊 長表格區塊",
+        table: "📊 表格區塊",
+        tabular: "📊 表格區塊",
+        figure: "🖼️ 圖片區塊",
+        tikzpicture: "📐 向量圖表區塊",
+        hmstbib: "📚 參考文獻區塊",
+        hmstedition: "📜 精校本原典區塊",
+        center: "🏷️ 居中標題區塊",
+        abstract: "📋 摘要區塊",
+        itemize: "• 項目列表區塊",
+        enumerate: "1. 編號列表區塊",
+      };
+
+      while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+          flushPara();
+          i++;
+          continue;
+        }
+
+        if (trimmed === "\\end{document}") {
+          flushPara();
+          blocks.push({ type: "raw", label: "📄 文件結尾 (\\end{document})", raw: line, subtle: true });
+          i++;
+          continue;
+        }
+
+        // Pure comment line
+        if (trimmed.startsWith("%")) {
+          flushPara();
+          const cLines = [line];
+          while (i + 1 < lines.length && lines[i + 1].trim().startsWith("%")) {
+            i++;
+            cLines.push(lines[i]);
+          }
+          blocks.push({ type: "raw", label: `💬 備註：${trimmed.slice(1).trim().slice(0, 48)}`, raw: cLines.join("\n"), subtle: true });
+          i++;
+          continue;
+        }
+
+        // Leipzig gloss \begingl ... \endgl
+        if (trimmed.startsWith("\\begingl")) {
+          flushPara();
+          const buf = [line];
+          while (i + 1 < lines.length && !lines[i].includes("\\endgl")) {
+            i++;
+            buf.push(lines[i]);
+          }
+          blocks.push({ type: "raw", label: "📝 萊比錫語法標注區塊 (expex)", raw: buf.join("\n"), subtle: false });
+          i++;
+          continue;
+        }
+
+        // Multi-line \begin{env} ... \end{env}
+        const mEnv = trimmed.match(/^\\begin\{([A-Za-z*]+)\}/);
+        if (mEnv) {
+          flushPara();
+          const env = mEnv[1];
+          const buf = [line];
+          if (!trimmed.includes(`\\end{${env}}`)) {
+            let depth = 1;
+            while (i + 1 < lines.length && depth > 0) {
+              i++;
+              buf.push(lines[i]);
+              if (lines[i].includes(`\\begin{${env}}`)) depth++;
+              if (lines[i].includes(`\\end{${env}}`)) depth--;
+            }
+          }
+          const rawEnv = buf.join("\n");
+          if (env === "quote" || env === "hmstquote") {
+            const inner = rawEnv.replace(new RegExp(`^\\\\begin\\{${env}\\}`), "").replace(new RegExp(`\\\\end\\{${env}\\}$`), "").trim();
+            blocks.push({ type: "quote", env, tex: inner });
+          } else if (env === "tibetan") {
+            const inner = rawEnv.replace(/^\\begin\{tibetan\}/, "").replace(/\\end\{tibetan\}$/, "").trim();
+            blocks.push({ type: "tibblock", tex: inner });
+          } else {
+            let previewHint = "";
+            if (env === "center") {
+              const clean = rawEnv.replace(/\\(?:begin|end)\{center\}|\\(?:Large|large|normalsize|bfseries|cjkheiti|vspace\{[^{}]*\}|par|textbf)\b|\\\\|[{}]/g, " ").replace(/\s+/g, " ").trim();
+              if (clean) previewHint = `：${clean.slice(0, 44)}`;
+            }
+            blocks.push({
+              type: "raw",
+              label: `${envLabels[env] || `📦 排版區塊 (${env})`}${previewHint}`,
+              raw: rawEnv,
+              subtle: false,
+            });
+          }
+          i++;
+          continue;
+        }
+
+        // Standalone headings
+        const mHead = trimmed.match(/^\\(section|subsection|subsubsection|hmstsection|hmstsubsection|thesischapterinline|thesischapter|thesissubsection)\{/);
+        if (mHead) {
+          flushPara();
+          const cmd = mHead[1];
+          let pos = cmd.length + 1;
+          const a1 = readBracedArg(trimmed, pos);
+          if (a1) {
+            let arg1 = "";
+            let titleTex = a1.inner;
+            let tail = trimmed.slice(a1.endIdx).trim();
+            if ((cmd === "hmstsection" || cmd === "hmstsubsection") && trimmed[a1.endIdx] === "{") {
+              const a2 = readBracedArg(trimmed, a1.endIdx);
+              if (a2) {
+                arg1 = a1.inner;
+                titleTex = a2.inner;
+                tail = trimmed.slice(a2.endIdx).trim();
+              }
+            }
+            let wrappedBold = false;
+            const bm = titleTex.match(/^\\textbf\{([\s\S]*)\}$/);
+            if (bm) {
+              wrappedBold = true;
+              titleTex = bm[1];
+            }
+            const level = ["section", "hmstsection", "thesischapter", "thesischapterinline"].includes(cmd) ? "h2" : "h3";
+            blocks.push({ type: level, cmd, arg1, tex: titleTex, wrappedBold, tail });
+            i++;
+            continue;
+          }
+        }
+
+        // Single-line layout directives (\vspace, \clearpage, \maketitle, \input, \tableofcontents, \hmstprologue, etc.)
+        if (/^\\(?:vspace|hspace|clearpage|newpage|maketitle|thispagestyle|tableofcontents|input|include|hmstprologue|hmstepilogue|hmstaidisclosure|hmstshorttitle|hmstchaptertitle|LipiWitnesses|noindent\\textbf)\b/.test(trimmed)) {
+          flushPara();
+          blocks.push({ type: "raw", label: `⚙️ 版面指令：${trimmed.slice(0, 50)}`, raw: line, subtle: true });
+          i++;
+          continue;
+        }
+
+        paraBuf.push(line);
+        i++;
+      }
+      flushPara();
+      return blocks;
+    }
+
+    function renderVisualEditor() {
+      const paper = $("vePaper");
+      const blocks = parseTexBlocks(state.content);
+      const fnState = { count: 0 };
+      paper.innerHTML = "";
+
+      if (!blocks.length) {
+        const p = document.createElement("p");
+        p.innerHTML = "<br>";
+        paper.appendChild(p);
+        return;
+      }
+
+      blocks.forEach((b) => {
+        if (b.type === "raw") {
+          const card = document.createElement("div");
+          card.className = "ve-raw-card" + (b.subtle ? " ve-hidden-meta" : "");
+          card.contentEditable = "false";
+          card.dataset.blockType = "raw";
+          card.innerHTML = `
+            <div class="ve-raw-head">
+              <span>${escapeHtml(b.label)}</span>
+              <span style="color:var(--accent);font-size:11px;">點擊展開原始碼</span>
+            </div>
+            <textarea class="ve-raw-code" spellcheck="false"></textarea>
+          `;
+          const ta = card.querySelector(".ve-raw-code");
+          ta.value = b.raw;
+          card.querySelector(".ve-raw-head").onclick = () => card.classList.toggle("expanded");
+          ta.addEventListener("input", () => {
+            state.visualDirty = true;
+            scheduleVisualSync();
+          });
+          paper.appendChild(card);
+        } else if (b.type === "h2" || b.type === "h3") {
+          const el = document.createElement(b.type);
+          el.dataset.texCmd = b.cmd;
+          if (b.arg1) el.dataset.texArg1 = b.arg1;
+          if (b.wrappedBold) el.dataset.texBold = "1";
+          if (b.tail) el.dataset.texTail = b.tail;
+          el.innerHTML = texInlineToHtml(b.tex, fnState) || "<br>";
+          paper.appendChild(el);
+        } else if (b.type === "quote") {
+          const el = document.createElement("blockquote");
+          el.dataset.texEnv = b.env || "quote";
+          el.innerHTML = texInlineToHtml(b.tex, fnState) || "<br>";
+          paper.appendChild(el);
+        } else if (b.type === "tibblock") {
+          const el = document.createElement("div");
+          el.className = "ve-tibblock";
+          el.dataset.blockType = "tibblock";
+          el.lang = "bo";
+          el.innerHTML = texInlineToHtml(b.tex, fnState) || "<br>";
+          paper.appendChild(el);
+        } else {
+          const p = document.createElement("p");
+          p.innerHTML = texInlineToHtml(b.tex, fnState) || "<br>";
+          paper.appendChild(p);
+        }
+      });
+    }
+
+    function escapePlainUserText(txt) {
+      let s = txt.replace(/\u00A0/g, " ");
+      // Auto-tag raw Tibetan/Tangut/Devanagari if smart auto-detect is enabled
+      if ($("autoScriptTagChk")?.checked) {
+        s = autoTagMultilingualText(s, { includeIastAndRu: false }).tagged;
+      }
+      return s;
+    }
+
+    function htmlInlineToTex(node, { insideScriptMacro = false } = {}) {
+      let out = "";
+      node.childNodes.forEach((child) => {
+        if (child.nodeType === Node.TEXT_NODE) {
+          const txt = child.nodeValue || "";
+          out += insideScriptMacro ? txt.replace(/\u00A0/g, " ") : escapePlainUserText(txt);
+          return;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = child.tagName.toLowerCase();
+        if (tag === "br") {
+          if (child.dataset.texBr) out += "\\\\";
+          return;
+        }
+        if (child.dataset.texEsc) {
+          out += child.dataset.texEsc === "tilde" ? "\\textasciitilde{}" : "\\" + child.dataset.texEsc;
+          return;
+        }
+        if (child.classList.contains("ve-fn")) {
+          out += `\\footnote{${child.dataset.fnTex || ""}}`;
+          return;
+        }
+        if (child.classList.contains("ve-chip")) {
+          out += child.dataset.rawTex || "";
+          return;
+        }
+        if (child.dataset.tex) {
+          const cmd = child.dataset.tex;
+          const isScript = ["tib", "tangut", "xixia", "skt", "zh", "ru", "url"].includes(cmd);
+          const inner = cmd === "url" ? (child.textContent || "") : htmlInlineToTex(child, { insideScriptMacro: insideScriptMacro || isScript });
+          if (inner) out += `\\${cmd}{${inner}}`;
+          return;
+        }
+        if (tag === "strong" || tag === "b") {
+          const inner = htmlInlineToTex(child, { insideScriptMacro });
+          if (inner) out += `\\textbf{${inner}}`;
+          return;
+        }
+        if (tag === "em" || tag === "i") {
+          const inner = htmlInlineToTex(child, { insideScriptMacro });
+          if (inner) out += `\\textit{${inner}}`;
+          return;
+        }
+        out += htmlInlineToTex(child, { insideScriptMacro });
+      });
+      return out;
+    }
+
+    function serializeVisualToTex() {
+      const paper = $("vePaper");
+      const outBlocks = [];
+      Array.from(paper.children).forEach((el) => {
+        const tag = el.tagName.toLowerCase();
+        if (el.dataset.blockType === "raw") {
+          const ta = el.querySelector(".ve-raw-code");
+          outBlocks.push(ta ? ta.value : "");
+          return;
+        }
+        if (tag === "h2" || tag === "h3") {
+          const cmd = el.dataset.texCmd || (tag === "h2" ? "section" : "subsection");
+          let inner = htmlInlineToTex(el).trim();
+          if (!inner) return;
+          if (el.dataset.texBold === "1") inner = `\\textbf{${inner}}`;
+          const tail = el.dataset.texTail ? el.dataset.texTail : "";
+          if (el.dataset.texArg1) {
+            outBlocks.push(`\\${cmd}{${el.dataset.texArg1}}{${inner}}${tail}`);
+          } else {
+            outBlocks.push(`\\${cmd}{${inner}}${tail}`);
+          }
+          return;
+        }
+        if (tag === "blockquote") {
+          const env = el.dataset.texEnv || "quote";
+          const inner = htmlInlineToTex(el).trim();
+          if (inner) outBlocks.push(`\\begin{${env}}\n${inner}\n\\end{${env}}`);
+          return;
+        }
+        if (el.dataset.blockType === "tibblock") {
+          const inner = htmlInlineToTex(el, { insideScriptMacro: true }).trim();
+          if (inner) outBlocks.push(`\\begin{tibetan}\n${inner}\n\\end{tibetan}`);
+          return;
+        }
+        const txt = htmlInlineToTex(el).trim();
+        if (txt) outBlocks.push(txt);
+      });
+      return outBlocks.join("\n\n") + "\n";
+    }
+
+    function syncVisualToContent({ immediate = false } = {}) {
+      if (!state.visualDirty) return;
+      const newTex = serializeVisualToTex();
+      state.content = newTex;
+      $("texEditor").value = newTex;
+      $("proofInput").value = newTex;
+      updateNoviceBanner();
+      renderOutline();
+      if (immediate) refreshScriptStats();
+      else {
+        clearTimeout(window.__statTimer);
+        window.__statTimer = setTimeout(refreshScriptStats, 500);
+      }
+    }
+
+    function scheduleVisualSync() {
+      clearTimeout(window.__visTimer);
+      window.__visTimer = setTimeout(() => syncVisualToContent(), 260);
+    }
+
+    function renumberVisualFootnotes() {
+      let n = 0;
+      $("vePaper").querySelectorAll(".ve-fn").forEach((el) => {
+        n += 1;
+        el.textContent = `註 ${n}`;
+      });
+    }
+
+    function setEditMode(mode) {
+      if (state.editMode === "visual" && mode === "source" && state.visualDirty) {
+        syncVisualToContent({ immediate: true });
+      }
+      state.editMode = mode;
+      $("editVisualBtn").classList.toggle("active", mode === "visual");
+      $("editSourceBtn").classList.toggle("active", mode === "source");
+      $("visualEditor").classList.toggle("active", mode === "visual");
+      $("texEditor").style.display = mode === "source" ? "block" : "none";
+      $("editorThemeBtn").style.display = mode === "source" ? "inline-flex" : "none";
+      if (mode === "visual") {
+        state.visualDirty = false;
+        renderVisualEditor();
+      } else {
+        $("texEditor").value = state.content;
+        $("texEditor").focus();
+      }
+    }
+    $("editVisualBtn").onclick = () => setEditMode("visual");
+    $("editSourceBtn").onclick = () => setEditMode("source");
+    $("editorThemeBtn").style.display = "none";
+
+    // Capture selection inside visual paper before toolbar/modal steals focus
+    function saveVisualSelection() {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && $("vePaper").contains(sel.anchorNode)) {
+        savedVisualRange = sel.getRangeAt(0).cloneRange();
+        // Sync style dropdown with active block tag
+        let node = sel.anchorNode;
+        while (node && node !== $("vePaper") && node.parentNode !== $("vePaper")) {
+          node = node.parentNode;
+        }
+        if (node && node.tagName) {
+          const t = node.tagName.toLowerCase();
+          if (["p", "h2", "h3"].includes(t)) $("veStyleSelect").value = t;
+        }
+      }
+    }
+    $("vePaper").addEventListener("keyup", saveVisualSelection);
+    $("vePaper").addEventListener("mouseup", saveVisualSelection);
+    $("vePaper").addEventListener("input", () => {
+      state.visualDirty = true;
+      scheduleVisualSync();
+    });
+
+    // Click on footnote badge or inline LaTeX chip -> open friendly editor modal
+    $("vePaper").addEventListener("click", (e) => {
+      const fn = e.target.closest(".ve-fn");
+      if (fn) {
+        e.preventDefault();
+        activeFnChip = fn;
+        $("fnModalTitle").textContent = `編輯${fn.textContent}`;
+        $("fnTextarea").value = fn.dataset.fnTex || "";
+        $("fnDeleteBtn").style.display = "inline-flex";
+        openDialogSafe($("footnoteModal"));
+        $("fnTextarea").focus();
+        return;
+      }
+      const chip = e.target.closest(".ve-chip");
+      if (chip) {
+        e.preventDefault();
+        const updated = prompt("編輯此學術標記（進階 LaTeX 語法）：", chip.dataset.rawTex || "");
+        if (updated !== null) {
+          if (updated.trim() === "") chip.remove();
+          else {
+            chip.dataset.rawTex = updated;
+            chip.textContent = updated;
+          }
+          state.visualDirty = true;
+          syncVisualToContent({ immediate: true });
+        }
+      }
+    });
+
+    // Footnote modal actions
+    function wrapFnSelection(prefix, suffix) {
+      const ta = $("fnTextarea");
+      const s = ta.selectionStart, e = ta.selectionEnd;
+      const sel = ta.value.slice(s, e) || "文字";
+      ta.setRangeText(prefix + sel + suffix, s, e, "select");
+      ta.focus();
+    }
+    $("fnBoldBtn").onclick = () => wrapFnSelection("\\textbf{", "}");
+    $("fnItalicBtn").onclick = () => wrapFnSelection("\\textit{", "}");
+
+    $("fnSaveBtn").onclick = () => {
+      const txt = $("fnTextarea").value.trim();
+      if (activeFnChip) {
+        if (txt) {
+          activeFnChip.dataset.fnTex = txt;
+          activeFnChip.title = txt.slice(0, 80);
+        } else {
+          activeFnChip.remove();
+        }
+      } else if (txt) {
+        const chip = document.createElement("span");
+        chip.className = "ve-fn";
+        chip.contentEditable = "false";
+        chip.dataset.fnTex = txt;
+        chip.title = txt.slice(0, 80);
+        chip.textContent = "註";
+        insertNodeIntoVisual(chip);
+      }
+      renumberVisualFootnotes();
+      state.visualDirty = true;
+      syncVisualToContent({ immediate: true });
+      $("footnoteModal").close();
+    };
+    $("fnDeleteBtn").onclick = () => {
+      if (activeFnChip) {
+        activeFnChip.remove();
+        renumberVisualFootnotes();
+        state.visualDirty = true;
+        syncVisualToContent({ immediate: true });
+      }
+      $("footnoteModal").close();
+    };
+
+    function insertNodeIntoVisual(node) {
+      const paper = $("vePaper");
+      paper.focus();
+      const sel = window.getSelection();
+      if (savedVisualRange && paper.contains(savedVisualRange.startContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(savedVisualRange);
+      }
+      if (sel && sel.rangeCount > 0 && paper.contains(sel.anchorNode)) {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(node);
+        range.setStartAfter(node);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } else {
+        let lastP = paper.querySelector("p:last-of-type");
+        if (!lastP) {
+          lastP = document.createElement("p");
+          paper.appendChild(lastP);
+        }
+        lastP.appendChild(node);
+      }
+      state.visualDirty = true;
+      syncVisualToContent({ immediate: true });
+    }
+
+    function insertSnippetIntoVisual(snippet) {
+      const tmp = document.createElement("span");
+      const fnState = { count: $("vePaper").querySelectorAll(".ve-fn").length };
+      tmp.innerHTML = texInlineToHtml(snippet, fnState);
+      const frag = document.createDocumentFragment();
+      while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+      const marker = document.createTextNode("");
+      frag.appendChild(marker);
+      insertNodeIntoVisual(frag);
+      renumberVisualFootnotes();
+      setStatus("已插入至 Word 視覺編輯區。", "st-ok");
+    }
+
+    // Word-style paragraph / heading dropdown
+    $("veStyleSelect").onchange = () => {
+      const targetTag = $("veStyleSelect").value;
+      if (state.editMode === "source") {
+        if (targetTag === "h2") insertAtTexCursor("\\section{}");
+        else if (targetTag === "h3") insertAtTexCursor("\\subsection{}");
+        return;
+      }
+      const paper = $("vePaper");
+      const sel = window.getSelection();
+      let block = (savedVisualRange && savedVisualRange.startContainer) || (sel && sel.anchorNode);
+      while (block && block !== paper && block.parentNode !== paper) block = block.parentNode;
+      if (block && block.parentNode === paper && block.dataset.blockType !== "raw") {
+        const next = document.createElement(targetTag);
+        next.innerHTML = block.innerHTML;
+        if (targetTag === "h2") next.dataset.texCmd = "section";
+        else if (targetTag === "h3") next.dataset.texCmd = "subsection";
+        block.replaceWith(next);
+        state.visualDirty = true;
+        syncVisualToContent({ immediate: true });
+      }
+    };
+
+    // Word toolbar buttons (works in BOTH Word Visual Mode and Raw LaTeX Source Mode!)
     document.querySelectorAll(".fmt-btn").forEach((b) => {
       b.onclick = () => {
+        const veCmd = b.dataset.veCmd;
+        if (state.editMode === "visual") {
+          if (veCmd === "bold" || veCmd === "italic") {
+            $("vePaper").focus();
+            document.execCommand(veCmd, false, null);
+            state.visualDirty = true;
+            syncVisualToContent({ immediate: true });
+            return;
+          }
+          if (veCmd === "footnote") {
+            saveVisualSelection();
+            activeFnChip = null;
+            $("fnModalTitle").textContent = "新增腳註";
+            $("fnTextarea").value = "";
+            $("fnDeleteBtn").style.display = "none";
+            openDialogSafe($("footnoteModal"));
+            $("fnTextarea").focus();
+            return;
+          }
+          if (veCmd === "quote") {
+            const bq = document.createElement("blockquote");
+            bq.dataset.texEnv = "quote";
+            bq.textContent = "在此輸入引文內容…";
+            $("vePaper").appendChild(bq);
+            state.visualDirty = true;
+            syncVisualToContent({ immediate: true });
+            bq.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+        }
         const ed = $("texEditor");
         const start = ed.selectionStart;
         const end = ed.selectionEnd;
@@ -3525,6 +4440,9 @@
     }
 
     async function saveCurrentFile({ syncCloud = true } = {}) {
+      if (state.editMode === "visual" && state.visualDirty) {
+        syncVisualToContent({ immediate: true });
+      }
       const btn = $("saveFileBtn");
       btn.disabled = true;
       try {
@@ -3579,6 +4497,9 @@
     };
 
     async function compileDoc() {
+      if (state.editMode === "visual" && state.visualDirty) {
+        syncVisualToContent({ immediate: true });
+      }
       if (!state.isMultiFile && !state.content.includes("\\documentclass")) {
         if (confirm("目前內容是純文字（尚未包含 LaTeX 論文檔頭），是否要讓系統自動幫您包裝成可排版的論文後立即生成 PDF？")) {
           await $("wrapPlainBtn").onclick();
