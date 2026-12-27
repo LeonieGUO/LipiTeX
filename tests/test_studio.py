@@ -10,6 +10,7 @@ from lipitex.studio import (
     compute_code_mtime_ms,
     create_handler,
     diagnose_build_log,
+    sync_workspace_git,
     wrap_plain_text_to_tex,
 )
 
@@ -173,6 +174,43 @@ class TestStudioServer(unittest.TestCase):
                     os.environ.pop("LIPITEX_WORKSPACE", None)
                 else:
                     os.environ["LIPITEX_WORKSPACE"] = old_env
+
+    def test_workspace_git_cloud_sync(self) -> None:
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            remote = base / "remote.git"
+            repo = base / "papers"
+            paper_dir = repo / "paper1"
+            paper_dir.mkdir(parents=True)
+
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=str(repo), check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(repo), check=True)
+            subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=str(repo), check=True)
+            (paper_dir / "main.tex").write_text("Initial\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=str(repo), check=True)
+            subprocess.run(["git", "commit", "-m", "init"], cwd=str(repo), check=True, capture_output=True)
+            subprocess.run(["git", "push", "-u", "origin", "main"], cwd=str(repo), check=True, capture_output=True)
+
+            (paper_dir / "main.tex").write_text("Updated chapter\n", encoding="utf-8")
+            res = sync_workspace_git(paper_dir, mode="both", filename="main.tex")
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["committed"])
+            self.assertTrue(res["pushed"])
+
+            # Verify bare remote received the commit
+            log = subprocess.run(
+                ["git", "--git-dir", str(remote), "log", "--oneline", "-n", "1"],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout
+            self.assertIn("docs(lipitex): save main.tex", log)
 
 
 if __name__ == "__main__":

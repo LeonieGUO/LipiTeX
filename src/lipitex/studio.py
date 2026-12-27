@@ -107,6 +107,141 @@ def _extract_workspace_title(ws_dir: Path) -> str:
     return ws_dir.name
 
 
+def get_workspace_git_status(ws_dir: Path) -> Dict[str, Any]:
+    """Inspect whether ws_dir belongs to a user paper Git repository (excluding the LipiTeX tool repo)."""
+    git = shutil.which("git")
+    if not git or not ws_dir.is_dir():
+        return {"available": False, "hasRemote": False}
+    proc = subprocess.run(
+        [git, "rev-parse", "--show-toplevel"],
+        cwd=str(ws_dir),
+        capture_output=True,
+        text=True,
+        timeout=5,
+        check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return {"available": False, "hasRemote": False}
+    repo_root = Path(proc.stdout.strip()).resolve()
+    # Never auto-sync the LipiTeX tool repository itself
+    if repo_root == PROJECT_ROOT.resolve():
+        return {"available": False, "hasRemote": False}
+
+    def _run(*args: str) -> str:
+        r = subprocess.run([git, *args], cwd=str(repo_root), capture_output=True, text=True, timeout=6, check=False)
+        return r.stdout.strip() if r.returncode == 0 else ""
+
+    branch = _run("rev-parse", "--abbrev-ref", "HEAD") or "main"
+    remote = _run("remote", "get-url", "origin")
+    status_lines = [ln for ln in _run("status", "--porcelain").splitlines() if ln.strip()]
+    return {
+        "available": True,
+        "repoRoot": str(repo_root),
+        "branch": branch,
+        "hasRemote": bool(remote),
+        "dirtyCount": len(status_lines),
+    }
+
+
+def sync_workspace_git(ws_dir: Path, *, mode: str = "both", filename: str = "") -> Dict[str, Any]:
+    """Safely pull/commit/push edits in a user's Git-backed paper workspace."""
+    git = shutil.which("git")
+    info = get_workspace_git_status(ws_dir)
+    if not git or not info.get("available"):
+        return {"ok": False, "synced": False, "message": "目前資料夾未連結 GitHub 雲端倉庫。"}
+    repo_root = Path(info["repoRoot"])
+    branch = info["branch"]
+    has_remote = bool(info["hasRemote"])
+
+    def _run(*args: str, timeout: int = 25) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [git, *args],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+
+    pulled = False
+    pushed = False
+    committed = False
+
+    # 1. Pull latest changes safely when requested
+    if mode in ("pull", "both") and has_remote:
+        p = _run("pull", "--rebase", "--autostash", "origin", branch)
+        if p.returncode != 0:
+            err = (p.stderr or p.stdout).strip()
+            return {"ok": False, "synced": False, "message": f"拉取雲端最新版失敗：{err[:180]}"}
+        pulled = True
+
+    if mode == "pull":
+        sha = _run("rev-parse", "--short", "HEAD").stdout.strip()
+        return {
+            "ok": True,
+            "synced": True,
+            "pulled": pulled,
+            "pushed": False,
+            "commit": sha,
+            "message": f"已與雲端同步最新進度（{sha}）。" if has_remote else "本機倉庫已是最新。",
+        }
+
+    # 2. Stage changes scoped to the active workspace folder (respecting .gitignore)
+    try:
+        rel_ws = ws_dir.resolve().relative_to(repo_root).as_posix()
+        stage_target = rel_ws if rel_ws and rel_ws != "." else "."
+    except ValueError:
+        stage_target = "."
+
+    add_p = _run("add", "--", stage_target)
+    if add_p.returncode != 0:
+        err = (add_p.stderr or add_p.stdout).strip()
+        return {"ok": False, "synced": False, "message": f"暫存檔案失敗：{err[:180]}"}
+
+    # Only commit if there are staged changes
+    diff_cached = _run("diff", "--cached", "--quiet")
+    if diff_cached.returncode != 0:
+        ts = time.strftime("%Y-%m-%d %H:%M")
+        label = filename or ws_dir.name
+        msg = f"docs(lipitex): save {label} ({ts})"
+        c = _run("commit", "-m", msg)
+        if c.returncode != 0:
+            err = (c.stderr or c.stdout).strip()
+            return {"ok": False, "synced": False, "message": f"本機提交失敗：{err[:180]}"}
+        committed = True
+
+    # 3. Push to origin when remote is configured
+    if has_remote:
+        push_p = _run("push", "origin", branch)
+        if push_p.returncode != 0:
+            # Retry once with pull --rebase in case another device pushed right before
+            _run("pull", "--rebase", "--autostash", "origin", branch)
+            push_p = _run("push", "origin", branch)
+            if push_p.returncode != 0:
+                err = (push_p.stderr or push_p.stdout).strip()
+                return {"ok": False, "synced": False, "message": f"推送至 GitHub 雲端失敗：{err[:180]}"}
+        pushed = True
+
+    sha = _run("rev-parse", "--short", "HEAD").stdout.strip()
+    if committed and pushed:
+        summary = f"已儲存並同步至 GitHub 雲端（{sha}）"
+    elif committed:
+        summary = f"已儲存並記錄版本（本機 {sha}）"
+    elif pushed:
+        summary = f"雲端已是最新狀態（{sha}）"
+    else:
+        summary = f"內容無新變更（{sha}）"
+    return {
+        "ok": True,
+        "synced": True,
+        "pulled": pulled,
+        "committed": committed,
+        "pushed": pushed,
+        "commit": sha,
+        "message": summary,
+    }
+
+
 def inspect_workspace_summary(ws_dir: Path, *, builtin: bool = False) -> Dict[str, Any]:
     """Return metadata card info for a paper workspace folder."""
     ws_resolved = ws_dir.resolve()
@@ -129,6 +264,7 @@ def inspect_workspace_summary(ws_dir: Path, *, builtin: bool = False) -> Dict[st
             pass
 
     meta = list_workspace_tex_files(ws_resolved)
+    git_info = get_workspace_git_status(ws_resolved) if not builtin else {"available": False, "hasRemote": False}
     return {
         "path": str(ws_resolved),
         "name": ws_resolved.name,
@@ -138,6 +274,7 @@ def inspect_workspace_summary(ws_dir: Path, *, builtin: bool = False) -> Dict[st
         "defaultProfile": meta["defaultProfile"],
         "mtimeMs": int(latest_mtime * 1000),
         "builtin": builtin,
+        "cloudSync": bool(git_info.get("available") and git_info.get("hasRemote")),
     }
 
 
@@ -314,6 +451,7 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
         else:
             cfg_profile = "hmst-en"
 
+    git_info = get_workspace_git_status(ws_resolved)
     return {
         "workspacePath": str(ws_resolved),
         "workspaceName": ws_resolved.name,
@@ -322,6 +460,8 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
         "defaultFile": default_file,
         "defaultProfile": cfg_profile,
         "hasPdf": (ws_resolved / "main.pdf").is_file(),
+        "cloudSync": bool(git_info.get("available") and git_info.get("hasRemote")),
+        "gitBranch": git_info.get("branch"),
     }
 
 
@@ -742,6 +882,17 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                     self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
 
+            if path == "/api/workspace/sync":
+                body = self._read_json()
+                mode = str(body.get("mode", "both"))
+                if mode not in ("pull", "push", "both"):
+                    mode = "both"
+                filename = str(body.get("filename", ""))
+                ws_dir = get_workspace_dir()
+                res = sync_workspace_git(ws_dir, mode=mode, filename=filename)
+                self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
+
             if path == "/api/document":
                 _ensure_workspace()
                 ws_dir = get_workspace_dir()
@@ -910,6 +1061,17 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                     self._send_json({"ok": True, "path": str(ws), "meta": list_workspace_tex_files(ws)})
                 except Exception as exc:
                     self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/workspace/sync":
+                body = self._read_json()
+                mode = str(body.get("mode", "both"))
+                if mode not in ("pull", "push", "both"):
+                    mode = "both"
+                filename = str(body.get("filename", ""))
+                ws_dir = get_workspace_dir()
+                res = sync_workspace_git(ws_dir, mode=mode, filename=filename)
+                self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
                 return
 
             if path == "/api/document":

@@ -1322,7 +1322,7 @@
       </button>
       <span id="filePill" class="file-pill" title="目前開啟的檔案">main.tex</span>
       <select id="fileSwitcher" style="display:none;max-width:170px;border-radius:999px;padding:4px 10px;font-size:12px;background:rgba(15,23,42,0.045);border-color:transparent;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="切換論文各章節檔案"></select>
-      <button id="saveFileBtn" class="btn ghost pill sm" style="display:none;" title="儲存目前章節至本機檔案 (⌘S)">儲存</button>
+      <button id="saveFileBtn" class="btn soft pill sm" style="display:none;" title="儲存目前章節（若已連結 GitHub 私有庫，會自動同步上雲端）">儲存</button>
     </div>
 
     <nav class="nav-tabs" aria-label="工作模式">
@@ -1367,6 +1367,11 @@
         </button>
         <div id="moreMenu" class="dropdown-menu">
           <button id="newPaperBtn" class="menu-item"><span>✨ 新建論文精靈</span></button>
+          <button id="pullCloudBtn" class="menu-item" style="display:none;"><span>☁️ 從 GitHub 拉取最新論文</span></button>
+          <label id="autoSyncWrap" class="menu-item" style="display:none;cursor:pointer;">
+            <span>儲存時自動同步雲端</span>
+            <input id="autoSyncChk" type="checkbox" checked />
+          </label>
           <button id="exportReportBtn" class="menu-item"><span>匯出 HMST 審查報告 (.md)</span></button>
           <button id="doctorBtn" class="menu-item"><span>系統與字體診斷 (Doctor)</span></button>
           <button id="updateBtn" class="menu-item"><span>檢查更新 (GitHub)</span></button>
@@ -1910,6 +1915,7 @@
       pdfUrl: "",
       files: [],
       isMultiFile: false,
+      cloudSync: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -3249,19 +3255,60 @@
       } catch (_) {}
     }
 
-    async function saveCurrentFile() {
-      const res = await fetch("/api/document", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ file: state.filename, content: state.content }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        setStatus(`已儲存 ${state.filename} 至本機工作區。`, "st-ok");
+    async function syncWorkspaceCloud(mode = "both", { reloadAfterPull = false } = {}) {
+      if (!state.cloudSync) return { ok: false };
+      setStatus(mode === "pull" ? "正在從 GitHub 雲端檢查最新版本…" : "正在自動同步至 GitHub 雲端…");
+      try {
+        const res = await fetch("/api/workspace/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode, filename: state.filename }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          setStatus(`☁️ ${data.message}`, "st-ok");
+          if (reloadAfterPull) {
+            await loadWorkspaceFile(state.filename);
+          }
+        } else {
+          setStatus(`雲端同步提醒：${data.message || "請稍後再試"}`, "st-warn");
+        }
+        return data;
+      } catch (err) {
+        setStatus(`雲端同步連線失敗：${err}`, "st-warn");
+        return { ok: false };
       }
-      return data.ok;
     }
-    $("saveFileBtn").onclick = saveCurrentFile;
+
+    async function saveCurrentFile({ syncCloud = true } = {}) {
+      const btn = $("saveFileBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/document", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file: state.filename, content: state.content }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          setStatus(`儲存失敗：${data.error || "未知錯誤"}`, "st-err");
+          return false;
+        }
+        if (syncCloud && state.cloudSync && $("autoSyncChk").checked) {
+          await syncWorkspaceCloud("both");
+        } else {
+          setStatus(`已儲存 ${state.filename} 至本機工作區。`, "st-ok");
+        }
+        return true;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+    $("saveFileBtn").onclick = () => saveCurrentFile({ syncCloud: true });
+    $("pullCloudBtn").onclick = () => {
+      $("moreMenu").classList.remove("open");
+      syncWorkspaceCloud("pull", { reloadAfterPull: true });
+    };
 
     async function loadWorkspaceFile(relPath) {
       const res = await fetch(`/api/document?file=${encodeURIComponent(relPath)}`);
@@ -3348,6 +3395,7 @@
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         if (state.view === "lexicon") $("lexSaveBtn").click();
+        else if (state.view === "proof" && (state.isMultiFile || state.cloudSync)) saveCurrentFile({ syncCloud: true });
         else compileDoc();
         return;
       }
@@ -3380,26 +3428,37 @@
       return `${y}-${m}-${day}`;
     }
 
-    async function applyWorkspaceMeta(meta, { openView = "proof" } = {}) {
+    async function applyWorkspaceMeta(meta, { openView = "proof", autoPull = false } = {}) {
       state.files = meta.files || [];
       state.isMultiFile = state.files.length > 1;
+      state.cloudSync = Boolean(meta.cloudSync);
       const sw = $("fileSwitcher");
       if (state.isMultiFile) {
         sw.innerHTML = state.files.map((f) => `<option value="${escapeHtml(f.path)}">${escapeHtml(f.label)}</option>`).join("");
         sw.style.display = "inline-block";
         $("filePill").style.display = "none";
-        $("saveFileBtn").style.display = "inline-flex";
       } else {
         sw.style.display = "none";
         $("filePill").style.display = "inline-flex";
+      }
+      // Show Save / Save & Cloud Sync button whenever editing a workspace or cloud-linked paper
+      if (state.isMultiFile || state.cloudSync) {
+        $("saveFileBtn").style.display = "inline-flex";
+        $("saveFileBtn").textContent = state.cloudSync ? "☁️ 儲存並同步" : "儲存";
+      } else {
         $("saveFileBtn").style.display = "none";
       }
+      $("pullCloudBtn").style.display = state.cloudSync ? "flex" : "none";
+      $("autoSyncWrap").style.display = state.cloudSync ? "flex" : "none";
 
       if (meta.defaultProfile === "hmst-zh" || meta.defaultProfile === "hmst-en") {
         state.profile = meta.defaultProfile;
         document.querySelectorAll("#profileSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.profile === state.profile));
       }
 
+      if (autoPull && state.cloudSync) {
+        await syncWorkspaceCloud("pull");
+      }
       await loadWorkspaceFile(meta.defaultFile || "main.tex");
       if (meta.hasPdf) {
         $("pdfEmpty").classList.add("hidden");
@@ -3424,8 +3483,10 @@
         setStatus(`無法開啟資料夾：${data.error || "路徑無效"}`, "st-err");
         return;
       }
-      await applyWorkspaceMeta(data.meta, { openView: targetView });
-      setStatus(`已開啟專案：${data.meta.workspaceTitle || data.meta.workspaceName}`, "st-ok");
+      await applyWorkspaceMeta(data.meta, { openView: targetView, autoPull: true });
+      if (!data.meta.cloudSync) {
+        setStatus(`已開啟專案：${data.meta.workspaceTitle || data.meta.workspaceName}`, "st-ok");
+      }
     }
 
     async function loadWorkspacesHome() {
@@ -3463,6 +3524,7 @@
             <div class="ws-badges">
               <span class="ws-badge">${w.fileCount} 個 .tex 檔</span>
               <span class="ws-badge">${w.defaultProfile === "hmst-zh" ? "HMST-ZH 漢文" : "HMST-EN 英文"}</span>
+              ${w.cloudSync ? '<span class="ws-badge blue">☁️ 已連結 GitHub 雲端</span>' : ""}
               ${w.hasPdf ? '<span class="ws-badge green">已有 PDF 預覽</span>' : ""}
               ${w.mtimeMs ? `<span class="label-muted" style="margin-left:auto;font-size:11px;">${formatShortDate(w.mtimeMs)}</span>` : ""}
             </div>
