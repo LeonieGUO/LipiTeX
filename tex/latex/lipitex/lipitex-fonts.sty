@@ -88,16 +88,33 @@
 \providecommand*\lipitex@opt@tangutfont{}
 \providecommand*\lipitex@opt@cjkfont{}
 
-% Perform resolution
-\LipiResolveFont{\lipitex@font@main}{\lipitex@opt@mainfont}{\lipitex@candidates@main}
-\LipiResolveFont{\lipitex@font@sans}{\lipitex@opt@sansfont}{\lipitex@candidates@sans}
-\LipiResolveFont{\lipitex@font@mono}{\lipitex@opt@monofont}{\lipitex@candidates@mono}
-\LipiResolveFont{\lipitex@font@ipa}{\lipitex@opt@ipafont}{\lipitex@candidates@ipa}
-\LipiResolveFont{\lipitex@font@cyrillic}{\lipitex@opt@cyrillicfont}{\lipitex@candidates@cyrillic}
-\LipiResolveFont{\lipitex@font@devanagari}{\lipitex@opt@devanagarifont}{\lipitex@candidates@devanagari}
-\LipiResolveFont{\lipitex@font@tibetan}{\lipitex@opt@tibetanfont}{\lipitex@candidates@tibetan}
-\LipiResolveFont{\lipitex@font@tangut}{\lipitex@opt@tangutfont}{\lipitex@candidates@tangut}
-\LipiResolveFont{\lipitex@font@cjk}{\lipitex@opt@cjkfont}{\lipitex@candidates@cjk}
+% Optional pre-resolved font cache injected by LipiTeX CLI/Studio
+% (skips repeated \IfFontExistsTF probing & unused script font loads in fast mode)
+\providecommand*\lipitex@cache@main{}
+\providecommand*\lipitex@cache@sans{}
+\providecommand*\lipitex@cache@mono{}
+\providecommand*\lipitex@cache@ipa{}
+\providecommand*\lipitex@cache@cyrillic{}
+\providecommand*\lipitex@cache@devanagari{}
+\providecommand*\lipitex@cache@tibetan{}
+\providecommand*\lipitex@cache@tangut{}
+\providecommand*\lipitex@cache@cjk{}
+\InputIfFileExists{lipitex-fontcache.cfg}{}{}
+
+\newcommand*\lipitex@pick@override[2]{%
+  \ifx#1\@empty #2\else #1\fi
+}
+
+% Perform resolution (explicit option > pre-resolved cache > fallback cascade)
+\LipiResolveFont{\lipitex@font@main}{\lipitex@pick@override\lipitex@opt@mainfont\lipitex@cache@main}{\lipitex@candidates@main}
+\LipiResolveFont{\lipitex@font@sans}{\lipitex@pick@override\lipitex@opt@sansfont\lipitex@cache@sans}{\lipitex@candidates@sans}
+\LipiResolveFont{\lipitex@font@mono}{\lipitex@pick@override\lipitex@opt@monofont\lipitex@cache@mono}{\lipitex@candidates@mono}
+\LipiResolveFont{\lipitex@font@ipa}{\lipitex@pick@override\lipitex@opt@ipafont\lipitex@cache@ipa}{\lipitex@candidates@ipa}
+\LipiResolveFont{\lipitex@font@cyrillic}{\lipitex@pick@override\lipitex@opt@cyrillicfont\lipitex@cache@cyrillic}{\lipitex@candidates@cyrillic}
+\LipiResolveFont{\lipitex@font@devanagari}{\lipitex@pick@override\lipitex@opt@devanagarifont\lipitex@cache@devanagari}{\lipitex@candidates@devanagari}
+\LipiResolveFont{\lipitex@font@tibetan}{\lipitex@pick@override\lipitex@opt@tibetanfont\lipitex@cache@tibetan}{\lipitex@candidates@tibetan}
+\LipiResolveFont{\lipitex@font@tangut}{\lipitex@pick@override\lipitex@opt@tangutfont\lipitex@cache@tangut}{\lipitex@candidates@tangut}
+\LipiResolveFont{\lipitex@font@cjk}{\lipitex@pick@override\lipitex@opt@cjkfont\lipitex@cache@cjk}{\lipitex@candidates@cjk}
 
 % Engine-specific HarfBuzz feature helper
 \ifluatex
@@ -124,7 +141,9 @@
   \setmonofont{\lipitex@font@mono}[Scale=MatchLowercase]
 \fi
 
-\ifx\lipitex@font@ipa\@empty
+\ifdefined\lipitex@skip@ipa
+  \newcommand\lipitexipafont{}
+\else\ifx\lipitex@font@ipa\@empty
   \ifx\lipitex@font@main\@empty
     \newcommand\lipitexipafont{}
   \else
@@ -133,9 +152,11 @@
 \else
   \newfontfamily\lipitexipafont{\lipitex@font@ipa}[Scale=MatchLowercase]
   \PackageInfo{lipitex-fonts}{IPA font: \lipitex@font@ipa}
-\fi
+\fi\fi
 
-\ifx\lipitex@font@cyrillic\@empty
+\ifdefined\lipitex@skip@cyrillic
+  \newcommand\lipitexcyrillicfont{}
+\else\ifx\lipitex@font@cyrillic\@empty
   \ifx\lipitex@font@main\@empty
     \newcommand\lipitexcyrillicfont{}
   \else
@@ -144,41 +165,49 @@
 \else
   \newfontfamily\lipitexcyrillicfont{\lipitex@font@cyrillic}[Script=Cyrillic]
   \PackageInfo{lipitex-fonts}{Cyrillic font: \lipitex@font@cyrillic}
-\fi
+\fi\fi
 
 % ---------------------------------------------------------------------------
 % Configure complex & East Asian philological script fonts
 % ---------------------------------------------------------------------------
-\ifx\lipitex@font@devanagari\@empty
+\ifdefined\lipitex@skip@devanagari
+  \newcommand\lipitexdevanagarifont{}
+\else\ifx\lipitex@font@devanagari\@empty
   \PackageWarning{lipitex-fonts}{No Devanagari font found. Install Noto Serif Devanagari, Shobhika, or Siddhanta.}
   \newcommand\lipitexdevanagarifont{}
 \else
   \expandafter\newfontfamily\expandafter\lipitexdevanagarifont\expandafter[\lipitex@hbopt Script=Devanagari,Scale=MatchLowercase]{\lipitex@font@devanagari}
   \PackageInfo{lipitex-fonts}{Devanagari font: \lipitex@font@devanagari}
-\fi
+\fi\fi
 
-\ifx\lipitex@font@tibetan\@empty
+\ifdefined\lipitex@skip@tibetan
+  \newcommand\lipitextibetanfont{}
+\else\ifx\lipitex@font@tibetan\@empty
   \PackageWarning{lipitex-fonts}{No Tibetan font found. Install BabelStone Tibetan, Jomolhari, or Noto Serif Tibetan.}
   \newcommand\lipitextibetanfont{}
 \else
   \expandafter\newfontfamily\expandafter\lipitextibetanfont\expandafter[\lipitex@hbopt Script=Tibetan,Scale=1.08]{\lipitex@font@tibetan}
   \PackageInfo{lipitex-fonts}{Tibetan font: \lipitex@font@tibetan}
-\fi
+\fi\fi
 
-\ifx\lipitex@font@tangut\@empty
+\ifdefined\lipitex@skip@tangut
+  \newcommand\lipitextangutfont{}
+\else\ifx\lipitex@font@tangut\@empty
   \PackageWarning{lipitex-fonts}{No Tangut font found. Install Tangut Yinchuan, BabelStone Tangut, or Noto Serif Tangut.}
   \newcommand\lipitextangutfont{}
 \else
   \expandafter\newfontfamily\expandafter\lipitextangutfont\expandafter[\lipitex@hbopt Scale=1.0]{\lipitex@font@tangut}
   \PackageInfo{lipitex-fonts}{Tangut font: \lipitex@font@tangut}
-\fi
+\fi\fi
 
-\ifx\lipitex@font@cjk\@empty
+\ifdefined\lipitex@skip@cjk
+  \newcommand\lipitexcjkfont{}
+\else\ifx\lipitex@font@cjk\@empty
   \PackageWarning{lipitex-fonts}{No CJK font found. Install Noto Serif CJK TC/SC or Source Han Serif.}
   \newcommand\lipitexcjkfont{}
 \else
   \newfontfamily\lipitexcjkfont{\lipitex@font@cjk}[Scale=0.96]
   \PackageInfo{lipitex-fonts}{CJK font: \lipitex@font@cjk}
-\fi
+\fi\fi
 
 \endinput

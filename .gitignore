@@ -13,6 +13,7 @@ Thumbs.db
 ._*
 
 # TeX / LaTeX build artifacts
+_lipitex_chapter_preview.*
 *.aux
 *.bbl
 *.bcf

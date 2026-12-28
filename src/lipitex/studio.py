@@ -19,9 +19,12 @@ from urllib.parse import parse_qs, urlparse
 
 from lipitex import __version__
 from lipitex.builder import (
+    CHAPTER_PREVIEW_STEM,
     build_tex,
     find_synctex_file,
+    get_cached_font_slots,
     locate_tex_tree,
+    prepare_chapter_preview_tex,
     synctex_forward,
     synctex_inverse,
 )
@@ -48,6 +51,7 @@ TEMPLATES_DIR = PROJECT_ROOT / "templates"
 ASSETS_DIR = PROJECT_ROOT / "assets"
 STUDIO_UI_PATH = Path(__file__).resolve().with_name("studio_ui.html")
 VENDOR_PDFJS_DIR = Path(__file__).resolve().parent / "vendor" / "pdfjs"
+VENDOR_CM6_DIR = Path(__file__).resolve().parent / "vendor" / "cm6"
 DEFAULT_PORT = 3198
 
 
@@ -474,6 +478,8 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
 
     for p in sorted(ws_resolved.rglob("*.tex")):
         rel = p.relative_to(ws_resolved).as_posix()
+        if p.stem == CHAPTER_PREVIEW_STEM:
+            continue
         if rel not in seen and not any(part.startswith(".") for part in p.relative_to(ws_resolved).parts):
             ordered_rels.append(rel)
             seen.add(rel)
@@ -517,6 +523,69 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
         "hasSyncTex": pdf_file.is_file() and find_synctex_file(pdf_file) is not None,
         "cloudSync": bool(git_info.get("available") and git_info.get("hasRemote")),
         "gitBranch": git_info.get("branch"),
+    }
+
+
+def extract_workspace_symbols(ws_dir: Path) -> Dict[str, Any]:
+    """Scan workspace `.tex` and `.bib` files for \\label, \\cite/bib keys, and custom macros."""
+    ws_resolved = ws_dir.resolve()
+    labels: list[Dict[str, Any]] = []
+    citations: list[Dict[str, str]] = []
+    macros: list[str] = []
+    seen_labels: set[str] = set()
+    seen_cites: set[str] = set()
+    seen_macros: set[str] = set()
+
+    for p in sorted(ws_resolved.rglob("*.tex"))[:60]:
+        if p.stem == CHAPTER_PREVIEW_STEM or any(part.startswith(".") for part in p.relative_to(ws_resolved).parts):
+            continue
+        rel = p.relative_to(ws_resolved).as_posix()
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for ln_no, line in enumerate(text.splitlines(), start=1):
+            for m in re.finditer(r"\\label\{([^{}]+)\}", line):
+                name = m.group(1).strip()
+                if name and name not in seen_labels:
+                    seen_labels.add(name)
+                    labels.append({"name": name, "file": rel, "line": ln_no})
+            for m in re.finditer(r"\\bibitem(?:\[[^\]]*\])?\{([^{}]+)\}", line):
+                key = m.group(1).strip()
+                if key and key not in seen_cites:
+                    seen_cites.add(key)
+                    citations.append({"key": key, "detail": rel})
+            for m in re.finditer(r"\\(?:newcommand|renewcommand|DeclareRobustCommand)\*?\{\\([A-Za-z]+)\}", line):
+                cmd = "\\" + m.group(1)
+                if cmd not in seen_macros:
+                    seen_macros.add(cmd)
+                    macros.append(cmd)
+        # Also extract HMST bibliography entries (\hmstbibentry{Author}{Year}{...})
+        for m in re.finditer(r"\\hmstbibentry\{([^{}]+)\}\{([^{}]+)\}", text):
+            author = m.group(1).strip()
+            year = m.group(2).strip()
+            key = f"{author} {year}"
+            if key not in seen_cites:
+                seen_cites.add(key)
+                citations.append({"key": key, "author": author, "year": year, "detail": f"HMST ({rel})"})
+
+    for p in sorted(ws_resolved.rglob("*.bib"))[:20]:
+        if any(part.startswith(".") for part in p.relative_to(ws_resolved).parts):
+            continue
+        try:
+            btxt = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for m in re.finditer(r"@\w+\s*\{\s*([^,\s]+)\s*,", btxt):
+            key = m.group(1).strip()
+            if key and key not in seen_cites:
+                seen_cites.add(key)
+                citations.append({"key": key, "detail": p.name})
+
+    return {
+        "labels": labels[:200],
+        "citations": citations[:200],
+        "macros": macros[:120],
     }
 
 
@@ -900,6 +969,25 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                     self.send_error(HTTPStatus.NOT_FOUND)
                 return
 
+            if path == "/vendor/cm6/cm6.bundle.min.js":
+                asset = VENDOR_CM6_DIR / "cm6.bundle.min.js"
+                if asset.is_file():
+                    raw = asset.read_bytes()
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "text/javascript; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                else:
+                    self.send_error(HTTPStatus.NOT_FOUND)
+                return
+
+            if path == "/api/symbols":
+                _ensure_workspace()
+                self._send_json(extract_workspace_symbols(get_workspace_dir()))
+                return
+
             if path == "/api/health":
                 git_info = get_git_info()
                 self._send_json(
@@ -1042,8 +1130,10 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
             if path == "/api/pdf":
                 qs = parse_qs(parsed.query)
                 is_scratch = (qs.get("scratch") or [""])[0] in ("1", "true", "yes")
+                preview = (qs.get("preview") or [""])[0]
                 pdf_dir = SCRATCH_DIR if is_scratch else get_workspace_dir()
-                pdf_path = pdf_dir / "main.pdf"
+                pdf_name = f"{CHAPTER_PREVIEW_STEM}.pdf" if (preview == "chapter" and not is_scratch) else "main.pdf"
+                pdf_path = pdf_dir / pdf_name
                 if not pdf_path.is_file():
                     self.send_error(HTTPStatus.NOT_FOUND, "No PDF built yet.")
                     return
@@ -1249,29 +1339,40 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 rel_file = str(body.get("file", "main.tex"))
                 is_scratch = bool(body.get("scratch", False))
                 fast_mode = bool(body.get("fast", False))
+                chapter_only = bool(body.get("chapterOnly", False))
+                use_font_cache = bool(body.get("fontCache", True))
                 try:
+                    used_chapter_only = False
                     if is_scratch:
                         SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
                         ws_dir = SCRATCH_DIR
-                        main_tex = SCRATCH_DIR / "main.tex"
-                        # Clear stale PDF from any previous scratch draft before compiling
+                        compile_tex = SCRATCH_DIR / "main.tex"
                         old_pdf = SCRATCH_DIR / "main.pdf"
                         if old_pdf.is_file():
                             old_pdf.unlink()
-                        main_tex.write_text(content, encoding="utf-8")
+                        compile_tex.write_text(content, encoding="utf-8")
                     else:
                         main_tex = _ensure_workspace()
                         ws_dir = get_workspace_dir()
                         target = _safe_workspace_file(ws_dir, rel_file)
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text(content, encoding="utf-8")
+                        norm_rel = target.relative_to(ws_dir.resolve()).as_posix()
+                        if chapter_only and norm_rel != "main.tex" and main_tex.is_file():
+                            compile_tex = prepare_chapter_preview_tex(main_tex, norm_rel)
+                            used_chapter_only = True
+                            fast_mode = True
+                        else:
+                            compile_tex = main_tex
                     res = build_tex(
-                        main_tex,
+                        compile_tex,
                         engine=engine,
                         output_dir=ws_dir,
                         use_latexmk=not fast_mode,
                         synctex=True,
                         fast=fast_mode,
+                        use_font_cache=use_font_cache,
+                        chapter_only=used_chapter_only,
                     )
                     log_tail = ""
                     if res.log_path and res.log_path.is_file():
@@ -1285,7 +1386,10 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                             "missingCharacters": res.missing_characters,
                             "durationMs": res.duration_ms,
                             "fast": fast_mode,
+                            "chapterOnly": used_chapter_only,
+                            "fontCacheUsed": res.font_cache_used,
                             "hasSyncTex": res.synctex_path is not None,
+                            "preview": "chapter" if used_chapter_only else "full",
                             "log": log_tail,
                             "hints": hints,
                         }
@@ -1297,13 +1401,15 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
             if path == "/api/synctex/forward":
                 body = self._read_json()
                 is_scratch = bool(body.get("scratch", False))
+                preview = str(body.get("preview", "full"))
                 rel_file = str(body.get("file", "main.tex"))
                 line = int(body.get("line", 1))
                 end_line_raw = body.get("endLine")
                 end_line = int(end_line_raw) if end_line_raw is not None else None
                 col = int(body.get("col", 1))
                 ws_dir = SCRATCH_DIR if is_scratch else get_workspace_dir()
-                pdf_path = ws_dir / "main.pdf"
+                pdf_name = f"{CHAPTER_PREVIEW_STEM}.pdf" if (preview == "chapter" and not is_scratch) else "main.pdf"
+                pdf_path = ws_dir / pdf_name
                 try:
                     tex_path = (SCRATCH_DIR / "main.tex") if is_scratch else _safe_workspace_file(ws_dir, rel_file)
                 except ValueError as exc:
@@ -1316,11 +1422,13 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
             if path == "/api/synctex/inverse":
                 body = self._read_json()
                 is_scratch = bool(body.get("scratch", False))
+                preview = str(body.get("preview", "full"))
                 page = int(body.get("page", 1))
                 x = float(body.get("x", 0.0))
                 y = float(body.get("y", 0.0))
                 ws_dir = SCRATCH_DIR if is_scratch else get_workspace_dir()
-                pdf_path = ws_dir / "main.pdf"
+                pdf_name = f"{CHAPTER_PREVIEW_STEM}.pdf" if (preview == "chapter" and not is_scratch) else "main.pdf"
+                pdf_path = ws_dir / pdf_name
                 res = synctex_inverse(pdf_path, page, x, y, ws_dir)
                 self._send_json(res)
                 return
@@ -1344,6 +1452,8 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
 def run_studio(port: int = DEFAULT_PORT, host: str = "127.0.0.1") -> None:
     """Start the LipiTeX local Studio HTTP server."""
     _ensure_workspace()
+    # Warm system font cache asynchronously so the very first PDF build is fast
+    threading.Thread(target=get_cached_font_slots, daemon=True).start()
     started_at_ms = int(time.time() * 1000)
     git_commit = get_git_info().get("commit")
     server = ThreadingHTTPServer((host, port), create_handler(port, started_at_ms, git_commit))

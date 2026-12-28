@@ -77,8 +77,10 @@
 \RequirePackage{lipitex-fonts}
 
 % Bind babel Cyrillic font so Russian uses the resolved Cyrillic font seamlessly
-\ifx\lipitex@font@cyrillic\@empty\else
-  \babelfont[russian]{rm}{\lipitex@font@cyrillic}
+\ifdefined\lipitex@skip@cyrillic\else
+  \ifx\lipitex@font@cyrillic\@empty\else
+    \babelfont[russian]{rm}{\lipitex@font@cyrillic}
+  \fi
 \fi
 
 % ---------------------------------------------------------------------------
@@ -92,6 +94,7 @@
   }{}
 
   % Enable CJK + Tangut automatic script routing via luatexja-fontspec
+  \ifdefined\lipitex@skip@luatexja\else
   \lipitex@ifcjk{%
     \RequirePackage{luatexja}
     \RequirePackage{luatexja-fontspec}
@@ -101,7 +104,9 @@
     \ltjdefcharrange{10}{"17000-"18AFF, "18D00-"18D7F}
     \ltjsetparameter{jacharrange={-1, -2, -3, -4, -5, +6, +7, -8, -9, +10}}
     \ifx\lipitex@font@cjk\@empty\else
-      \ifx\lipitex@font@tangut\@empty
+      \ifdefined\lipitex@skip@tangut
+        \setmainjfont{\lipitex@font@cjk}[Scale=0.96]
+      \else\ifx\lipitex@font@tangut\@empty
         \setmainjfont{\lipitex@font@cjk}[Scale=0.96]
       \else
         \setmainjfont{\lipitex@font@cjk}[%
@@ -110,23 +115,30 @@
             {Range={"17000-"18AFF,"18D00-"18D7F}, Font={\lipitex@font@tangut}, Scale=1.0}%
           }%
         ]
-      \fi
+      \fi\fi
     \fi
   }{}
+  \fi
 
   % Automatic on-character switching for Devanagari, Tibetan, and Cyrillic in LuaLaTeX
   \lipitex@ifautofont{%
-    \ifx\lipitex@font@devanagari\@empty\else
-      \babelprovide[onchar=ids fonts]{sanskrit-devanagari}
-      \babelfont[sanskrit-devanagari]{rm}[Renderer=HarfBuzz,Script=Devanagari,Scale=MatchLowercase]{\lipitex@font@devanagari}
+    \ifdefined\lipitex@skip@devanagari\else
+      \ifx\lipitex@font@devanagari\@empty\else
+        \babelprovide[onchar=ids fonts]{sanskrit-devanagari}
+        \babelfont[sanskrit-devanagari]{rm}[Renderer=HarfBuzz,Script=Devanagari,Scale=MatchLowercase]{\lipitex@font@devanagari}
+      \fi
     \fi
-    \ifx\lipitex@font@tibetan\@empty\else
-      \babelprovide[onchar=ids fonts]{tibetan}
-      \babelfont[tibetan]{rm}[Renderer=HarfBuzz,Script=Tibetan,Scale=1.08]{\lipitex@font@tibetan}
+    \ifdefined\lipitex@skip@tibetan\else
+      \ifx\lipitex@font@tibetan\@empty\else
+        \babelprovide[onchar=ids fonts]{tibetan}
+        \babelfont[tibetan]{rm}[Renderer=HarfBuzz,Script=Tibetan,Scale=1.08]{\lipitex@font@tibetan}
+      \fi
     \fi
-    \ifx\lipitex@font@cyrillic\@empty\else
-      \babelprovide[onchar=ids fonts]{russian}
-      \babelfont[russian]{rm}[Script=Cyrillic]{\lipitex@font@cyrillic}
+    \ifdefined\lipitex@skip@cyrillic\else
+      \ifx\lipitex@font@cyrillic\@empty\else
+        \babelprovide[onchar=ids fonts]{russian}
+        \babelfont[russian]{rm}[Script=Cyrillic]{\lipitex@font@cyrillic}
+      \fi
     \fi
   }{}
 \else
