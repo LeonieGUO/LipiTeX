@@ -484,6 +484,48 @@ class TestStudioServer(unittest.TestCase):
                 ) as resp:
                     self.assertEqual(resp.status, 200)
                     self.assertEqual(resp.headers.get("Content-Type"), "image/png")
+
+                # Create a new empty folder via POST /api/md/folder
+                f_req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/md/folder",
+                    data=json.dumps({"path": "Archive/2026"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(f_req, timeout=3) as resp:
+                    fdata = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(fdata["ok"])
+                self.assertIn("Archive/2026", fdata["meta"]["folders"])
+
+                # Rename note & verify automatic [[wikilink]] update in Index.md
+                ren_req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/md/rename",
+                    data=json.dumps(
+                        {"oldPath": "Tibetan/Notes.md", "newPath": "Archive/2026/TibNotes.md", "isFolder": False}
+                    ).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(ren_req, timeout=3) as resp:
+                    rdata = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(rdata["ok"])
+                self.assertEqual(rdata["newPath"], "Archive/2026/TibNotes.md")
+                self.assertGreaterEqual(rdata["updatedLinks"], 1)
+                self.assertIn("[[TibNotes]]", (vault / "Index.md").read_text(encoding="utf-8"))
+                self.assertTrue((vault / "Archive" / "2026" / "TibNotes.md").is_file())
+
+                # Safe delete (moves into .trash/)
+                del_req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/md/delete",
+                    data=json.dumps({"path": "NewNote.md", "isFolder": False}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(del_req, timeout=3) as resp:
+                    ddata = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(ddata["ok"])
+                self.assertFalse((vault / "NewNote.md").exists())
+                self.assertTrue((vault / ".trash" / "NewNote.md").is_file())
             finally:
                 server.shutdown()
                 server.server_close()
