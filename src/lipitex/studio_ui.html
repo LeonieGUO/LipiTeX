@@ -1695,6 +1695,161 @@
     .guide-card h3 { margin: 0 0 var(--space-2xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
     .guide-card p { margin: 0; font-size: var(--text-xs); color: var(--color-ink-2); line-height: 1.55; }
 
+    /* Comprehensive Desk Reference Handbook Modal */
+    dialog#guideModal { max-width: 980px; width: 94vw; }
+    dialog#guideModal .dlg-body { padding: 0; max-height: 76vh; overflow: hidden; display: flex; flex-direction: column; }
+    .hb-shell { display: flex; flex: 1; min-height: 0; height: 74vh; }
+    .hb-nav {
+      width: 224px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-paper);
+      border-right: var(--rule-hair) solid var(--color-rule);
+      padding: var(--space-sm);
+      gap: var(--space-2xs);
+      overflow-y: auto;
+    }
+    .hb-search { width: 100%; margin-bottom: var(--space-xs); }
+    .hb-nav-btn {
+      border: var(--rule-hair) solid transparent;
+      background: transparent;
+      text-align: left;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--radius-ctrl);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--color-ink-2);
+      cursor: pointer;
+      line-height: 1.4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .hb-nav-btn:hover { background: var(--color-sheet-soft); color: var(--color-ink); }
+    .hb-nav-btn.active {
+      background: var(--color-sheet);
+      border-color: var(--color-rule-2);
+      color: var(--color-accent);
+      font-weight: 600;
+    }
+    .hb-nav-sub { display: block; font-size: 11px; font-weight: 400; color: var(--color-muted); margin-top: 2px; }
+    .hb-content {
+      flex: 1;
+      min-width: 0;
+      overflow-y: auto;
+      padding: var(--space-md) var(--space-lg);
+      background: var(--color-sheet);
+    }
+    .hb-chapter { display: none; flex-direction: column; gap: var(--space-md); }
+    .hb-chapter.active, .hb-content.searching .hb-chapter { display: flex; }
+    .hb-chapter-title {
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      font-weight: 700;
+      color: var(--color-ink);
+      margin: 0;
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule-bar) solid var(--color-rule-2);
+    }
+    .hb-chapter-lead {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-muted);
+      line-height: 1.6;
+    }
+    .hb-sec {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--color-sheet-soft);
+      border: var(--rule-hair) solid var(--color-rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .hb-sec.hb-hidden { display: none; }
+    .hb-sec-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-ink);
+    }
+    .hb-sec p { margin: 0; font-size: var(--text-xs); color: var(--color-ink-2); line-height: 1.65; }
+    .hb-sec ul { margin: 0; padding-left: var(--space-md); font-size: var(--text-xs); color: var(--color-ink-2); line-height: 1.65; }
+    .hb-sec li { margin-bottom: var(--space-2xs); }
+    .hb-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); background: var(--color-sheet); }
+    .hb-table th {
+      text-align: left;
+      padding: var(--space-2xs) var(--space-xs);
+      background: var(--color-paper);
+      border-bottom: var(--rule-bar) solid var(--color-rule-2);
+      color: var(--color-ink);
+      font-weight: 600;
+    }
+    .hb-table td {
+      padding: var(--space-2xs) var(--space-xs);
+      border-bottom: var(--rule-hair) solid var(--color-rule-soft);
+      color: var(--color-ink-2);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    .hb-table code, .hb-sec p code, .hb-sec li code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: var(--color-paper);
+      border: var(--rule-hair) solid var(--color-rule-soft);
+      padding: 1px var(--space-2xs);
+      border-radius: var(--radius-ctrl);
+      color: var(--color-ink);
+    }
+    .hb-code-wrap {
+      border: var(--rule-hair) solid var(--color-rule);
+      background: var(--color-sheet);
+    }
+    .hb-code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      padding: var(--space-2xs) var(--space-xs);
+      background: var(--color-paper);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      font-size: 11px;
+      color: var(--color-muted);
+    }
+    .hb-code-actions { display: flex; gap: var(--space-2xs); }
+    .hb-code-pre {
+      margin: 0;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--color-ink);
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .hb-tip {
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--color-sheet);
+      border: var(--rule-hair) solid var(--color-rule-2);
+      border-top: var(--rule-bar) solid var(--color-accent);
+      font-size: var(--text-xs);
+      color: var(--color-ink-2);
+      line-height: 1.6;
+    }
+    .hb-empty {
+      padding: var(--space-lg);
+      text-align: center;
+      font-size: var(--text-sm);
+      color: var(--color-muted);
+      display: none;
+    }
+    @media (max-width: 780px) {
+      .hb-shell { flex-direction: column; height: auto; }
+      .hb-nav { width: 100%; border-right: none; border-bottom: var(--rule-hair) solid var(--color-rule); flex-direction: row; flex-wrap: wrap; }
+    }
+
     .hint-card { padding: var(--space-sm); background: var(--color-err-bg); border: var(--rule-hair) solid var(--color-err-edge); margin-bottom: var(--space-xs); }
     .hint-card strong { font-size: var(--text-xs); color: var(--color-err); display: block; margin-bottom: var(--space-2xs); }
     .hint-card p { margin: 0; font-size: var(--text-xs); color: var(--color-ink-2); line-height: 1.5; }
@@ -1777,9 +1932,9 @@
         <input id="fileInput" type="file" accept=".tex,.md,.txt,.docx" style="display:none;" />
       </label>
       <button id="exportSourceBtn" class="btn primary sm">匯出文檔</button>
-      <button id="guideBtn" class="btn ghost sm" title="LaTeX 新手 1 分鐘指南">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        新手指南
+      <button id="guideBtn" class="btn ghost sm" title="LaTeX 與 LipiTeX 語文學完整手冊／工具書">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        LaTeX 手冊
       </button>
       <div class="menu-wrap">
         <button id="moreMenuBtn" class="btn ghost icon-only" title="更多工具與系統設定" aria-label="更多工具">
@@ -2445,34 +2600,375 @@
     </div>
   </dialog>
 
-  <!-- MODAL 3: LATEX BEGINNER GUIDE -->
+  <!-- MODAL 3: COMPREHENSIVE LATEX & LIPITEX PHILOLOGY HANDBOOK -->
   <dialog id="guideModal">
     <div class="dlg-head">
-      <span class="dlg-title">LaTeX 快速上手指南</span>
+      <span class="dlg-title">LaTeX 與 LipiTeX 語文學工具書（完整速查手冊）</span>
       <button class="btn ghost sm" onclick="document.getElementById('guideModal').close()">關閉</button>
     </div>
     <div class="dlg-body">
-      <div class="guide-grid">
-        <div class="guide-card">
-          <h3>1. CodeMirror 6 專業編輯</h3>
-          <p>內建行號、LaTeX 語法著色、章節與環境折疊、自動括號補全；輸入 <code>\tib</code>、<code>\hmstcite</code>、<code>\ref{</code> 會自動彈出懸浮補全，並以波浪線即時提示錯誤。</p>
-        </div>
-        <div class="guide-card">
-          <h3>2. 選中代碼即定位 PDF</h3>
-          <p>點選或拖選任一段 LaTeX 代碼，右側 PDF 校樣立即捲動並高亮對應文字；PDF 內支援反白複製與全文搜尋，雙擊或按住 <strong>⌘</strong> 單擊即可跳回代碼行。</p>
-        </div>
-        <div class="guide-card">
-          <h3>3. 單章快編與字體快取</h3>
-          <p>長論文可勾選「僅編當前章」只編譯眼前章節而不覆蓋主 <code>main.pdf</code>，搭配字體快取加速與「自動編譯」開關大幅縮短等待時間。</p>
-        </div>
-        <div class="guide-card">
-          <h3>4. 閱讀檢視專心校對</h3>
-          <p>在「格式校對」分頁，預設「閱讀檢視」隱藏 <code>\tib{}</code> 與 <code>\subsection{}</code> 等標記，方便逐條確認 HMST 建議。</p>
+      <div class="hb-shell">
+        <aside class="hb-nav" aria-label="手冊章節目錄">
+          <input id="guideSearchInput" class="hb-search" type="search" placeholder="全書即時搜尋（如 表格、西夏、腳註、&）…" />
+          <button class="hb-nav-btn active" data-hb-ch="ch-basics" title="檔頭、章節、轉義字元、快捷鍵">一、基礎骨架與排版</button>
+          <button class="hb-nav-btn" data-hb-ch="ch-scripts" title="藏／梵／西夏／漢／IPA 與轉寫表">二、多語古籍與語文學</button>
+          <button class="hb-nav-btn" data-hb-ch="ch-crit" title="多層腳註、校勘記、漢堡藏學規範">三、精校版與 HMST 體例</button>
+          <button class="hb-nav-btn" data-hb-ch="ch-struct" title="三線表、插圖、交叉引用、多檔論文">四、表格、圖片與書目</button>
+          <button class="hb-nav-btn" data-hb-ch="ch-math" title="數學符號、ling-gloss、Obsidian 互轉">五、公式、Gloss 與筆記</button>
+          <button class="hb-nav-btn" data-hb-ch="ch-debug" title="十大錯誤速查、GitHub 雙機防衝突">六、報錯排查與雙機同步</button>
+        </aside>
+
+        <div id="hbContent" class="hb-content">
+          <div id="hbEmpty" class="hb-empty">找不到符合關鍵字的手冊條目，請換個關鍵字（例如：藏文、表格、腳註、報錯）。</div>
+
+          <!-- CHAPTER 1: BASICS -->
+          <div class="hb-chapter active" id="ch-basics">
+            <h2 class="hb-chapter-title">一、LaTeX 基礎骨架、日常排版與 Studio 快捷鍵</h2>
+            <p class="hb-chapter-lead">掌握最小文檔結構、章節與保留字元轉義規則，以及 LipiTeX Studio 常用編譯與定位快捷鍵。</p>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">1.1 一份可編譯論文的最小骨架</div>
+              <p>所有 LaTeX 文件都分為兩段：<code>\begin{document}</code> 之前稱為<strong>導言區（Preamble）</strong>，用來宣告版型、套件與標題作者；<code>\begin{document}</code> 到 <code>\end{document}</code> 之間才是會出現在 PDF 的正文。LipiTeX 推薦優先使用 <strong>LuaLaTeX</strong> 引擎。</p>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>最小多語學術論文範本</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button><button class="btn ghost sm hb-insert-btn">插入編輯器</button></div></div>
+                <pre class="hb-code-pre">% !TEX program = lualatex
+\documentclass[mainlang=english]{lipitex-article}
+
+\title{論黑水城文獻與藏文語法}
+\author{作者姓名}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{導言}
+空一行即為新段落。這是中文與藏文 \tib{བོད་སྐད་དུ།} 混排範例。
+
+\subsection{研究背景}
+這是次節正文。\footnote{這是頁面底部的腳註。}
+\end{document}</pre>
+              </div>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">1.2 章節層級、換段與常用文字樣式</div>
+              <table class="hb-table">
+                <thead><tr><th style="width:28%;">需求</th><th style="width:42%;">LaTeX 寫法</th><th style="width:30%;">說明與注意事項</th></tr></thead>
+                <tbody>
+                  <tr><td>一／二／三級標題</td><td><code>\section{標題}</code> / <code>\subsection{}</code> / <code>\subsubsection{}</code></td><td>自動編號並收入目錄；加星號 <code>\section*{導言}</code> 不編號。</td></tr>
+                  <tr><td>新段落 vs 強制換行</td><td>段落間<strong>空一行</strong>；段內斷行用 <code>\\</code></td><td>不要在每段尾端亂加 <code>\\</code>，會造成首行縮排失效。</td></tr>
+                  <tr><td>粗體／斜體／小型大寫</td><td><code>\textbf{粗體}</code>、<code>\textit{斜體}</code>、<code>\textsc{Small Caps}</code></td><td>HMST 作者引用常需 <code>\textsc{}</code> 或直接使用 <code>\hmstcite</code>。</td></tr>
+                  <tr><td>上標／下標</td><td><code>\textsuperscript{1}</code>、<code>\textsubscript{a}</code></td><td>正文文字上下標請勿誤用數學模式 <code>^</code> / <code>_</code>。</td></tr>
+                  <tr><td>英文引號與破折號</td><td>雙引號 <code>``text''</code>、單引號 <code>`text'</code>、頁碼 <code>12--34</code>、破折號 <code>---</code></td><td><code>--</code> 為 en-dash（頁碼與年份區間）；<code>---</code> 為 em-dash。</td></tr>
+                  <tr><td>註解（不輸出到 PDF）</td><td><code>% 這裡的文字會被編譯器忽略</code></td><td>正文若要印出百分號請寫 <code>\%</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">1.3 LaTeX 十大保留字元轉義表（初學者最常報錯處）</div>
+              <p>以下 10 個符號在 LaTeX 中有特殊程式意義；若要在正文中<strong>照原樣印出</strong>，必須加上反斜線轉義：</p>
+              <table class="hb-table">
+                <thead><tr><th>原符號</th><th>特殊用途</th><th>正文正確寫法</th><th>原符號</th><th>特殊用途</th><th>正文正確寫法</th></tr></thead>
+                <tbody>
+                  <tr><td><code>%</code></td><td>單行註解</td><td><code>\%</code></td><td><code>&amp;</code></td><td>表格分欄對齊</td><td><code>\&amp;</code></td></tr>
+                  <tr><td><code>_</code></td><td>數學下標</td><td><code>\_</code></td><td><code>#</code></td><td>巨集參數</td><td><code>\#</code></td></tr>
+                  <tr><td><code>$</code></td><td>數學模式開關</td><td><code>\$</code></td><td><code>{ }</code></td><td>指令參數分組</td><td><code>\{ \}</code></td></tr>
+                  <tr><td><code>~</code></td><td>不斷行空格</td><td><code>\textasciitilde{}</code></td><td><code>^</code></td><td>數學上標</td><td><code>\textasciicircum{}</code></td></tr>
+                  <tr><td><code>\</code></td><td>所有指令開頭</td><td><code>\textbackslash{}</code></td><td>空格</td><td>不斷行防斷開</td><td><code>p.~12</code>、<code>Fig.~1</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">1.4 LipiTeX Studio 效率工作流與快捷鍵</div>
+              <table class="hb-table">
+                <thead><tr><th style="width:24%;">快捷鍵／開關</th><th style="width:76%;">功能與最佳實踐</th></tr></thead>
+                <tbody>
+                  <tr><td><code>⌘S</code></td><td>LaTeX 頁：儲存並編譯 PDF（若已連結私人 GitHub 則同步推送）；Markdown 頁：儲存並同步 Obsidian 筆記庫。</td></tr>
+                  <tr><td><code>選中代碼 ↔ 雙擊 PDF</code></td><td><strong>雙向 SyncTeX</strong>：點選或拖選任一段 <code>.tex</code> 代碼，右側 PDF 自動捲動高亮對應行；在 PDF 上雙擊或按住 <code>⌘</code> 單擊即跳回原始代碼行。</td></tr>
+                  <tr><td><code>快速單輪</code> + <code>僅編當前章</code></td><td>撰寫長論文時勾選「僅編當前章」，只編譯目前章節且搭配字體快取（約 1.2 至 1.8 秒），不覆蓋主 <code>main.pdf</code>；交稿前再切回「完整編譯」更新總目錄與交叉引用。</td></tr>
+                  <tr><td><code>⌘O</code>（Markdown 頁）</td><td>開啟 Obsidian 快速切換器（Quick Switcher），鍵入檔名關鍵字按 Enter 瞬間切換筆記。</td></tr>
+                  <tr><td><code>1 / 2 / 3 / K / ↑ / ↓</code></td><td>格式校對頁快捷鍵：套用第 1/2/3 個建議、保留原寫法（K）、切換上下一條校對建議。</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- CHAPTER 2: MULTILINGUAL & PHILOLOGY -->
+          <div class="hb-chapter" id="ch-scripts">
+            <h2 class="hb-chapter-title">二、多語古籍排版與語文學標記（LipiTeX 專章）</h2>
+            <p class="hb-chapter-lead">八語混排指令、長段多語環境、語文學構擬／葉碼巨集，以及 Harvard-Kyoto 與 Wylie 拼音對照表。</p>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">2.1 八語混排指令與長段環境速查</div>
+              <p>使用 <code>lipitex-article</code> 或 <code>\usepackage{lipitex}</code> 後，系統會自動偵測 macOS / Linux / Windows 最佳學術字體，並保護西方彎引號與藏文 `’a` 不被中文字體劫持。</p>
+              <table class="hb-table">
+                <thead><tr><th>語種／用途</th><th>行內短語指令</th><th>整段長引文環境</th><th>範例</th></tr></thead>
+                <tbody>
+                  <tr><td>藏文（Uchen）</td><td><code>\tib{...}</code></td><td><code>\begin{tibetan}...\end{tibetan}</code></td><td><code>\tib{བོད་སྐད་དུ།}</code>（Lua 自動依 <code>་</code> / <code>།</code> 斷行）</td></tr>
+                  <tr><td>梵文（天城文）</td><td><code>\skt{...}</code> / <code>\dev{...}</code></td><td><code>\begin{sanskrit}...\end{sanskrit}</code></td><td><code>\skt{प्रज्ञापारमिता}</code></td></tr>
+                  <tr><td>梵文轉寫（IAST）</td><td><code>\iast{...}</code></td><td>（無）</td><td><code>\iast{prajñāpāramitā}</code>（自動斜體）</td></tr>
+                  <tr><td>西夏文（Tangut）</td><td><code>\tangut{...}</code> / <code>\xixia{...}</code></td><td><code>\begin{tangutblock}...\end{tangutblock}</code></td><td><code>\tangut{𗴂𗹭}</code>（獨立 Range 10 路由）</td></tr>
+                  <tr><td>漢語（繁／簡）</td><td><code>\zh{...}</code> / <code>\han{...}</code></td><td><code>\begin{chinese}...\end{chinese}</code></td><td><code>\zh{語文學與版本校勘}</code></td></tr>
+                  <tr><td>國際音標（IPA）</td><td><code>\ipa{...}</code> / <code>\phon{...}</code> / <code>\phonem{...}</code></td><td>（無）</td><td><code>\phon{prɐdʑɲɑː}</code> → [prɐdʑɲɑː]；<code>\phonem{p}</code> → /p/</td></tr>
+                  <tr><td>德／英／俄語</td><td><code>\de{...}</code>、<code>\en{...}</code>、<code>\ru{...}</code></td><td>（無）</td><td>自動套用對應語種斷字規則（Hyphenation）</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">2.2 語文學專用巨集與自訂字體覆寫</div>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>語文學標記範例</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button><button class="btn ghost sm hb-insert-btn">插入編輯器</button></div></div>
+                <pre class="hb-code-pre">% 構擬式 (*form)、語義釋義 (‘gloss’)、寫本葉碼、詞條對照
+古藏語構擬 \recon{myi}，意為 \meaningq{人}，見敦煌寫本 \folio{PT 1287, l.~42}。
+
+\lexentry{\tib{ཤེས་རབ།}}{\iast{prajñā}}{智慧、般若}
+
+% 在正文檢視目前各語種實際載入的字體名稱：
+\LipiFontReport</pre>
+              </div>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>導言區自訂各語種字體（選填）</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button><button class="btn ghost sm hb-insert-btn">插入編輯器</button></div></div>
+                <pre class="hb-code-pre">\usepackage[
+  mainlang=english,
+  mainfont={Brill},
+  tibetanfont={BabelStone Tibetan},
+  tangutfont={Tangut Yinchuan},
+  devanagarifont={Noto Serif Devanagari},
+  cjkfont={Noto Serif CJK TC},
+  ipafont={Charis SIL}
+]{lipitex}</pre>
+              </div>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">2.3 Harvard-Kyoto (HK) → IAST 與 Wylie → 藏文速查表</div>
+              <p>在編輯器工具列點擊「多語插入」即可即時轉換以下拼音，不需背誦 Unicode 碼點：</p>
+              <table class="hb-table">
+                <thead><tr><th style="width:50%;">Harvard-Kyoto → 梵文 IAST</th><th style="width:50%;">EWTS Wylie → 藏文 Unicode</th></tr></thead>
+                <tbody>
+                  <tr><td>長元音：<code>A I U</code> → ā ī ū；成節流音：<code>R RR lR</code> → ṛ ṝ ḷ</td><td>前加字：<code>g d b m '</code>；上加字：<code>r l s</code>；下加字：<code>y r l w</code></td></tr>
+                  <tr><td>捲舌音：<code>T D N S</code> → ṭ ḍ ṇ ṣ</td><td>常用合音：<code>ng ny zh sh kh ph th tsh dz</code></td></tr>
+                  <tr><td>顎音／鼻音：<code>G J z</code> → ṅ ñ ś</td><td>音節點 <code>tsheg</code>：以空格輸入；單／雙 <code>shad</code>：<code>/</code> → <code>།</code>、<code>//</code> → <code>༎</code></td></tr>
+                  <tr><td>隨韻／止聲：<code>M H</code> → ṃ ḥ（例：<code>prajJA</code> → <em>prajñā</em>）</td><td>範例：<code>bod skad du /</code> → <code>བོད་སྐད་དུ།</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- CHAPTER 3: CRITICAL EDITION & HMST -->
+          <div class="hb-chapter" id="ch-crit">
+            <h2 class="hb-chapter-title">三、精校版多層腳註（lipitex-crit）與 HMST 體例</h2>
+            <p class="hb-chapter-lead">以 lipitex-crit 建立平行文獻與版本異文多層校記，並速查漢堡藏學體例（HMST）高頻規範。</p>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">3.1 多層校勘記（平行文獻層 P + 版本異文層 A + 自訂層）</div>
+              <p>載入 <code>\usepackage[perpage=true,parspanstyle=hyphen,appmarkstyle=paren]{lipitex-crit}</code> 後，可在同一頁獨立排版多組不互相干擾的校勘腳註。加上 <code>para=true</code> 可將異文排成緊湊橫排以節省版面。</p>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>梵藏三層校勘精校版範例</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button><button class="btn ghost sm hb-insert-btn">插入編輯器</button></div></div>
+                <pre class="hb-code-pre">\usepackage[perpage=true,parspanstyle=hyphen,appmarkstyle=paren]{lipitex-crit}
+% 新增第三層羅馬數字腳註 (i, ii, iii) -> 自動產生 \noteC{...}
+\LipiNewApparatus{C}{roman}[plain]
+
+\begin{document}
+\parspan{%
+  \iast{evaṃ mayā \critnote{śrutam}{śrutaṃ \siglum{A}; śrutam \siglum{B}} ekasmin samaye}%
+}{%
+  Parallels: Tib.\ \tib{འདི་སྐད་བདག་གིས་ཐོས་པ་དུས་གཅིག་ན།}; Chin.\ \zh{如是我聞，一時}.%
+}
+\noteC{此句為佛經通序（\iast{nidāna}）定型語。}
+\end{document}</pre>
+              </div>
+              <table class="hb-table">
+                <thead><tr><th>指令</th><th>版面呈現效果</th><th>適用場景</th></tr></thead>
+                <tbody>
+                  <tr><td><code>\parspan{原文}{註}</code></td><td><code>ᵃ-原文-ᵃ</code>（跨度配對上標字母）</td><td>平行文獻、藏漢對勘段落（支援內嵌 <code>\critnote</code>）</td></tr>
+                  <tr><td><code>\parnote{註}</code></td><td><code>ᵃ</code>（單點上標字母）</td><td>單詞平行證據或典故出處</td></tr>
+                  <tr><td><code>\critnote{底本詞}{異文}</code></td><td><code>底本詞⁽¹⁾</code>，頁底自動加 <code>底本詞] 異文</code></td><td>標準正面校記（Positive Apparatus）</td></tr>
+                  <tr><td><code>\critspan{長異文}{異文}</code></td><td><code>⁽¹⁾長異文⁽¹⁾</code></td><td>整句脫漏、倒置或大段異文</td></tr>
+                  <tr><td><code>\siglum{D}</code></td><td>標準化版本簡稱（如 Derge <code>D</code>、Peking <code>P</code>）</td><td>與校記清單保持字體一致</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">3.2 漢堡藏學體例（HMST）高頻規範與常見地雷</div>
+              <table class="hb-table">
+                <thead><tr><th style="width:22%;">HMST 條目</th><th style="width:36%;">錯誤寫法（地雷）</th><th style="width:42%;">正確規範寫法</th></tr></thead>
+                <tbody>
+                  <tr><td>§7.8 藏文 ’a 符號</td><td><code>gsung' bum</code>、<code>gsung’ bum</code>、<code>’ byung</code></td><td>必用右單彎引號 <code>U+2019</code>（<code>’</code>），且前加字貼緊基字：<code>gsung ’bum</code>、<code>’byung</code></td></tr>
+                  <tr><td>§8.1 藏文基字大寫</td><td><code>Klong-chen-pa</code> 寫成 <code>kLong-chen-pa</code>；<code>Bka'-brgyud</code></td><td><em>ming gzhi</em>（基字）大寫，前加字小寫（除非句首依規則）：<code>Klong-chen-pa</code>、<code>bKa’-brgyud</code>、<code>sGam-po-pa</code></td></tr>
+                  <tr><td>§7.5 shad 空格</td><td><code>chos /dang</code> 或 <code>chos/</code></td><td>單 <code>/</code> 緊接前詞、後空一格：<code>chos/ dang</code>（依 HMST 轉寫規範）</td></tr>
+                  <tr><td>§3.11 頁碼與破折號</td><td><code>pp. 12-34</code>、<code>123–5</code></td><td>用 en-dash 且頁碼完整：<code>pp.~12--34</code>、<code>123--125</code></td></tr>
+                  <tr><td>§3.12 拉丁縮寫斜體</td><td><code>\textit{et al.}</code>、<code>\textit{cf.}</code></td><td><code>et al.</code>、<code>cf.</code>、<code>e.g.</code>、<code>i.e.</code>、<code>ibid.</code> 用正體；<code>sic</code>、<code>passim</code> 視規範</td></tr>
+                  <tr><td>§14.21 葉碼標記</td><td><code>(12a3)</code> 或 <code>[12a3]</code></td><td>使用上標單書名號 <code>‹12a3›</code>：<code>\foliomark{12a3}</code></td></tr>
+                </tbody>
+              </table>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>lipitex-hmst.sty 專用學術指令</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button><button class="btn ghost sm hb-insert-btn">插入編輯器</button></div></div>
+                <pre class="hb-code-pre">\usepackage{lipitex-hmst}
+
+% 梵藏術語對照、葉碼、小型大寫引用
+見 \hmstequiv{prajñā}{shes rab} \foliomark{12a3}，參看 \hmstcite{Almogi}{2009}。
+
+% HMST 標準三欄式參考書目（作者 / 年份 / 書目）
+\begin{hmstbib}
+  \hmstbibentry{Almogi}{2009}{Almogi, Orna. \textit{Rong-zom-pa's Discourses on Buddhology}. Tokyo: IIABS.}
+\end{hmstbib}</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- CHAPTER 4: TABLES, FIGURES, REFS & BIB -->
+          <div class="hb-chapter" id="ch-struct">
+            <h2 class="hb-chapter-title">四、表格、圖片、清單、交叉引用與多檔長論文</h2>
+            <p class="hb-chapter-lead">期刊標準三線表、寫本圖版插圖、自動編號交叉引用，以及長篇學位論文拆章架構範例。</p>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">4.1 學術三線表（booktabs）範本</div>
+              <p>學術期刊強烈推薦使用 <code>\usepackage{booktabs}</code> 的三條橫線（<code>\toprule</code>、<code>\midrule</code>、<code>\bottomrule</code>），避免多餘豎線。欄寬對齊代碼：<code>l</code> 靠左、<code>c</code> 置中、<code>r</code> 靠右、<code>p{5cm}</code> 固定寬度自動換行。</p>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>標準三線對勘表</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button><button class="btn ghost sm hb-insert-btn">插入編輯器</button></div></div>
+                <pre class="hb-code-pre">\begin{table}[htbp]
+  \centering
+  \caption{梵藏西夏三語術語對照表}\label{tab:terms}
+  \begin{tabular}{lll}
+    \toprule
+    梵文 (IAST) &amp; 藏文 &amp; 西夏文 \\
+    \midrule
+    \iast{prajñā} &amp; \tib{ཤེས་རབ།} &amp; \tangut{𗴂𗹭} \\
+    \iast{dharma} &amp; \tib{ཆོས།} &amp; \tangut{𗫡} \\
+    \bottomrule
+  \end{tabular}
+\end{table}</pre>
+              </div>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">4.2 插入寫本圖版與圖說（figure）</div>
+              <p>將圖片放入論文資料夾內的 <code>images/</code>，用相對路徑引入（無須寫副檔名亦可，建議用 <code>.png</code>、<code>.jpg</code> 或向量 <code>.pdf</code>）。</p>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>插圖與交叉引用</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button><button class="btn ghost sm hb-insert-btn">插入編輯器</button></div></div>
+                <pre class="hb-code-pre">\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\linewidth]{images/manuscript-folio.png}
+  \caption{黑水城寫本殘葉圖版（原大縮放）}\label{fig:folio1}
+\end{figure}
+
+如圖~\ref{fig:folio1}（第~\pageref{fig:folio1}~頁）與表~\ref{tab:terms} 所示。</pre>
+              </div>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">4.3 清單環境與多檔長論文架構</div>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>項目清單、編號清單與 main.tex 拆章寫法</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button><button class="btn ghost sm hb-insert-btn">插入編輯器</button></div></div>
+                <pre class="hb-code-pre">% 項目清單 (itemize) 與編號清單 (enumerate)
+\begin{enumerate}
+  \item 第一項論點；
+  \item 第二項論點。
+\end{enumerate}
+
+% 長篇碩博士論文拆檔架構（主檔 main.tex）
+\begin{document}
+  \maketitle
+  \tableofcontents
+  \input{sections/01_intro}
+  \input{sections/02_edition}
+  \input{sections/03_translation}
+\end{document}</pre>
+              </div>
+              <div class="hb-tip"><strong>提示：</strong>拆成多檔後，在 Studio 上方選單切換子檔，輸入 <code>\ref{</code> 或 <code>\cite{</code> 會自動讀取全資料夾所有 <code>\label</code> 與 <code>.bib</code> 條目並彈出補全；勾選「僅編當前章」即可只編譯該章預覽。</div>
+            </div>
+          </div>
+
+          <!-- CHAPTER 5: MATH, GLOSS & OBSIDIAN -->
+          <div class="hb-chapter" id="ch-math">
+            <h2 class="hb-chapter-title">五、公式、語言學 Gloss 與 Obsidian 筆記互轉</h2>
+            <p class="hb-chapter-lead">基礎數學與音變箭頭符號、相容 ling-gloss 的多行對譯語法，以及從 Obsidian 筆記一鍵轉成論文的流程。</p>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">5.1 基礎公式與語音規則箭頭</div>
+              <table class="hb-table">
+                <thead><tr><th>需求</th><th>LaTeX 寫法</th><th>說明</th></tr></thead>
+                <tbody>
+                  <tr><td>行內公式</td><td><code>$a^2 + b^2 = c^2$</code></td><td>夾在單組 <code>$...$</code> 中，隨正文排列</td></tr>
+                  <tr><td>獨立置中公式</td><td><code>\[ \frac{n}{N} \times 100\% \]</code></td><td>無編號獨立行；要自動編號請用 <code>\begin{equation}...\end{equation}</code></td></tr>
+                  <tr><td>音變／語法箭頭</td><td><code>$\rightarrow$</code>、<code>$\leftarrow$</code>、<code>$\Rightarrow$</code></td><td>歷史音韻演變常用（如 <code>*myi $\rightarrow$ mi</code>）</td></tr>
+                  <tr><td>希臘字母與集合</td><td><code>$\alpha, \beta, \sigma, \emptyset$</code></td><td>音節邊界 <code>$\sigma$</code>、零語素 <code>$\emptyset$</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">5.2 語言學對譯 Gloss（相容 Obsidian ling-gloss）</div>
+              <p>在 <strong>Markdown 筆記</strong>工作區撰寫 <code>```gloss</code> 語法塊時，LipiTeX 採用與 Obsidian <code>ling-gloss</code> 插件完全相同的 CSS 結構，自動載入你在 <code>.obsidian/snippets/</code> 中啟用的自訂片段（如 <code>normal-tangut.css</code> 讓西夏文例句保持正體不斜體）。含空格的複合詞組請用大括號 <code>{...}</code> 包住。</p>
+              <div class="hb-code-wrap">
+                <div class="hb-code-bar"><span>Leipzig / ling-gloss 對譯範例（適用於 Markdown 筆記）</span><div class="hb-code-actions"><button class="btn ghost sm hb-copy-btn">複製</button></div></div>
+                <pre class="hb-code-pre">```gloss
+\num 1
+\ex བོད་སྐད་དུ།
+\gla bod skad du
+\glb Tibet language LOC
+\glc 藏 語 {於（位格）}
+\ft 用藏語說。
+\src 寫本卷一
+```</pre>
+              </div>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">5.3 從 Obsidian 讀書筆記到 LaTeX 論文的一鍵工作流</div>
+              <ul>
+                <li><strong>第一步（筆記與對勘）</strong>：在「Markdown 筆記」分頁閱讀與整理 Obsidian 筆記，善用 <code>[[雙鏈]]</code>、右側大綱／反向連結與 <code>```gloss</code> 區塊。</li>
+                <li><strong>第二步（HMST 體例預檢）</strong>：點擊工具列「校對」，直接把目前筆記送入「格式校對」分頁，以 HMST 規則掃描藏／梵轉寫與引文格式。</li>
+                <li><strong>第三步（一鍵轉 LaTeX）</strong>：點擊「轉 LaTeX」，自動將 <code># / ##</code> 標題轉成 <code>\section / \subsection</code>、把藏／梵／西夏文自動包上 <code>\tib{}</code> / <code>\skt{}</code> / <code>\tangut{}</code> 並轉義 <code>&amp; % # _</code>，立即按 <code>⌘S</code> 生成 PDF。</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- CHAPTER 6: TROUBLESHOOTING & SYNC -->
+          <div class="hb-chapter" id="ch-debug">
+            <h2 class="hb-chapter-title">六、常見報錯速查表與雙機雲端同步 SOP</h2>
+            <p class="hb-chapter-lead">快速對應 LaTeX 編譯器常見錯誤訊息的修復方案，與 MacBook / Mac Mini 雙機雲端同步防衝突原則。</p>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">6.1 LaTeX 十大常見報錯排查表</div>
+              <table class="hb-table">
+                <thead><tr><th style="width:30%;">編譯器報錯訊息</th><th style="width:32%;">真正原因</th><th style="width:38%;">快速修正方式</th></tr></thead>
+                <tbody>
+                  <tr><td><code>Undefined control sequence</code></td><td>指令拼錯（如 <code>\tbi{}</code>）或漏載套件</td><td>核對拼寫；若用 <code>\toprule</code> 請確認導言區有 <code>\usepackage{booktabs}</code>。</td></tr>
+                  <tr><td><code>Misplaced alignment tab character &amp;</code></td><td>正文中直接寫了未轉義的 <code>&amp;</code>（如 R&amp;D）</td><td>改成 <code>\&amp;</code>；或在表格中檢查是否多打了 <code>&amp;</code>。</td></tr>
+                  <tr><td><code>Missing $ inserted</code></td><td>正文出現未轉義的底線 <code>_</code> 或 <code>^</code>（如檔名 <code>ch_01</code>）</td><td>正文底線改成 <code>\_</code>；若是公式請包在 <code>$...$</code> 中。</td></tr>
+                  <tr><td><code>Runaway argument / File ended while scanning</code></td><td>某個指令的大括號 <code>{</code> 忘了補右括號 <code>}</code></td><td>從報錯行往上找最近的 <code>\footnote{</code>、<code>\tib{</code> 或 <code>\section{</code> 補上 <code>}</code>。</td></tr>
+                  <tr><td><code>\begin{...} ended by \end{...}</code></td><td>環境起迄名稱不對稱或漏寫 <code>\end{...}</code></td><td>檢查 <code>itemize</code> / <code>tabular</code> / <code>figure</code> 是否成對閉合。</td></tr>
+                  <tr><td><code>Font ... cannot be found</code></td><td>本機未安裝導言區指定的字體名稱</td><td>點擊右上角「⋯ → 系統與字體診斷 (Doctor)」確認已安裝字體清單。</td></tr>
+                  <tr><td>PDF 出現 <code>??</code> 或目錄空白</td><td>「快速單輪」只編一次，尚未更新交叉引用</td><td>編譯模式切回「完整編譯（latexmk）」按 <code>⌘S</code> 跑完整雙輪即可。</td></tr>
+                  <tr><td>PDF 出現方塊字 / 藏文斷裂</td><td>使用了不支援 HarfBuzz 的引擎或未包語種巨集</td><td>確認引擎選 <strong>LuaLaTeX</strong>，並用 <code>\tib{}</code> / <code>\tangut{}</code> 包住文字。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hb-sec">
+              <div class="hb-sec-title">6.2 MacBook ↔ Mac Mini 雙機雲端同步黃金守則</div>
+              <ul>
+                <li><strong>開工先拉取（Pull）</strong>：切換到另一台電腦時，在 LipiTeX 點擊「拉取」（或 Obsidian 啟動自動 Pull），先拿到最新雲端版本再開始編輯。</li>
+                <li><strong>完工即推送（Save &amp; Sync）</strong>：修改完成按 <code>⌘S</code>（LipiTeX 會自動儲存、commit、<code>git pull --rebase</code> 再 push），減少雙機分叉。</li>
+                <li><strong>使用 Rebase 而非 Merge</strong>：在 Obsidian Git 設定中將 Pull 策略設為 <strong>Rebase</strong>，提交歷史保持乾淨線性。</li>
+                <li><strong>忽略本機介面狀態檔</strong>：<code>.gitignore</code> 務必排除 <code>.DS_Store</code>、<code>.trash/</code>、<code>.obsidian/workspace.json</code> 與 <code>workspace-mobile.json</code>，避免兩台 Mac 開不同分頁就發生無意義衝突。</li>
+                <li><strong>若真的遇到 Git 衝突</strong>：不要慌，備份剛改的單一檔案後執行 <code>git rebase --abort</code> → <code>git pull</code> → 再貼回修改並推送即可。</li>
+              </ul>
+            </div>
+          </div>
         </div>
       </div>
     </div>
     <div class="dlg-foot">
-      <button class="btn primary" onclick="document.getElementById('guideModal').close()">開始使用</button>
+      <span id="hbFooterHint" class="label-muted" style="margin-right:auto;">支援全書關鍵字搜尋；範例代碼可一鍵複製或直接插入 LaTeX 編輯器。</span>
+      <button class="btn primary" onclick="document.getElementById('guideModal').close()">關閉手冊</button>
     </div>
   </dialog>
 
@@ -3122,7 +3618,75 @@
     // ---------- Overflow Menu ----------
     $("moreMenuBtn").onclick = (e) => { e.stopPropagation(); $("moreMenu").classList.toggle("open"); };
     document.addEventListener("click", () => $("moreMenu").classList.remove("open"));
-    $("guideBtn").onclick = () => openDialogSafe($("guideModal"));
+    $("guideBtn").onclick = () => {
+      openDialogSafe($("guideModal"));
+      $("guideSearchInput")?.focus();
+    };
+
+    // ---------- Comprehensive LaTeX & LipiTeX Handbook Navigation, Search & Copy/Insert ----------
+    function switchHandbookChapter(chId) {
+      $("hbContent")?.classList.remove("searching");
+      if ($("guideSearchInput")) $("guideSearchInput").value = "";
+      document.querySelectorAll(".hb-sec").forEach((s) => s.classList.remove("hb-hidden"));
+      if ($("hbEmpty")) $("hbEmpty").style.display = "none";
+      document.querySelectorAll(".hb-nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.hbCh === chId));
+      document.querySelectorAll(".hb-chapter").forEach((c) => {
+        c.style.display = "";
+        c.classList.toggle("active", c.id === chId);
+      });
+      if ($("hbContent")) $("hbContent").scrollTop = 0;
+    }
+    document.querySelectorAll(".hb-nav-btn").forEach((b) => {
+      b.onclick = () => switchHandbookChapter(b.dataset.hbCh);
+    });
+    if ($("guideSearchInput")) {
+      $("guideSearchInput").oninput = () => {
+        const q = $("guideSearchInput").value.trim().toLowerCase();
+        const content = $("hbContent");
+        if (!q) {
+          const activeBtn = document.querySelector(".hb-nav-btn.active");
+          switchHandbookChapter(activeBtn ? activeBtn.dataset.hbCh : "ch-basics");
+          return;
+        }
+        content?.classList.add("searching");
+        let hits = 0;
+        document.querySelectorAll(".hb-chapter").forEach((ch) => {
+          let chHits = 0;
+          ch.querySelectorAll(".hb-sec").forEach((sec) => {
+            const matched = sec.textContent.toLowerCase().includes(q);
+            sec.classList.toggle("hb-hidden", !matched);
+            if (matched) { chHits++; hits++; }
+          });
+          ch.style.display = chHits > 0 ? "flex" : "none";
+        });
+        if ($("hbEmpty")) $("hbEmpty").style.display = hits === 0 ? "block" : "none";
+      };
+    }
+    document.querySelectorAll(".hb-copy-btn").forEach((btn) => {
+      btn.onclick = async () => {
+        const pre = btn.closest(".hb-code-wrap")?.querySelector(".hb-code-pre");
+        if (!pre) return;
+        try {
+          await navigator.clipboard.writeText(pre.textContent);
+          const orig = btn.textContent;
+          btn.textContent = "已複製";
+          setTimeout(() => { btn.textContent = orig; }, 1200);
+          setStatus("已複製手冊範例代碼至剪貼簿。", "st-ok");
+        } catch (_) {}
+      };
+    });
+    document.querySelectorAll(".hb-insert-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const pre = btn.closest(".hb-code-wrap")?.querySelector(".hb-code-pre");
+        if (!pre) return;
+        const snippet = pre.textContent;
+        $("guideModal").close();
+        if (state.view !== "tex") switchView("tex");
+        const sel = getTexSelection();
+        replaceTexRange(snippet, sel.from, sel.to, sel.from, sel.from + snippet.length);
+        setStatus("已將手冊範例代碼插入至 LaTeX 編輯器游標處。", "st-ok");
+      };
+    });
     $("newPaperBtn").onclick = () => { $("moreMenu").classList.remove("open"); openDialogSafe($("wizardModal")); };
     $("brandHomeBtn").onclick = () => switchView("home");
     $("toggleProofTocBtn").onclick = () => $("proofTocPane").classList.toggle("open");
