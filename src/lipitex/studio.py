@@ -35,6 +35,8 @@ from lipitex.translit import hk_to_iast, wylie_to_tibetan
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE_DIR = PROJECT_ROOT / "data" / "workspace"
+SCRATCH_DIR = PROJECT_ROOT / "data" / "scratch"
+LOCAL_PAPERS_DIR = PROJECT_ROOT / "data" / "papers"
 STUDIO_CONFIG_PATH = PROJECT_ROOT / "data" / "studio_config.json"
 TEMPLATES_DIR = PROJECT_ROOT / "templates"
 ASSETS_DIR = PROJECT_ROOT / "assets"
@@ -76,6 +78,49 @@ def set_active_workspace(folder_path: str) -> Path:
     cfg.pop("defaultProfile", None)
     save_studio_config(cfg)
     return p
+
+
+def _slugify_paper_folder(title: str) -> str:
+    """Create a filesystem-safe folder name for a newly created paper workspace."""
+    cleaned = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", (title or "").strip())
+    cleaned = re.sub(r"\s+", "-", cleaned).strip(" .-_")
+    if len(cleaned) > 48:
+        cleaned = cleaned[:48].rstrip(" .-_")
+    if not cleaned:
+        cleaned = f"paper-{time.strftime('%Y%m%d-%H%M%S')}"
+    return cleaned
+
+
+def create_new_paper_workspace(
+    title: str,
+    content: str,
+    *,
+    style: str = "hmst-zh",
+    base_dir: Optional[Path] = None,
+) -> Path:
+    """Create an isolated folder with main.tex for a new paper and switch active workspace to it."""
+    if base_dir is not None:
+        parent = Path(base_dir).expanduser().resolve()
+    else:
+        user_papers = Path.home() / "Documents" / "LipiTeX-Papers" / "papers"
+        parent = user_papers if user_papers.is_dir() else LOCAL_PAPERS_DIR
+    parent.mkdir(parents=True, exist_ok=True)
+
+    base_slug = _slugify_paper_folder(title)
+    target = parent / base_slug
+    suffix = 2
+    while target.exists():
+        target = parent / f"{base_slug}-{suffix}"
+        suffix += 1
+
+    target.mkdir(parents=True, exist_ok=False)
+    (target / "main.tex").write_text(content, encoding="utf-8")
+    set_active_workspace(str(target))
+    cfg = load_studio_config()
+    if style in ("hmst-en", "hmst-zh"):
+        cfg["defaultProfile"] = style
+        save_studio_config(cfg)
+    return target
 
 
 def _extract_workspace_title(ws_dir: Path) -> str:
@@ -307,12 +352,12 @@ def list_discovered_workspaces() -> Dict[str, Any]:
             if p.resolve() != WORKSPACE_DIR.resolve():
                 _add(p, builtin=False)
 
-    # 3. Auto-discover paper folders inside ~/Documents/LipiTeX-Papers/papers
-    papers_root = Path.home() / "Documents" / "LipiTeX-Papers" / "papers"
-    if papers_root.is_dir():
-        for child in sorted(papers_root.iterdir()):
-            if child.is_dir() and not child.name.startswith(".") and any(child.glob("*.tex")):
-                _add(child, builtin=False)
+    # 3. Auto-discover paper folders inside ~/Documents/LipiTeX-Papers/papers and data/papers
+    for papers_root in (Path.home() / "Documents" / "LipiTeX-Papers" / "papers", LOCAL_PAPERS_DIR):
+        if papers_root.is_dir():
+            for child in sorted(papers_root.iterdir()):
+                if child.is_dir() and not child.name.startswith(".") and any(child.glob("*.tex")):
+                    _add(child, builtin=False)
 
     # 4. Bundled default workspace last
     WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
@@ -855,6 +900,38 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 self._send_json(list_workspace_tex_files(ws_dir))
                 return
 
+            if path == "/api/workspace/new":
+                body = self._read_json()
+                title = str(body.get("title", "")).strip() or "Untitled Paper"
+                style = str(body.get("style", "hmst-zh"))
+                if style not in ("hmst-en", "hmst-zh"):
+                    style = "hmst-zh"
+                raw_content = str(body.get("content", ""))
+                if "\\documentclass" in raw_content:
+                    tex_content = raw_content
+                else:
+                    tex_content = wrap_plain_text_to_tex(
+                        raw_content,
+                        title=title,
+                        author=str(body.get("author", "")),
+                        affiliation=str(body.get("affiliation", "")),
+                        abstract=str(body.get("abstract", "")),
+                        style=style,
+                    )
+                try:
+                    new_ws = create_new_paper_workspace(title, tex_content, style=style)
+                    self._send_json(
+                        {
+                            "ok": True,
+                            "path": str(new_ws),
+                            "content": tex_content,
+                            "meta": list_workspace_tex_files(new_ws),
+                        }
+                    )
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
             if path == "/api/workspace":
                 body = self._read_json()
                 folder = str(body.get("path", "")).strip()
@@ -937,7 +1014,10 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 return
 
             if path == "/api/pdf":
-                pdf_path = get_workspace_dir() / "main.pdf"
+                qs = parse_qs(parsed.query)
+                is_scratch = (qs.get("scratch") or [""])[0] in ("1", "true", "yes")
+                pdf_dir = SCRATCH_DIR if is_scratch else get_workspace_dir()
+                pdf_path = pdf_dir / "main.pdf"
                 if not pdf_path.is_file():
                     self.send_error(HTTPStatus.NOT_FOUND, "No PDF built yet.")
                     return
@@ -1036,6 +1116,38 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 self._send_json({"result": result})
                 return
 
+            if path == "/api/workspace/new":
+                body = self._read_json()
+                title = str(body.get("title", "")).strip() or "Untitled Paper"
+                style = str(body.get("style", "hmst-zh"))
+                if style not in ("hmst-en", "hmst-zh"):
+                    style = "hmst-zh"
+                raw_content = str(body.get("content", ""))
+                if "\\documentclass" in raw_content:
+                    tex_content = raw_content
+                else:
+                    tex_content = wrap_plain_text_to_tex(
+                        raw_content,
+                        title=title,
+                        author=str(body.get("author", "")),
+                        affiliation=str(body.get("affiliation", "")),
+                        abstract=str(body.get("abstract", "")),
+                        style=style,
+                    )
+                try:
+                    new_ws = create_new_paper_workspace(title, tex_content, style=style)
+                    self._send_json(
+                        {
+                            "ok": True,
+                            "path": str(new_ws),
+                            "content": tex_content,
+                            "meta": list_workspace_tex_files(new_ws),
+                        }
+                    )
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
             if path == "/api/workspace":
                 body = self._read_json()
                 folder = str(body.get("path", "")).strip()
@@ -1108,12 +1220,23 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 content = str(body.get("content", ""))
                 engine = str(body.get("engine", "lualatex"))
                 rel_file = str(body.get("file", "main.tex"))
-                main_tex = _ensure_workspace()
-                ws_dir = get_workspace_dir()
+                is_scratch = bool(body.get("scratch", False))
                 try:
-                    target = _safe_workspace_file(ws_dir, rel_file)
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_text(content, encoding="utf-8")
+                    if is_scratch:
+                        SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
+                        ws_dir = SCRATCH_DIR
+                        main_tex = SCRATCH_DIR / "main.tex"
+                        # Clear stale PDF from any previous scratch draft before compiling
+                        old_pdf = SCRATCH_DIR / "main.pdf"
+                        if old_pdf.is_file():
+                            old_pdf.unlink()
+                        main_tex.write_text(content, encoding="utf-8")
+                    else:
+                        main_tex = _ensure_workspace()
+                        ws_dir = get_workspace_dir()
+                        target = _safe_workspace_file(ws_dir, rel_file)
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_text(content, encoding="utf-8")
                     res = build_tex(main_tex, engine=engine, output_dir=ws_dir, use_latexmk=True)
                     log_tail = ""
                     if res.log_path and res.log_path.is_file():

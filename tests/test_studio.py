@@ -9,6 +9,7 @@ from http.server import ThreadingHTTPServer
 from lipitex.studio import (
     compute_code_mtime_ms,
     create_handler,
+    create_new_paper_workspace,
     diagnose_build_log,
     sync_workspace_git,
     wrap_plain_text_to_tex,
@@ -211,6 +212,51 @@ class TestStudioServer(unittest.TestCase):
                 check=True,
             ).stdout
             self.assertIn("docs(lipitex): save main.tex", log)
+
+    def test_new_paper_workspace_isolation(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        import lipitex.studio as studio_mod
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = root / "studio_config.json"
+            old_ws = root / "old_thesis"
+            old_ws.mkdir()
+            (old_ws / "main.tex").write_text("% ORIGINAL THESIS\n", encoding="utf-8")
+            (old_ws / "main.pdf").write_bytes(b"%PDF-1.4 old")
+
+            with mock.patch.object(studio_mod, "STUDIO_CONFIG_PATH", cfg_path):
+                studio_mod.set_active_workspace(str(old_ws))
+                new_dir = create_new_paper_workspace(
+                    "New Philology Paper",
+                    "\\documentclass{lipitex-article}\n\\begin{document}\nHello.\n\\end{document}\n",
+                    style="hmst-zh",
+                    base_dir=root / "papers",
+                )
+                self.assertTrue(new_dir.is_dir())
+                self.assertNotEqual(new_dir.resolve(), old_ws.resolve())
+                self.assertTrue((new_dir / "main.tex").is_file())
+                self.assertFalse((new_dir / "main.pdf").exists())
+                meta = studio_mod.list_workspace_tex_files(new_dir)
+                self.assertEqual(len(meta["files"]), 1)
+                self.assertFalse(meta["hasPdf"])
+                self.assertEqual(meta["defaultProfile"], "hmst-zh")
+                # Ensure old workspace remains completely untouched
+                self.assertEqual((old_ws / "main.tex").read_text(encoding="utf-8"), "% ORIGINAL THESIS\n")
+                self.assertTrue((old_ws / "main.pdf").is_file())
+
+                # Creating a second paper with the same title gets a unique suffix
+                new_dir_2 = create_new_paper_workspace(
+                    "New Philology Paper",
+                    "\\documentclass{lipitex-article}\n\\begin{document}\nSecond.\n\\end{document}\n",
+                    style="hmst-en",
+                    base_dir=root / "papers",
+                )
+                self.assertNotEqual(new_dir_2.resolve(), new_dir.resolve())
+                self.assertTrue(new_dir_2.name.endswith("-2"))
 
 
 if __name__ == "__main__":
