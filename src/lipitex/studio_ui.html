@@ -942,6 +942,40 @@
       transition: all 0.12s var(--ease);
     }
     .fmt-btn:hover { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+    .fmt-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+    .fmt-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border-strong);
+      margin: 0 2px;
+    }
+    .painter-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      background: var(--accent-soft);
+      border-bottom: 1px solid rgba(0, 113, 227, 0.2);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 550;
+      flex-shrink: 0;
+    }
+    .painter-banner.show { display: flex; }
+    .painter-code {
+      font-family: var(--font-mono);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(0, 113, 227, 0.25);
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--ink);
+    }
 
     .tex-workspace {
       flex: 1;
@@ -1042,6 +1076,10 @@
     textarea#texEditor.dark {
       background: #161b26;
       color: #e6edf7;
+    }
+    textarea#texEditor.painting {
+      cursor: crosshair;
+      box-shadow: inset 0 0 0 2px var(--accent-ring);
     }
 
     /* =====================================================================
@@ -1772,16 +1810,29 @@
           論文目錄
         </button>
 
-        <div class="fmt-group" title="就像 Word 一樣：選取文字後點擊即可套用格式，完全免背 LaTeX 語法">
-          <select id="veStyleSelect" style="border:none;background:transparent;font-size:12px;font-weight:550;color:var(--ink);padding:3px 6px;" title="段落樣式">
+        <div class="fmt-group" title="就像 Word 一樣：選取文字後點擊格式即自動生成 LaTeX 代碼；或用格式刷吸取現有格式套用到其他文字">
+          <button id="formatPainterBtn" class="fmt-btn" title="格式刷：將游標放在已套用格式（如 \textbf{}、\textit{}、\tib{}、\section{}）的文字中點擊吸取，再拖選其他文字即可自動套用（雙擊鎖定連續刷）">🖌️ 格式刷</button>
+          <span class="fmt-sep" aria-hidden="true"></span>
+          <select id="veStyleSelect" style="border:none;background:transparent;font-size:12px;font-weight:550;color:var(--ink);padding:3px 6px;" title="選取文字或停在該行切換標題層級">
             <option value="p">正文段落</option>
-            <option value="h2">章節標題</option>
-            <option value="h3">小節標題</option>
+            <option value="h1">標題一 (\section)</option>
+            <option value="h2">標題二 (\subsection)</option>
+            <option value="h3">標題三 (\subsubsection)</option>
           </select>
-          <button class="fmt-btn" data-ve-cmd="bold" data-wrap="\textbf{" data-end="}" data-placeholder="粗體文字" title="粗體 (⌘B)"><strong>B</strong></button>
-          <button class="fmt-btn" data-ve-cmd="italic" data-wrap="\textit{" data-end="}" data-placeholder="斜體文字" title="斜體 (⌘I)"><em>I</em></button>
-          <button class="fmt-btn" data-ve-cmd="footnote" data-wrap="\footnote{" data-end="}" data-placeholder="腳註內容" title="插入腳註（Word 模式會以藍色註腳徽章顯示）">插入腳註</button>
-          <button class="fmt-btn" data-ve-cmd="quote" data-wrap="\begin{quote}\n" data-end="\n\end{quote}" data-placeholder="引文段落" title="引文段落">引文</button>
+          <span class="fmt-sep" aria-hidden="true"></span>
+          <button class="fmt-btn" data-wrap="\textbf{" data-end="}" data-placeholder="粗體文字" title="粗體 \textbf{} (⌘B)"><strong>B</strong></button>
+          <button class="fmt-btn" data-wrap="\textit{" data-end="}" data-placeholder="斜體文字" title="斜體 \textit{} (⌘I)"><em>I</em></button>
+          <button class="fmt-btn" data-wrap="\underline{" data-end="}" data-placeholder="底線文字" title="底線 \underline{} (⌘U)"><u>U</u></button>
+          <button class="fmt-btn" data-wrap="\textsc{" data-end="}" data-placeholder="Small Caps" title="小型大寫 \textsc{}（HMST 作者與書名規範）">SC</button>
+          <span class="fmt-sep" aria-hidden="true"></span>
+          <button class="fmt-btn" data-wrap="\footnote{" data-end="}" data-placeholder="腳註內容" title="選中文字或直接插入腳註 \footnote{}">腳註</button>
+          <button class="fmt-btn" data-wrap="\begin{quote}\n" data-end="\n\end{quote}" data-placeholder="引文段落" title="引文段落 \begin{quote}">引文</button>
+          <button id="fmtListBtn" class="fmt-btn" title="將選中各行轉為項目清單 \begin{itemize}">清單</button>
+          <span class="fmt-sep" aria-hidden="true"></span>
+          <button class="fmt-btn" data-wrap="\tib{" data-end="}" data-placeholder="བོད་ཡིག" title="選中文字包成藏文 \tib{}">藏</button>
+          <button class="fmt-btn" data-wrap="\tangut{" data-end="}" data-placeholder="𗼇𗟲" title="選中文字包成西夏文 \tangut{}">夏</button>
+          <button class="fmt-btn" data-wrap="\skt{" data-end="}" data-placeholder="संस्कृतम्" title="選中文字包成梵文天城文 \skt{}">梵</button>
+          <button class="fmt-btn" data-wrap="\iast{" data-end="}" data-placeholder="prajñā" title="選中文字包成梵文轉寫 \iast{}">IAST</button>
         </div>
 
         <button id="openInserterBtn" class="btn soft pill sm">
@@ -1819,22 +1870,20 @@
       </aside>
 
       <div class="tex-split">
-        <!-- Editor Card (Word Visual Mode + Raw LaTeX Source Toggle) -->
+        <!-- Direct Full-Source LaTeX Editor (No Folding, Word-Style Format Toolbar & Painter) -->
         <div class="card-pane">
           <div class="pane-bar">
             <div class="group-row">
-              <div class="seg-toggle" title="新手推薦「Word 視覺模式」：所見即所得，不用看 LaTeX 語法">
-                <button id="editVisualBtn" class="seg-btn active">Word 視覺模式</button>
-                <button id="editSourceBtn" class="seg-btn">LaTeX 原始碼</button>
-              </div>
+              <strong style="font-size:12.5px;font-weight:650;color:var(--ink);">LaTeX 編輯區</strong>
               <span class="label-muted" id="texFileLabel">main.tex</span>
             </div>
             <span class="label-muted" id="scriptStats">偵測語種中…</span>
           </div>
-          <div id="visualEditor" class="visual-editor active">
-            <div id="vePaper" class="ve-paper" contenteditable="true" spellcheck="false"></div>
+          <div id="painterBanner" class="painter-banner">
+            <span id="painterBannerText">🖌️ 格式刷已啟用：拖選文字即可自動生成對應 LaTeX 代碼（按 Esc 退出）</span>
+            <button id="cancelPainterBtn" class="btn sm ghost" style="color:var(--accent);">結束格式刷</button>
           </div>
-          <textarea id="texEditor" style="display:none;" spellcheck="false" placeholder="在這裡撰寫論文。可使用上方「插入多語／學術標記」按鈕自動生成藏文、梵文、西夏文與校勘腳註！"></textarea>
+          <textarea id="texEditor" spellcheck="false" placeholder="在這裡直接撰寫論文，全部原始碼完整顯示不折疊。選取文字後點上方格式按鈕或用「🖌️ 格式刷」，即會自動生成對應 LaTeX 代碼！"></textarea>
         </div>
 
         <!-- Live PDF Preview Card -->
@@ -2107,8 +2156,8 @@
       lastLog: "尚未執行編譯。",
       lastHints: [],
       darkEditor: false,
-      editMode: "visual", // "visual" (Word-like) | "source" (Raw LaTeX)
-      visualDirty: false,
+      editMode: "source",
+      painter: null, // { prefix, suffix, label, sticky }
       insKind: "auto",
       insSnippet: "",
       pdfUrl: "",
@@ -2210,10 +2259,8 @@
         pushUndo(state.content);
       }
       state.content = newContent;
-      state.visualDirty = false;
       $("proofInput").value = newContent;
       $("texEditor").value = newContent;
-      if (state.editMode === "visual") renderVisualEditor();
       updateNoviceBanner();
       renderOutline();
       if (relint) runLint();
@@ -2287,10 +2334,6 @@
     }
 
     function switchView(viewName) {
-      if (state.view === "tex" && state.editMode === "visual" && state.visualDirty) {
-        syncVisualToContent({ immediate: true });
-        if (viewName === "proof") runLint();
-      }
       state.view = viewName;
       document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
@@ -2299,7 +2342,7 @@
       if (viewName === "home") loadWorkspacesHome();
       if (viewName === "lexicon") renderLexiconTable();
       if (viewName === "tex") {
-        if (state.editMode === "visual") renderVisualEditor();
+        $("texEditor").value = state.content;
         renderOutline();
       }
       if (viewName === "proof") renderOutline();
@@ -3161,11 +3204,7 @@
     };
     $("insApplyBtn").onclick = () => {
       if (state.insSnippet) {
-        if (state.view === "tex" && state.editMode === "visual") {
-          insertSnippetIntoVisual(state.insSnippet);
-        } else {
-          insertAtTexCursor(state.insSnippet);
-        }
+        insertAtTexCursor(state.insSnippet);
       }
       $("inserterModal").close();
     };
@@ -4198,266 +4237,262 @@
       });
     }
 
-    function setEditMode(mode) {
-      if (state.editMode === "visual" && mode === "source" && state.visualDirty) {
-        syncVisualToContent({ immediate: true });
-      }
-      state.editMode = mode;
-      $("editVisualBtn").classList.toggle("active", mode === "visual");
-      $("editSourceBtn").classList.toggle("active", mode === "source");
-      $("visualEditor").classList.toggle("active", mode === "visual");
-      $("texEditor").style.display = mode === "source" ? "block" : "none";
-      $("editorThemeBtn").style.display = mode === "source" ? "inline-flex" : "none";
-      if (mode === "visual") {
-        state.visualDirty = false;
-        renderVisualEditor();
+    // =====================================================================
+    // Word-Style Direct LaTeX Formatting Toolbar & Format Painter (格式刷)
+    // =====================================================================
+    const PAINTABLE_CMDS = new Set([
+      "textbf", "textit", "underline", "textsc", "emph",
+      "section", "subsection", "subsubsection", "thesischapter", "thesissubsection",
+      "tib", "tangut", "xixia", "skt", "iast", "zh", "ipa", "phon", "phonem", "ru", "de", "en",
+      "hmsttitle", "hmstterm", "meaningq", "recon", "folio", "footnote", "parnote", "appnote",
+    ]);
+
+    function setPainterState(painter) {
+      state.painter = painter;
+      const btn = $("formatPainterBtn");
+      const banner = $("painterBanner");
+      const ed = $("texEditor");
+      if (painter) {
+        btn.classList.add("active");
+        btn.textContent = painter.sticky ? "🖌️ 連續格式刷" : "🖌️ 格式刷中";
+        ed.classList.add("painting");
+        $("painterBannerText").innerHTML =
+          `🖌️ ${painter.sticky ? "連續格式刷" : "格式刷"}已吸取 <span class="painter-code">${escapeHtml(painter.label)}</span> — 直接拖選文字即可自動生成代碼（按 Esc 結束）`;
+        banner.classList.add("show");
       } else {
-        $("texEditor").value = state.content;
-        $("texEditor").focus();
+        btn.classList.remove("active");
+        btn.textContent = "🖌️ 格式刷";
+        ed.classList.remove("painting");
+        banner.classList.remove("show");
       }
     }
-    $("editVisualBtn").onclick = () => setEditMode("visual");
-    $("editSourceBtn").onclick = () => setEditMode("source");
-    $("editorThemeBtn").style.display = "none";
 
-    // Capture selection inside visual paper before toolbar/modal steals focus
-    function saveVisualSelection() {
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0 && $("vePaper").contains(sel.anchorNode)) {
-        savedVisualRange = sel.getRangeAt(0).cloneRange();
-        // Sync style dropdown with active block tag
-        let node = sel.anchorNode;
-        while (node && node !== $("vePaper") && node.parentNode !== $("vePaper")) {
-          node = node.parentNode;
+    function applyTexFormat(wrap, endTag, placeholder = "", { toggle = true } = {}) {
+      const ed = $("texEditor");
+      const scrollTop = ed.scrollTop;
+      const val = ed.value;
+      const start = ed.selectionStart;
+      const end = ed.selectionEnd;
+      const sel = val.slice(start, end);
+
+      // Smart toggle unwrap when clicking the same inline format twice
+      if (toggle && wrap && endTag && !wrap.includes("\n")) {
+        if (sel.startsWith(wrap) && sel.endsWith(endTag) && sel.length >= wrap.length + endTag.length) {
+          const inner = sel.slice(wrap.length, sel.length - endTag.length);
+          ed.setRangeText(inner, start, end, "select");
+          setDocumentContent(ed.value, { pushHistory: true, relint: false });
+          ed.scrollTop = scrollTop;
+          ed.focus();
+          return;
         }
-        if (node && node.tagName) {
-          const t = node.tagName.toLowerCase();
-          if (["p", "h2", "h3"].includes(t)) $("veStyleSelect").value = t;
+        if (
+          start >= wrap.length &&
+          val.slice(start - wrap.length, start) === wrap &&
+          val.slice(end, end + endTag.length) === endTag
+        ) {
+          ed.setRangeText(sel, start - wrap.length, end + endTag.length, "select");
+          setDocumentContent(ed.value, { pushHistory: true, relint: false });
+          ed.scrollTop = scrollTop;
+          ed.focus();
+          return;
         }
       }
+
+      const inner = sel || placeholder || "";
+      const inserted = wrap + inner + endTag;
+      ed.setRangeText(inserted, start, end, "end");
+      // Keep the inner text selected so the user can chain B + I or type over placeholder
+      ed.setSelectionRange(start + wrap.length, start + wrap.length + inner.length);
+      setDocumentContent(ed.value, { pushHistory: true, relint: false });
+      ed.scrollTop = scrollTop;
+      ed.focus();
     }
-    // Zero-click live script auto-detection directly inside Word Visual Mode (#vePaper)
-    let isComposingVisual = false;
 
-    function announceVisualAutoScript(rawText) {
-      if (!$("autoScriptTagChk")?.checked || !rawText) return;
-      const { detected } = autoTagMultilingualText(rawText, { includeIastAndRu: true });
-      if (detected.length) {
-        setStatus(`✨ 已直接自動感應：${detected.join("、")}（無需開彈窗，存檔與排版會自動生成 LaTeX）`, "st-ok");
+    function detectFormatAtCursor(text, selStart, selEnd) {
+      // Find all enclosing \cmd{...} wrappers around [selStart, selEnd] (supports nested formats like \textbf{\textit{...}})
+      const wrappers = [];
+      let pos = selStart;
+
+      // Also check if the user directly selected a full "\cmd{...}" span
+      const selected = text.slice(selStart, selEnd).trim();
+      if (selected.startsWith("\\") && selected.endsWith("}")) {
+        const outer = [];
+        let cur = selected;
+        while (cur.startsWith("\\") && cur.endsWith("}")) {
+          const m = cur.match(/^\\([A-Za-z]+)\{([\s\S]*)\}$/);
+          if (!m || !PAINTABLE_CMDS.has(m[1])) break;
+          // Ensure matching closing brace is actually at the very end
+          const br = readBracedArg(cur, cur.indexOf("{"));
+          if (!br || br.end !== cur.length) break;
+          outer.push(m[1]);
+          cur = br.text;
+        }
+        if (outer.length) {
+          const prefix = outer.map((c) => `\\${c}{`).join("");
+          const suffix = "}".repeat(outer.length);
+          return { prefix, suffix, label: `${prefix}…${suffix}` };
+        }
       }
+
+      // Scan backward from cursor for enclosing \cmd{...}
+      const winStart = Math.max(0, pos - 600);
+      let scan = pos;
+      let depth = 0;
+      while (scan > winStart) {
+        scan -= 1;
+        const ch = text[scan];
+        if (ch === "}" && text[scan - 1] !== "\\") {
+          depth += 1;
+        } else if (ch === "{" && text[scan - 1] !== "\\") {
+          if (depth > 0) {
+            depth -= 1;
+          } else {
+            // Check command name immediately before '{'
+            const br = readBracedArg(text, scan);
+            const before = text.slice(Math.max(0, scan - 40), scan);
+            const m = before.match(/\\([A-Za-z]+)$/);
+            if (m && PAINTABLE_CMDS.has(m[1]) && br && br.end >= selEnd) {
+              wrappers.unshift(m[1]);
+              scan -= m[0].length;
+            }
+          }
+        }
+      }
+      if (!wrappers.length) return null;
+      const prefix = wrappers.map((c) => `\\${c}{`).join("");
+      const suffix = "}".repeat(wrappers.length);
+      return { prefix, suffix, label: `${prefix}…${suffix}` };
     }
 
-    $("vePaper").addEventListener("compositionstart", () => { isComposingVisual = true; });
-    $("vePaper").addEventListener("compositionend", (e) => {
-      isComposingVisual = false;
-      if (e.data) announceVisualAutoScript(e.data);
-      state.visualDirty = true;
-      scheduleVisualSync();
-    });
-    $("vePaper").addEventListener("paste", (e) => {
-      if (!$("autoScriptTagChk")?.checked) return;
-      const raw = e.clipboardData?.getData("text/plain");
-      if (!raw) return;
-      const { tagged, detected } = autoTagMultilingualText(raw, { includeIastAndRu: true });
-      if (detected.length) {
-        e.preventDefault();
-        saveVisualSelection();
-        insertSnippetIntoVisual(tagged);
-        setStatus(`✨ 貼上時已自動感應：${detected.join("、")}`, "st-ok");
-      }
-    });
-
-    $("vePaper").addEventListener("keyup", saveVisualSelection);
-    $("vePaper").addEventListener("mouseup", saveVisualSelection);
-    $("vePaper").addEventListener("input", (e) => {
-      if (!isComposingVisual && e.data) {
-        announceVisualAutoScript(e.data);
-      }
-      state.visualDirty = true;
-      scheduleVisualSync();
-    });
-
-    // Click on footnote badge or inline LaTeX chip -> open friendly editor modal
-    $("vePaper").addEventListener("click", (e) => {
-      const fn = e.target.closest(".ve-fn");
-      if (fn) {
-        e.preventDefault();
-        activeFnChip = fn;
-        $("fnModalTitle").textContent = `編輯${fn.textContent}`;
-        $("fnTextarea").value = fn.dataset.fnTex || "";
-        $("fnDeleteBtn").style.display = "inline-flex";
-        openDialogSafe($("footnoteModal"));
-        $("fnTextarea").focus();
+    function activateFormatPainter({ sticky = false } = {}) {
+      const ed = $("texEditor");
+      const fmt = detectFormatAtCursor(ed.value, ed.selectionStart, ed.selectionEnd);
+      if (!fmt) {
+        setStatus("請先將游標放在已套用格式（如 \\textbf{}、\\textit{}、\\tib{}、\\section{}）的文字中，再點「🖌️ 格式刷」吸取；或先選中文字再直接點上方格式按鈕。", "st-warn");
         return;
       }
-      const chip = e.target.closest(".ve-chip");
-      if (chip) {
-        e.preventDefault();
-        const updated = prompt("編輯此學術標記（進階 LaTeX 語法）：", chip.dataset.rawTex || "");
-        if (updated !== null) {
-          if (updated.trim() === "") chip.remove();
-          else {
-            chip.dataset.rawTex = updated;
-            chip.textContent = updated;
-          }
-          state.visualDirty = true;
-          syncVisualToContent({ immediate: true });
-        }
+      setPainterState({ ...fmt, sticky });
+      setStatus(`🖌️ 格式刷已吸取 ${fmt.label} — 拖選目標文字即可自動套用！`, "st-ok");
+    }
+
+    let painterClickTimer = null;
+    $("formatPainterBtn").onclick = () => {
+      if (state.painter) {
+        setPainterState(null);
+        setStatus("已結束格式刷。");
+        return;
       }
+      clearTimeout(painterClickTimer);
+      painterClickTimer = setTimeout(() => activateFormatPainter({ sticky: false }), 180);
+    };
+    $("formatPainterBtn").ondblclick = (e) => {
+      e.preventDefault();
+      clearTimeout(painterClickTimer);
+      activateFormatPainter({ sticky: true });
+    };
+    $("cancelPainterBtn").onclick = () => {
+      setPainterState(null);
+      setStatus("已結束格式刷。");
+    };
+
+    // Apply Format Painter automatically when dragging to select text in #texEditor
+    $("texEditor").addEventListener("mouseup", () => {
+      syncStyleDropdownFromCursor();
+      if (!state.painter) return;
+      const ed = $("texEditor");
+      if (ed.selectionStart === ed.selectionEnd) return;
+      const { prefix, suffix, label, sticky } = state.painter;
+      applyTexFormat(prefix, suffix, "", { toggle: false });
+      setStatus(`🖌️ 已自動套用 ${label}`, "st-ok");
+      if (!sticky) setPainterState(null);
     });
+    $("texEditor").addEventListener("keyup", syncStyleDropdownFromCursor);
 
-    // Footnote modal actions
-    function wrapFnSelection(prefix, suffix) {
-      const ta = $("fnTextarea");
-      const s = ta.selectionStart, e = ta.selectionEnd;
-      const sel = ta.value.slice(s, e) || "文字";
-      ta.setRangeText(prefix + sel + suffix, s, e, "select");
-      ta.focus();
-    }
-    $("fnBoldBtn").onclick = () => wrapFnSelection("\\textbf{", "}");
-    $("fnItalicBtn").onclick = () => wrapFnSelection("\\textit{", "}");
-
-    $("fnSaveBtn").onclick = () => {
-      const txt = $("fnTextarea").value.trim();
-      if (activeFnChip) {
-        if (txt) {
-          activeFnChip.dataset.fnTex = txt;
-          activeFnChip.title = txt.slice(0, 80);
-        } else {
-          activeFnChip.remove();
-        }
-      } else if (txt) {
-        const chip = document.createElement("span");
-        chip.className = "ve-fn";
-        chip.contentEditable = "false";
-        chip.dataset.fnTex = txt;
-        chip.title = txt.slice(0, 80);
-        chip.textContent = "註";
-        insertNodeIntoVisual(chip);
-      }
-      renumberVisualFootnotes();
-      state.visualDirty = true;
-      syncVisualToContent({ immediate: true });
-      $("footnoteModal").close();
-    };
-    $("fnDeleteBtn").onclick = () => {
-      if (activeFnChip) {
-        activeFnChip.remove();
-        renumberVisualFootnotes();
-        state.visualDirty = true;
-        syncVisualToContent({ immediate: true });
-      }
-      $("footnoteModal").close();
-    };
-
-    function insertNodeIntoVisual(node) {
-      const paper = $("vePaper");
-      paper.focus();
-      const sel = window.getSelection();
-      if (savedVisualRange && paper.contains(savedVisualRange.startContainer)) {
-        sel.removeAllRanges();
-        sel.addRange(savedVisualRange);
-      }
-      if (sel && sel.rangeCount > 0 && paper.contains(sel.anchorNode)) {
-        const range = sel.getRangeAt(0);
-        range.deleteContents();
-        range.insertNode(node);
-        range.setStartAfter(node);
-        range.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      } else {
-        let lastP = paper.querySelector("p:last-of-type");
-        if (!lastP) {
-          lastP = document.createElement("p");
-          paper.appendChild(lastP);
-        }
-        lastP.appendChild(node);
-      }
-      state.visualDirty = true;
-      syncVisualToContent({ immediate: true });
+    function syncStyleDropdownFromCursor() {
+      const ed = $("texEditor");
+      const val = ed.value;
+      const pos = ed.selectionStart;
+      const lineStart = val.lastIndexOf("\n", pos - 1) + 1;
+      const lineEnd = val.indexOf("\n", pos);
+      const line = val.slice(lineStart, lineEnd === -1 ? val.length : lineEnd).trim();
+      if (/^\\section\{/.test(line)) $("veStyleSelect").value = "h1";
+      else if (/^\\subsection\{/.test(line)) $("veStyleSelect").value = "h2";
+      else if (/^\\subsubsection\{/.test(line)) $("veStyleSelect").value = "h3";
+      else $("veStyleSelect").value = "p";
     }
 
-    function insertSnippetIntoVisual(snippet) {
-      const tmp = document.createElement("span");
-      const fnState = { count: $("vePaper").querySelectorAll(".ve-fn").length };
-      tmp.innerHTML = texInlineToHtml(snippet, fnState);
-      const frag = document.createDocumentFragment();
-      while (tmp.firstChild) frag.appendChild(tmp.firstChild);
-      const marker = document.createTextNode("");
-      frag.appendChild(marker);
-      insertNodeIntoVisual(frag);
-      renumberVisualFootnotes();
-      setStatus("已插入至 Word 視覺編輯區。", "st-ok");
-    }
-
-    // Word-style paragraph / heading dropdown
+    // Word-style paragraph / heading dropdown (operates on selected text OR entire current line)
     $("veStyleSelect").onchange = () => {
-      const targetTag = $("veStyleSelect").value;
-      if (state.editMode === "source") {
-        if (targetTag === "h2") insertAtTexCursor("\\section{}");
-        else if (targetTag === "h3") insertAtTexCursor("\\subsection{}");
-        return;
+      const level = $("veStyleSelect").value;
+      const ed = $("texEditor");
+      const scrollTop = ed.scrollTop;
+      const val = ed.value;
+      let start = ed.selectionStart;
+      let end = ed.selectionEnd;
+      if (start === end) {
+        start = val.lastIndexOf("\n", start - 1) + 1;
+        const nextNl = val.indexOf("\n", end);
+        end = nextNl === -1 ? val.length : nextNl;
       }
-      const paper = $("vePaper");
-      const sel = window.getSelection();
-      let block = (savedVisualRange && savedVisualRange.startContainer) || (sel && sel.anchorNode);
-      while (block && block !== paper && block.parentNode !== paper) block = block.parentNode;
-      if (block && block.parentNode === paper && block.dataset.blockType !== "raw") {
-        const next = document.createElement(targetTag);
-        next.innerHTML = block.innerHTML;
-        if (targetTag === "h2") next.dataset.texCmd = "section";
-        else if (targetTag === "h3") next.dataset.texCmd = "subsection";
-        block.replaceWith(next);
-        state.visualDirty = true;
-        syncVisualToContent({ immediate: true });
-      }
+      const rawSeg = val.slice(start, end);
+      const stripped = rawSeg.replace(/^\s*\\(?:sub)*section\{([\s\S]*)\}\s*$/, "$1").trim();
+      const text = stripped || (level === "p" ? "" : "章節標題");
+      let replacement = text;
+      if (level === "h1") replacement = `\\section{${text}}`;
+      else if (level === "h2") replacement = `\\subsection{${text}}`;
+      else if (level === "h3") replacement = `\\subsubsection{${text}}`;
+
+      ed.setRangeText(replacement, start, end, "select");
+      setDocumentContent(ed.value, { pushHistory: true, relint: false });
+      ed.scrollTop = scrollTop;
+      ed.focus();
     };
 
-    // Word toolbar buttons (works in BOTH Word Visual Mode and Raw LaTeX Source Mode!)
-    document.querySelectorAll(".fmt-btn").forEach((b) => {
+    // Bullet list button (\begin{itemize} ... \end{itemize})
+    $("fmtListBtn").onclick = () => {
+      const ed = $("texEditor");
+      const scrollTop = ed.scrollTop;
+      const start = ed.selectionStart;
+      const end = ed.selectionEnd;
+      const sel = ed.value.slice(start, end).trim();
+      const lines = sel ? sel.split(/\n+/).map((l) => l.replace(/^\s*(?:[-*•]|\\item)\s*/, "").trim()).filter(Boolean) : ["清單項目一", "清單項目二"];
+      const body = lines.map((l) => `  \\item ${l}`).join("\n");
+      const snippet = `\\begin{itemize}\n${body}\n\\end{itemize}`;
+      ed.setRangeText(snippet, start, end, "select");
+      setDocumentContent(ed.value, { pushHistory: true, relint: false });
+      ed.scrollTop = scrollTop;
+      ed.focus();
+    };
+
+    // Word toolbar buttons: select text -> click -> auto-generate/toggle LaTeX code
+    // (If Format Painter is armed with no selection, clicking any format button loads that format into the brush!)
+    document.querySelectorAll(".fmt-btn[data-wrap]").forEach((b) => {
       b.onclick = () => {
-        const veCmd = b.dataset.veCmd;
-        if (state.editMode === "visual") {
-          if (veCmd === "bold" || veCmd === "italic") {
-            $("vePaper").focus();
-            document.execCommand(veCmd, false, null);
-            state.visualDirty = true;
-            syncVisualToContent({ immediate: true });
-            return;
-          }
-          if (veCmd === "footnote") {
-            saveVisualSelection();
-            activeFnChip = null;
-            $("fnModalTitle").textContent = "新增腳註";
-            $("fnTextarea").value = "";
-            $("fnDeleteBtn").style.display = "none";
-            openDialogSafe($("footnoteModal"));
-            $("fnTextarea").focus();
-            return;
-          }
-          if (veCmd === "quote") {
-            const bq = document.createElement("blockquote");
-            bq.dataset.texEnv = "quote";
-            bq.textContent = "在此輸入引文內容…";
-            $("vePaper").appendChild(bq);
-            state.visualDirty = true;
-            syncVisualToContent({ immediate: true });
-            bq.scrollIntoView({ behavior: "smooth", block: "center" });
-            return;
-          }
-        }
-        const ed = $("texEditor");
-        const start = ed.selectionStart;
-        const end = ed.selectionEnd;
-        const sel = ed.value.slice(start, end) || b.dataset.placeholder || "";
         const wrap = (b.dataset.wrap || "").replace(/\\n/g, "\n");
         const endTag = (b.dataset.end || "").replace(/\\n/g, "\n");
-        const inserted = wrap + sel + endTag;
-        ed.setRangeText(inserted, start, end, "select");
-        setDocumentContent(ed.value, { pushHistory: true, relint: false });
-        ed.focus();
+        const ed = $("texEditor");
+        if (state.painter && ed.selectionStart === ed.selectionEnd) {
+          setPainterState({ prefix: wrap, suffix: endTag, label: `${wrap}…${endTag}`, sticky: state.painter.sticky });
+          setStatus(`🖌️ 格式刷已切換為 ${wrap}…${endTag} — 拖選文字即可套用！`, "st-ok");
+          return;
+        }
+        applyTexFormat(wrap, endTag, b.dataset.placeholder || "");
       };
+    });
+
+    // Editor shortcuts: ⌘B, ⌘I, ⌘U, Esc
+    $("texEditor").addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state.painter) {
+        e.preventDefault();
+        setPainterState(null);
+        setStatus("已結束格式刷。");
+        return;
+      }
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "b") { e.preventDefault(); applyTexFormat("\\textbf{", "}", "粗體文字"); }
+      else if (k === "i") { e.preventDefault(); applyTexFormat("\\textit{", "}", "斜體文字"); }
+      else if (k === "u") { e.preventDefault(); applyTexFormat("\\underline{", "}", "底線文字"); }
     });
 
     async function refreshScriptStats() {
@@ -4502,9 +4537,6 @@
       if (state.isStandalone) {
         setStatus("獨立範本／匯入檔請使用「匯出文檔」儲存，或從「新建論文」建立專屬專案資料夾。", "st-warn");
         return false;
-      }
-      if (state.editMode === "visual" && state.visualDirty) {
-        syncVisualToContent({ immediate: true });
       }
       const btn = $("saveFileBtn");
       btn.disabled = true;
@@ -4560,9 +4592,6 @@
     };
 
     async function compileDoc() {
-      if (state.editMode === "visual" && state.visualDirty) {
-        syncVisualToContent({ immediate: true });
-      }
       if (!state.isMultiFile && !state.content.includes("\\documentclass")) {
         if (confirm("目前內容是純文字（尚未包含 LaTeX 論文檔頭），是否要讓系統自動幫您包裝成可排版的論文後立即生成 PDF？")) {
           await $("wrapPlainBtn").onclick();
