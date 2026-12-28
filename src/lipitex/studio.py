@@ -640,6 +640,163 @@ def resolve_md_asset(vault_dir: Path, ref: str) -> Optional[Path]:
     return None
 
 
+def read_obsidian_vault_config(vault_dir: Path) -> Dict[str, Any]:
+    """Read `.obsidian/appearance.json`, plugins, and enabled CSS snippets safely inside `vault_dir`."""
+    root = vault_dir.resolve()
+    ob_dir = root / ".obsidian"
+    out: Dict[str, Any] = {
+        "isObsidian": ob_dir.is_dir(),
+        "appearance": {},
+        "communityPlugins": [],
+        "corePlugins": {},
+        "snippets": [],
+        "snippetsCss": "",
+    }
+    if not ob_dir.is_dir():
+        return out
+
+    def _load_json(name: str, default: Any) -> Any:
+        p = ob_dir / name
+        if p.is_file():
+            try:
+                return json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                return default
+        return default
+
+    app_cfg = _load_json("appearance.json", {})
+    if isinstance(app_cfg, dict):
+        out["appearance"] = app_cfg
+    comm = _load_json("community-plugins.json", [])
+    if isinstance(comm, list):
+        out["communityPlugins"] = [str(x) for x in comm if isinstance(x, str)]
+    core = _load_json("core-plugins.json", {})
+    if isinstance(core, dict):
+        out["corePlugins"] = core
+
+    enabled_snippets = app_cfg.get("enabledCssSnippets", []) if isinstance(app_cfg, dict) else []
+    snippets_dir = (ob_dir / "snippets").resolve()
+    css_parts: list[str] = []
+    loaded_names: list[str] = []
+    if snippets_dir.is_dir() and isinstance(enabled_snippets, list):
+        for raw_name in enabled_snippets:
+            if not isinstance(raw_name, str) or not raw_name.strip():
+                continue
+            fname = raw_name.strip()
+            if not fname.endswith(".css"):
+                fname += ".css"
+            cand = (snippets_dir / Path(fname).name).resolve()
+            if cand.parent == snippets_dir and cand.is_file():
+                try:
+                    css_txt = cand.read_text(encoding="utf-8", errors="replace")
+                    css_parts.append(f"/* snippet: {cand.name} */\n{css_txt}")
+                    loaded_names.append(cand.stem)
+                except OSError:
+                    pass
+    out["snippets"] = loaded_names
+    out["snippetsCss"] = "\n\n".join(css_parts)
+    return out
+
+
+def search_md_vault(vault_dir: Path, query: str, limit: int = 80) -> Dict[str, Any]:
+    """Full-text search across all `.md` files in `vault_dir`."""
+    q = (query or "").strip()
+    if not q:
+        return {"query": "", "results": [], "totalMatches": 0}
+    q_low = q.lower()
+    root = vault_dir.resolve()
+    results: list[Dict[str, Any]] = []
+    total = 0
+
+    for p in _iter_md_files(root):
+        rel = p.relative_to(root).as_posix()
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        file_hits: list[Dict[str, Any]] = []
+        for idx, line in enumerate(text.splitlines(), start=1):
+            if q_low in line.lower():
+                total += 1
+                if len(file_hits) < 4:
+                    file_hits.append({"line": idx, "text": line.strip()[:140]})
+        if file_hits or q_low in p.stem.lower():
+            results.append({"file": rel, "name": p.stem, "matches": file_hits})
+            if len(results) >= limit:
+                break
+
+    results.sort(key=lambda r: (-len(r["matches"]), r["name"].lower()))
+    return {"query": q, "results": results, "totalMatches": total}
+
+
+def analyze_md_vault_links(vault_dir: Path, active_rel: str = "") -> Dict[str, Any]:
+    """Compute backlinks for `active_rel`, outgoing links, and vault-wide tags."""
+    root = vault_dir.resolve()
+    active_stem = Path(active_rel).stem.lower() if active_rel else ""
+    active_norm = active_rel.lower() if active_rel else ""
+    active_no_ext = active_norm[:-3] if active_norm.endswith(".md") else active_norm
+
+    backlinks: list[Dict[str, Any]] = []
+    outgoing: list[str] = []
+    tag_counts: Dict[str, int] = {}
+
+    wiki_re = re.compile(r"(?<!!)\[\[([^\]|#]+)")
+    tag_re = re.compile(r"(?:^|[\s(])#([A-Za-z0-9_\u4E00-\u9FFF\u0F00-\u0FFF/-]+)")
+
+    for p in _iter_md_files(root):
+        rel = p.relative_to(root).as_posix()
+        rel_low = rel.lower()
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+
+        fm = re.match(r"^---\n([\s\S]*?)\n---", text)
+        if fm:
+            for m in re.finditer(r"tags:\s*\[([^\]]+)\]", fm.group(1)):
+                for t in m.group(1).split(","):
+                    cleaned = t.strip().strip("\"'#")
+                    if cleaned:
+                        tag_counts[cleaned] = tag_counts.get(cleaned, 0) + 1
+        for m in tag_re.finditer(text):
+            t = m.group(1).strip("/")
+            if t and not t.isdigit():
+                tag_counts[t] = tag_counts.get(t, 0) + 1
+
+        if rel_low == active_norm:
+            seen_out: set[str] = set()
+            for m in wiki_re.finditer(text):
+                target = m.group(1).strip()
+                if target and target not in seen_out:
+                    seen_out.add(target)
+                    outgoing.append(target)
+            continue
+
+        if active_stem:
+            for idx, line in enumerate(text.splitlines(), start=1):
+                matched_line = False
+                for m in wiki_re.finditer(line):
+                    tgt = m.group(1).strip().lower()
+                    if tgt == active_stem or tgt == active_no_ext or tgt == active_norm:
+                        matched_line = True
+                        break
+                if matched_line:
+                    backlinks.append({"file": rel, "name": p.stem, "line": idx, "excerpt": line.strip()[:120]})
+                    break
+
+    tags_sorted = sorted(
+        [{"tag": k, "count": v} for k, v in tag_counts.items()],
+        key=lambda x: (-x["count"], x["tag"].lower()),
+    )[:80]
+
+    return {
+        "file": active_rel,
+        "backlinks": backlinks[:80],
+        "outgoing": outgoing[:80],
+        "tags": tags_sorted,
+    }
+
+
 def get_workspace_dir() -> Path:
     """Resolve active workspace directory (env override -> local config -> bundled workspace)."""
     env_ws = os.environ.get("LIPITEX_WORKSPACE", "").strip()
@@ -1239,6 +1396,25 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 self._send_json(list_md_vault_files(vault_dir))
                 return
 
+            if path == "/api/md/obsidian-config":
+                vault_dir = get_markdown_vault_dir()
+                self._send_json(read_obsidian_vault_config(vault_dir))
+                return
+
+            if path == "/api/md/search":
+                vault_dir = get_markdown_vault_dir()
+                qs = parse_qs(parsed.query)
+                q = (qs.get("q") or [""])[0]
+                self._send_json(search_md_vault(vault_dir, q))
+                return
+
+            if path == "/api/md/links":
+                vault_dir = get_markdown_vault_dir()
+                qs = parse_qs(parsed.query)
+                rel_file = (qs.get("file") or [""])[0]
+                self._send_json(analyze_md_vault_links(vault_dir, rel_file))
+                return
+
             if path == "/api/md/note":
                 vault_dir = get_markdown_vault_dir()
                 qs = parse_qs(parsed.query)
@@ -1448,6 +1624,29 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 if res.get("ok"):
                     res["meta"] = list_md_vault_files(vault_dir)
                 self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/daily":
+                vault_dir = get_markdown_vault_dir()
+                today = time.strftime("%Y-%m-%d")
+                rel_file = f"{today}.md"
+                target = _safe_workspace_file(vault_dir, rel_file)
+                created = False
+                if not target.is_file():
+                    target.write_text(
+                        f"---\ndate: {today}\ntags: [daily]\n---\n\n# {today}\n\n",
+                        encoding="utf-8",
+                    )
+                    created = True
+                self._send_json(
+                    {
+                        "ok": True,
+                        "file": rel_file,
+                        "created": created,
+                        "content": target.read_text(encoding="utf-8", errors="replace"),
+                        "meta": list_md_vault_files(vault_dir),
+                    }
+                )
                 return
 
             if path == "/api/document":
@@ -1737,6 +1936,29 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 if res.get("ok"):
                     res["meta"] = list_md_vault_files(vault_dir)
                 self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/daily":
+                vault_dir = get_markdown_vault_dir()
+                today = time.strftime("%Y-%m-%d")
+                rel_file = f"{today}.md"
+                target = _safe_workspace_file(vault_dir, rel_file)
+                created = False
+                if not target.is_file():
+                    target.write_text(
+                        f"---\ndate: {today}\ntags: [daily]\n---\n\n# {today}\n\n",
+                        encoding="utf-8",
+                    )
+                    created = True
+                self._send_json(
+                    {
+                        "ok": True,
+                        "file": rel_file,
+                        "created": created,
+                        "content": target.read_text(encoding="utf-8", errors="replace"),
+                        "meta": list_md_vault_files(vault_dir),
+                    }
+                )
                 return
 
             if path == "/api/document":

@@ -383,10 +383,28 @@ class TestStudioServer(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             vault = Path(tmp)
-            (vault / ".obsidian").mkdir()
+            (vault / ".obsidian" / "snippets").mkdir(parents=True)
+            (vault / ".obsidian" / "appearance.json").write_text(
+                json.dumps(
+                    {
+                        "textFontFamily": "Times New Roman,Tangut N4694,SimSong",
+                        "monospaceFontFamily": "PT Mono,Tangut N4694,SimSong",
+                        "enabledCssSnippets": ["normal-tangut"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (vault / ".obsidian" / "community-plugins.json").write_text(
+                json.dumps(["ling-gloss", "obsidian-git"]),
+                encoding="utf-8",
+            )
+            (vault / ".obsidian" / "snippets" / "normal-tangut.css").write_text(
+                ".ling-gloss-level-a { font-style:normal; }\n",
+                encoding="utf-8",
+            )
             (vault / "Tibetan").mkdir()
-            (vault / "Index.md").write_text("# Index\nSee [[Notes]].\n", encoding="utf-8")
-            (vault / "Tibetan" / "Notes.md").write_text("# Notes\nབོད་སྐད་དུ།\n", encoding="utf-8")
+            (vault / "Index.md").write_text("---\ntags: [philology]\n---\n# Index\nSee [[Notes]] #tangut.\n", encoding="utf-8")
+            (vault / "Tibetan" / "Notes.md").write_text("# Notes\nབོད་སྐད་དུ། See [[Index]].\n", encoding="utf-8")
             (vault / "Tibetan" / "sample.png").write_bytes(b"\x89PNG\r\n\x1a\n")
 
             old_env = os.environ.get("LIPITEX_MD_VAULT")
@@ -401,6 +419,45 @@ class TestStudioServer(unittest.TestCase):
                 self.assertTrue(meta["isObsidian"])
                 paths = {f["path"] for f in meta["files"]}
                 self.assertEqual(paths, {"Index.md", "Tibetan/Notes.md"})
+
+                # Verify dynamic .obsidian/ appearance, plugins & CSS snippet loading
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/md/obsidian-config", timeout=3) as resp:
+                    ob_cfg = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(ob_cfg["isObsidian"])
+                self.assertIn("Times New Roman", ob_cfg["appearance"]["textFontFamily"])
+                self.assertEqual(ob_cfg["communityPlugins"], ["ling-gloss", "obsidian-git"])
+                self.assertEqual(ob_cfg["snippets"], ["normal-tangut"])
+                self.assertIn("font-style:normal", ob_cfg["snippetsCss"])
+
+                # Verify full-vault global search
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/md/search?q=Notes", timeout=3) as resp:
+                    sdata = json.loads(resp.read().decode("utf-8"))
+                self.assertGreaterEqual(sdata["totalMatches"], 1)
+                self.assertTrue(any(r["file"] == "Index.md" for r in sdata["results"]))
+
+                # Verify backlinks, outgoing links & vault-wide tags
+                with urllib.request.urlopen(
+                    f"http://127.0.0.1:{port}/api/md/links?file=Tibetan/Notes.md", timeout=3
+                ) as resp:
+                    ldata = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(any(b["file"] == "Index.md" for b in ldata["backlinks"]))
+                self.assertIn("Index", ldata["outgoing"])
+                tag_names = {t["tag"] for t in ldata["tags"]}
+                self.assertIn("philology", tag_names)
+                self.assertIn("tangut", tag_names)
+
+                # Verify Daily Note endpoint
+                daily_req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/md/daily",
+                    data=b"{}",
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(daily_req, timeout=3) as resp:
+                    daily = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(daily["ok"])
+                self.assertTrue(daily["file"].endswith(".md"))
+                self.assertTrue((vault / daily["file"]).is_file())
 
                 with urllib.request.urlopen(
                     f"http://127.0.0.1:{port}/api/md/note?file=Tibetan/Notes.md", timeout=3

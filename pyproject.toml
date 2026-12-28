@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lipitex"
-version = "0.6.0"
+version = "0.7.0"
 description = "Multilingual philological & linguistic LaTeX suite (Sanskrit, Tibetan, Tangut, Chinese, IPA, German, English, Russian) with CLI tooling."
 readme = "README.md"
 license = {text = "MIT"}

@@ -6,6 +6,7 @@
   <meta name="description" content="LipiTeX Studio: 多語語文學 LaTeX 寫作、CodeMirror 6 編輯、即時 SyncTeX PDF 連動定位與 HMST 體例校對工作台。" />
   <title>LipiTeX Studio: 多語語文學寫作、排版與 HMST 校對</title>
   <link rel="icon" type="image/png" href="/assets/lipitex-icon.png" />
+  <style id="obsidianUserSnippets"></style>
   <style>
 /* Hallmark · shape: app screen · genre: editorial · theme: Almanac (deal 2/3, seed multilingual-philology-latex-studio-36a1·10627852·2026-12-28·r0) · redesign: full
  * nav: top workbench bar · signature: CodeMirror 6 LaTeX editor & SyncTeX PDF proof sheet with selectable text layer · states: empty, loading, error, full
@@ -143,6 +144,11 @@
       --font-body: "Hanken Grotesk", "PingFang TC", "Noto Sans TC", "LipiTibetan", "Kailasa", "LipiTangut", ui-sans-serif, -apple-system, sans-serif;
       --font-doc: "LipiTibetan", "LipiTangut", "LipiDevanagari", "Newsreader", "Gentium Plus", "Charter", "Georgia", "BabelStone Tibetan", "Jomolhari", "Noto Serif Tibetan", "Kailasa", "Noto Serif Devanagari", "Devanagari Sangam MN", "Noto Serif CJK TC", "Songti TC", "Tangut Yinchuan", "Noto Serif Tangut", "Tangut N4694", serif;
       --font-mono: "LipiTibetan", "LipiTangut", "LipiDevanagari", "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, "JetBrains Mono", "Gentium Plus", "PingFang TC", monospace;
+
+      /* Dynamic Obsidian appearance.json font overrides (populated at runtime) */
+      --ob-font-ui: var(--font-body);
+      --ob-font-text: var(--font-doc);
+      --ob-font-mono: var(--font-mono);
 
       --radius-card: 0px;
       --radius-ctrl: 2px;
@@ -1104,8 +1110,401 @@
     .check-inline input { accent-color: var(--color-accent); }
 
     /* =====================================================================
-       6c. Markdown & Obsidian Live Preview Sheet
+       6c. Obsidian-Matched Markdown Workspace (Ribbon + Tree + Tabs + Inspector)
        ===================================================================== */
+    .ob-shell {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      background: var(--color-paper);
+      font-family: var(--ob-font-ui);
+    }
+    .ob-ribbon {
+      width: 44px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-2xs);
+      padding: var(--space-xs) 0;
+      background: var(--color-paper-2);
+      border-right: var(--rule-hair) solid var(--color-rule);
+    }
+    .ob-ribbon-btn {
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: var(--rule-hair) solid transparent;
+      border-radius: var(--radius-ctrl);
+      color: var(--color-ink-2);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .ob-ribbon-btn:hover { background: var(--color-paper-3); color: var(--color-ink); }
+    .ob-ribbon-btn.active { background: var(--color-sheet); border-color: var(--color-rule-2); color: var(--color-accent); }
+    .ob-ribbon-btn svg { width: 16px; height: 16px; }
+    .ob-ribbon-sep { width: 20px; height: var(--rule-hair); background: var(--color-rule); margin: var(--space-2xs) 0; }
+    .ob-ribbon-spacer { flex: 1; }
+
+    .ob-left {
+      width: 260px;
+      flex-shrink: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--color-sheet-soft);
+      border-right: var(--rule-hair) solid var(--color-rule);
+      min-height: 0;
+    }
+    .ob-left.open { display: flex; }
+    .ob-left-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      background: var(--color-paper);
+    }
+    .ob-left-foot {
+      padding: var(--space-xs) var(--space-sm);
+      border-top: var(--rule-hair) solid var(--color-rule);
+      background: var(--color-paper);
+      font-size: 11px;
+      color: var(--color-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .ob-vault-select {
+      width: 100%;
+      font-family: var(--ob-font-ui);
+      font-size: var(--text-xs);
+      font-weight: 600;
+    }
+    .ob-pane-panel { display: none; flex: 1; flex-direction: column; min-height: 0; }
+    .ob-pane-panel.active { display: flex; }
+
+    /* Collapsible Nested Obsidian Folder Tree */
+    .ob-tree {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    details.ob-folder { display: flex; flex-direction: column; }
+    details.ob-folder > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2xs);
+      padding: var(--space-2xs) var(--space-xs);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-ink-2);
+      border-radius: var(--radius-ctrl);
+      user-select: none;
+    }
+    details.ob-folder > summary::-webkit-details-marker { display: none; }
+    details.ob-folder > summary:hover { background: var(--color-paper); color: var(--color-ink); }
+    .ob-chev {
+      display: inline-block;
+      width: 12px;
+      font-size: 10px;
+      color: var(--color-muted);
+      transition: transform var(--dur-micro) var(--ease-out);
+      flex-shrink: 0;
+    }
+    details.ob-folder[open] > summary .ob-chev { transform: rotate(90deg); }
+    .ob-folder-body {
+      padding-left: var(--space-sm);
+      margin-left: var(--space-xs);
+      border-left: var(--rule-hair) solid var(--color-rule);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ob-file-item {
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: var(--space-2xs) var(--space-xs);
+      border-radius: var(--radius-ctrl);
+      font-family: var(--ob-font-ui);
+      font-size: var(--text-xs);
+      color: var(--color-ink-2);
+      cursor: pointer;
+      line-height: 1.4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .ob-file-item:hover { background: var(--color-paper); color: var(--color-ink); }
+    .ob-file-item.active {
+      background: var(--color-accent-soft);
+      color: var(--color-accent);
+      font-weight: 600;
+    }
+
+    /* Global Vault Search Results */
+    .ob-search-results {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .ob-s-card {
+      background: var(--color-sheet);
+      border: var(--rule-hair) solid var(--color-rule);
+      padding: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xs);
+    }
+    .ob-s-title {
+      border: none;
+      background: transparent;
+      text-align: left;
+      padding: 0;
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-ink);
+      cursor: pointer;
+    }
+    .ob-s-title:hover { color: var(--color-accent); }
+    .ob-s-hit {
+      border: none;
+      background: var(--color-sheet-soft);
+      text-align: left;
+      padding: var(--space-2xs);
+      font-family: var(--ob-font-mono);
+      font-size: 11px;
+      color: var(--color-ink-2);
+      cursor: pointer;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .ob-s-hit:hover { background: var(--color-accent-soft); color: var(--color-ink); }
+
+    /* Center Obsidian Stage: Tabs + Header + Split/Reading/Source */
+    .ob-center {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-sheet);
+    }
+    .ob-tabbar {
+      display: flex;
+      align-items: stretch;
+      gap: 2px;
+      padding: var(--space-2xs) var(--space-xs) 0;
+      background: var(--color-paper-2);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      overflow-x: auto;
+      flex-shrink: 0;
+      min-height: 36px;
+    }
+    .ob-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-2xs) var(--space-sm);
+      background: var(--color-paper);
+      border: var(--rule-hair) solid var(--color-rule);
+      border-bottom: none;
+      color: var(--color-muted);
+      font-size: var(--text-xs);
+      cursor: pointer;
+      max-width: 200px;
+      flex-shrink: 0;
+    }
+    .ob-tab:hover { background: var(--color-sheet-soft); color: var(--color-ink); }
+    .ob-tab.active {
+      background: var(--color-sheet);
+      color: var(--color-ink);
+      font-weight: 600;
+      border-top: var(--rule-bar) solid var(--color-accent);
+    }
+    .ob-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ob-tab-close {
+      border: none;
+      background: transparent;
+      color: var(--color-muted);
+      padding: 0 2px;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .ob-tab-close:hover { color: var(--color-err); }
+    .ob-tab-add {
+      border: none;
+      background: transparent;
+      color: var(--color-muted);
+      padding: 0 var(--space-xs);
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .ob-tab-add:hover { color: var(--color-ink); }
+
+    .ob-note-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--color-sheet-soft);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .ob-breadcrumb {
+      font-family: var(--ob-font-ui);
+      font-size: var(--text-xs);
+      color: var(--color-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 300px;
+    }
+
+    .ob-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      background: var(--color-sheet);
+    }
+    .ob-body.mode-reading { grid-template-columns: minmax(0, 1fr); }
+    .ob-body.mode-reading .ob-editor-col { display: none; }
+    .ob-body.mode-source { grid-template-columns: minmax(0, 1fr); }
+    .ob-body.mode-source .ob-preview-col { display: none; }
+
+    .ob-editor-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      border-right: var(--rule-hair) solid var(--color-rule);
+    }
+    .ob-body.mode-source .ob-editor-col { border-right: none; }
+    .ob-editor-col .cm-editor-host .cm-editor,
+    .ob-editor-col .cm-editor-host .cm-scroller {
+      font-family: var(--ob-font-mono);
+    }
+    .ob-preview-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* Right Collapsible Obsidian Inspector (Outline, Backlinks, Tags) */
+    .ob-right {
+      width: 248px;
+      flex-shrink: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--color-sheet-soft);
+      border-left: var(--rule-hair) solid var(--color-rule);
+      min-height: 0;
+    }
+    .ob-right.open { display: flex; }
+    .ob-right-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--color-paper);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      flex-shrink: 0;
+    }
+    .ob-rtab {
+      border: none;
+      border-bottom: var(--rule-bar) solid transparent;
+      background: transparent;
+      padding: var(--space-xs) var(--space-2xs);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      color: var(--color-muted);
+      cursor: pointer;
+    }
+    .ob-rtab:hover { color: var(--color-ink); }
+    .ob-rtab.active {
+      background: var(--color-sheet-soft);
+      color: var(--color-accent);
+      border-bottom-color: var(--color-accent);
+      font-weight: 600;
+    }
+    .ob-right-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-xs);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .ob-link-card {
+      background: var(--color-sheet);
+      border: var(--rule-hair) solid var(--color-rule);
+      padding: var(--space-xs);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ob-link-card:hover { border-color: var(--color-accent); background: var(--color-accent-soft); }
+    .ob-link-name { font-size: var(--text-xs); font-weight: 600; color: var(--color-ink); }
+    .ob-link-excerpt { font-size: 11px; color: var(--color-muted); line-height: 1.45; word-break: break-word; }
+    .ob-tag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: none;
+      background: transparent;
+      padding: var(--space-2xs) var(--space-xs);
+      font-size: var(--text-xs);
+      color: var(--color-ink-2);
+      cursor: pointer;
+      text-align: left;
+    }
+    .ob-tag-row:hover { background: var(--color-paper); color: var(--color-accent); }
+
+    /* Quick Switcher Modal List */
+    .qs-list {
+      margin-top: var(--space-xs);
+      max-height: 320px;
+      overflow-y: auto;
+      border: var(--rule-hair) solid var(--color-rule);
+      display: flex;
+      flex-direction: column;
+    }
+    .qs-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      border: none;
+      border-bottom: var(--rule-hair) solid var(--color-rule-soft);
+      background: var(--color-sheet);
+      color: var(--color-ink);
+      cursor: pointer;
+      text-align: left;
+      font-size: var(--text-xs);
+    }
+    .qs-item:hover, .qs-item.active { background: var(--color-accent-soft); color: var(--color-accent); }
+
     .md-search-box {
       padding: var(--space-xs);
       border-bottom: var(--rule-hair) solid var(--color-rule);
@@ -1115,17 +1514,29 @@
     .md-preview {
       flex: 1;
       overflow-y: auto;
-      padding: var(--space-lg) var(--space-xl);
+      padding: var(--space-md) var(--space-lg);
       background: var(--color-sheet);
-      font-family: var(--font-doc);
-      font-size: 16px;
-      line-height: 1.85;
+      font-family: var(--ob-font-text);
+      font-size: 16.5px;
+      line-height: 1.82;
       color: var(--color-ink);
     }
     .md-preview-inner { max-width: 72ch; margin: 0 auto; }
-    .md-preview h1 { font-size: var(--text-xl); padding-bottom: var(--space-xs); border-bottom: var(--rule-bar) solid var(--color-rule-2); margin: 0 0 var(--space-md); }
-    .md-preview h2 { font-size: var(--text-lg); padding-bottom: var(--space-2xs); border-bottom: var(--rule-hair) solid var(--color-rule); margin: var(--space-lg) 0 var(--space-sm); }
-    .md-preview h3 { font-size: var(--text-md); margin: var(--space-md) 0 var(--space-xs); }
+    .ob-inline-title {
+      font-family: var(--ob-font-text);
+      font-size: var(--text-xl);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--color-ink);
+      margin: 0 0 var(--space-md);
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule-bar) solid var(--color-rule-2);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .md-preview h1 { font-family: var(--ob-font-text); font-size: var(--text-xl); padding-bottom: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); margin: var(--space-lg) 0 var(--space-sm); }
+    .md-preview h2 { font-family: var(--ob-font-text); font-size: var(--text-lg); margin: var(--space-lg) 0 var(--space-sm); }
+    .md-preview h3 { font-family: var(--ob-font-text); font-size: var(--text-md); margin: var(--space-md) 0 var(--space-xs); }
     .md-preview p { margin: 0 0 var(--space-sm); }
     .md-preview ul, .md-preview ol { margin: 0 0 var(--space-sm); padding-left: var(--space-lg); }
     .md-preview li { margin-bottom: var(--space-2xs); }
@@ -1137,7 +1548,7 @@
       color: var(--color-ink-2);
     }
     .md-preview code {
-      font-family: var(--font-mono);
+      font-family: var(--ob-font-mono);
       font-size: 0.86em;
       background: var(--color-paper);
       border: var(--rule-hair) solid var(--color-rule-soft);
@@ -1150,13 +1561,13 @@
       background: var(--color-sheet-soft);
       border: var(--rule-hair) solid var(--color-rule);
       overflow-x: auto;
-      font-family: var(--font-mono);
+      font-family: var(--ob-font-mono);
       font-size: var(--text-xs);
       line-height: 1.6;
     }
     .md-preview pre code { background: transparent; border: none; padding: 0; font-size: inherit; }
     .md-preview table { width: 100%; border-collapse: collapse; margin: 0 0 var(--space-md); font-size: var(--text-sm); }
-    .md-preview th { text-align: left; padding: var(--space-xs) var(--space-sm); border-bottom: var(--rule-bar) solid var(--color-rule-2); background: var(--color-sheet-soft); font-family: var(--font-display); font-weight: 600; }
+    .md-preview th { text-align: left; padding: var(--space-xs) var(--space-sm); border-bottom: var(--rule-bar) solid var(--color-rule-2); background: var(--color-sheet-soft); font-family: var(--ob-font-ui); font-weight: 600; }
     .md-preview td { padding: var(--space-xs) var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: top; }
     .md-preview hr { border: none; border-top: var(--rule-hair) solid var(--color-rule-2); margin: var(--space-lg) 0; }
     .md-preview img { max-width: 100%; height: auto; border: var(--rule-hair) solid var(--color-rule); margin: var(--space-xs) 0; display: block; }
@@ -1166,14 +1577,14 @@
       background: var(--color-sheet-soft);
       border: var(--rule-hair) solid var(--color-rule);
       border-top: var(--rule-bar) solid var(--color-rule-2);
-      font-family: var(--font-body);
+      font-family: var(--ob-font-ui);
       font-size: var(--text-xs);
       display: flex;
       flex-wrap: wrap;
       gap: var(--space-xs) var(--space-md);
     }
     .md-fm-k { color: var(--color-muted); font-weight: 600; margin-right: var(--space-2xs); }
-    .md-fm-v { color: var(--color-ink); font-family: var(--font-mono); }
+    .md-fm-v { color: var(--color-ink); font-family: var(--ob-font-mono); }
     .md-wikilink {
       color: var(--color-accent);
       background: transparent;
@@ -1186,7 +1597,7 @@
     .md-wikilink:hover { background: var(--color-accent-soft); }
     .md-tag {
       display: inline-block;
-      font-family: var(--font-display);
+      font-family: var(--ob-font-ui);
       font-size: var(--text-xs);
       padding: 1px var(--space-xs);
       background: var(--color-paper);
@@ -1201,26 +1612,42 @@
       border-top: var(--rule-bar) solid var(--color-accent);
     }
     .md-callout-title {
-      font-family: var(--font-display);
+      font-family: var(--ob-font-ui);
       font-size: var(--text-xs);
       font-weight: 600;
       color: var(--color-accent);
       margin-bottom: var(--space-2xs);
     }
-    .md-gloss {
-      margin: 0 0 var(--space-md);
+
+    /* Official Obsidian ling-gloss Plugin Compatible Classes (works with normal-tangut.css!) */
+    .ling-gloss {
+      width: 100%;
+      display: flex;
+      margin: var(--space-md) 0;
       padding: var(--space-sm) var(--space-md);
       background: var(--color-sheet-soft);
       border: var(--rule-hair) solid var(--color-rule);
       border-top: var(--rule-bar) solid var(--color-rule-2);
     }
-    .md-gloss-ex { font-weight: 600; margin-bottom: var(--space-xs); color: var(--color-ink); }
-    .md-gloss-grid { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); margin-bottom: var(--space-xs); }
-    .md-gloss-col { display: flex; flex-direction: column; gap: 2px; }
-    .md-gloss-a { font-family: var(--font-doc); font-weight: 600; color: var(--color-ink); }
-    .md-gloss-b { font-family: var(--font-body); font-size: var(--text-xs); color: var(--color-ink-2); }
-    .md-gloss-c { font-family: var(--font-body); font-size: var(--text-xs); color: var(--color-muted); }
-    .md-gloss-ft { padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule-soft); font-size: var(--text-sm); color: var(--color-ink-2); }
+    .ling-gloss-number { padding-inline-end: var(--space-sm); font-family: var(--ob-font-ui); color: var(--color-muted); }
+    .ling-gloss-number::before { content: "("; }
+    .ling-gloss-number::after { content: ")"; }
+    .ling-gloss-number:empty { display: none; }
+    .ling-gloss-body { flex-grow: 1; min-width: 0; }
+    .ling-gloss-body > div:not(:last-child) { margin-bottom: var(--space-xs); }
+    .ling-gloss-preamble { font-weight: 700; color: var(--color-ink); }
+    .ling-gloss-elements { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); }
+    .ling-gloss-element { display: flex; flex-direction: column; gap: 2px; }
+    .ling-gloss-level-a { font-style: italic; font-weight: 600; color: var(--color-ink); }
+    .ling-gloss-level-b { font-size: var(--text-sm); color: var(--color-ink-2); }
+    .ling-gloss-level-c { font-size: var(--text-xs); color: var(--color-muted); }
+    .ling-gloss-postamble { display: flex; flex-wrap: wrap; gap: 0 var(--space-xs); padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule-soft); }
+    .ling-gloss-translation { font-style: italic; color: var(--color-ink-2); }
+    .ling-gloss-translation::before { content: "“"; }
+    .ling-gloss-translation::after { content: "”"; }
+    .ling-gloss-source { color: var(--color-muted); font-size: var(--text-sm); }
+    .ling-gloss-source::before { content: "("; }
+    .ling-gloss-source::after { content: ")"; }
 
     /* =====================================================================
        7. View 3: Lexicon Table (Almanac Ruled Register)
@@ -1369,7 +1796,7 @@
           <button id="doctorBtn" class="menu-item"><span>系統與字體診斷 (Doctor)</span></button>
           <button id="updateBtn" class="menu-item"><span>檢查更新 (GitHub)</span></button>
           <div class="menu-sep"></div>
-          <div class="menu-meta"><span>LipiTeX Studio</span><span id="versionBadge" class="num">v0.6.0</span></div>
+          <div class="menu-meta"><span>LipiTeX Studio</span><span id="versionBadge" class="num">v0.7.0</span></div>
         </div>
       </div>
     </div>
@@ -1746,84 +2173,132 @@
     </div>
   </section>
 
-  <!-- VIEW 2b: MARKDOWN & OBSIDIAN SYNC WORKBENCH -->
+  <!-- VIEW 2b: OBSIDIAN-MATCHED MARKDOWN WORKSPACE -->
   <section id="view-md" class="view">
-    <div class="tex-subbar">
-      <div class="group-row">
-        <button id="toggleMdTreeBtn" class="btn sm" title="顯示或隱藏筆記庫目錄">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-          筆記目錄
+    <div class="ob-shell">
+      <!-- Left Obsidian Ribbon (showRibbon: true) -->
+      <aside class="ob-ribbon" aria-label="Obsidian 快捷工具列">
+        <button id="obRibExplorerBtn" class="ob-ribbon-btn active" title="檔案總管（折疊／展開左側目錄）" aria-label="檔案總管">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </button>
-
-        <div class="fmt-group" title="Markdown 與 Obsidian 快捷語法工具列">
-          <button class="fmt-btn md-fmt" data-md-prefix="# " data-md-placeholder="一級標題" title="標題一">H1</button>
-          <button class="fmt-btn md-fmt" data-md-prefix="## " data-md-placeholder="二級標題" title="標題二">H2</button>
-          <button class="fmt-btn md-fmt" data-md-prefix="### " data-md-placeholder="三級標題" title="標題三">H3</button>
-          <span class="fmt-sep" aria-hidden="true"></span>
-          <button class="fmt-btn md-fmt" data-md-wrap="**" data-md-end="**" data-md-placeholder="粗體文字" title="粗體"><strong>B</strong></button>
-          <button class="fmt-btn md-fmt" data-md-wrap="*" data-md-end="*" data-md-placeholder="斜體文字" title="斜體"><em>I</em></button>
-          <button class="fmt-btn md-fmt" data-md-wrap="`" data-md-end="`" data-md-placeholder="code" title="行內程式碼">Code</button>
-          <span class="fmt-sep" aria-hidden="true"></span>
-          <button class="fmt-btn md-fmt" data-md-prefix="> " data-md-placeholder="引文內容" title="引用區塊">引用</button>
-          <button class="fmt-btn md-fmt" data-md-prefix="- [ ] " data-md-placeholder="待辦事項" title="任務清單">任務</button>
-          <button class="fmt-btn md-fmt" data-md-wrap="[[" data-md-end="]]" data-md-placeholder="筆記名稱" title="Obsidian 雙向連結">雙鏈</button>
-          <button id="mdInsertCalloutBtn" class="fmt-btn" title="插入 Obsidian Callout 提示框">Callout</button>
-          <button id="mdInsertTableBtn" class="fmt-btn" title="插入 Markdown 表格">表格</button>
-          <button id="mdInsertGlossBtn" class="fmt-btn" title="插入 Leipzig Gloss 逐詞對譯區塊">Gloss</button>
-        </div>
-
-        <button id="mdNewNoteBtn" class="btn soft sm">新建筆記</button>
-      </div>
-
-      <div class="group-row">
-        <select id="mdVaultSelect" title="切換已偵測的 Obsidian 或 Markdown 筆記庫" style="max-width:170px;"></select>
-        <button id="mdPickVaultBtn" class="btn sm" title="從 Finder 選擇其他 Obsidian 或 Markdown 資料夾">開啟筆記庫</button>
-        <button id="mdSendProofBtn" class="btn sm" title="將目前筆記送入 HMST 格式校對">送入校對</button>
-        <button id="mdToLatexBtn" class="btn sm" title="將此筆記自動轉換為 LaTeX 論文檔">轉為 LaTeX</button>
-        <button id="mdPullBtn" class="btn sm" style="display:none;" title="從私人 GitHub 倉庫拉取最新進度（Mac Mini / macOS 雙端同步）">拉取雲端</button>
-        <button id="mdSaveBtn" class="btn primary sm" title="儲存筆記；若已連結私人 GitHub 倉庫則自動提交並推送 (⌘S)">儲存筆記 (⌘S)</button>
-      </div>
-    </div>
-
-    <div class="tex-workspace">
-      <aside id="mdTreePane" class="outline-pane open">
-        <div class="pane-bar">
-          <span class="pane-title" id="mdVaultTitle">筆記庫</span>
-          <span id="mdFileCount" class="label-muted num">0 篇</span>
-        </div>
-        <div class="md-search-box">
-          <input id="mdSearchInput" type="search" placeholder="篩選筆記檔名或資料夾…" />
-        </div>
-        <div id="mdFileList" class="outline-list"></div>
+        <button id="obRibSearchBtn" class="ob-ribbon-btn" title="全域全文搜尋（搜尋整個筆記庫內容）" aria-label="全域搜尋">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button id="obRibSwitcherBtn" class="ob-ribbon-btn" title="快速切換筆記 (⌘O)" aria-label="快速切換">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+        </button>
+        <div class="ob-ribbon-sep"></div>
+        <button id="mdNewNoteBtn" class="ob-ribbon-btn" title="新建筆記" aria-label="新建筆記">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button id="obRibDailyBtn" class="ob-ribbon-btn" title="開啟或建立今日日記 (Daily Note)" aria-label="今日日記">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </button>
+        <button id="obRibSyncBtn" class="ob-ribbon-btn" title="Obsidian Git 雲端同步（拉取並推送至私人 GitHub）" aria-label="雲端同步">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+        <div class="ob-ribbon-spacer"></div>
+        <button id="obRibRightBtn" class="ob-ribbon-btn active" title="開關右側面板（大綱／雙鏈／標籤）" aria-label="右側面板">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        </button>
       </aside>
 
-      <div class="tex-split">
-        <div class="card-pane">
-          <div class="pane-bar">
-            <div class="group-row">
-              <span class="pane-title">Markdown 編輯區</span>
-              <span id="mdFileLabel" class="label-muted num">未選取筆記</span>
-            </div>
-            <span id="mdStats" class="label-muted num">0 字</span>
-          </div>
-          <div id="cmMdHost" class="cm-editor-host" aria-label="Markdown 與 Obsidian 原始碼編輯器"></div>
+      <!-- Left Collapsible Sidebar: Nested File Explorer & Global Vault Search -->
+      <aside id="mdTreePane" class="ob-left open">
+        <div class="ob-left-head">
+          <select id="mdVaultSelect" class="ob-vault-select" title="切換 Obsidian 或 Markdown 筆記庫"></select>
+          <button id="mdPickVaultBtn" class="btn ghost sm" title="開啟本機其他 Obsidian 筆記庫">開啟</button>
         </div>
 
-        <div class="card-pane">
-          <div class="pane-bar">
-            <div class="group-row">
-              <span class="pane-title">即時預覽</span>
-              <span id="mdSyncMeta" class="label-muted">本機筆記庫</span>
-            </div>
-            <div class="group-row">
-              <button id="mdExportBtn" class="btn sm">匯出 .md</button>
+        <!-- Panel A: Nested File Explorer -->
+        <div id="obExplorerPane" class="ob-pane-panel active">
+          <div class="md-search-box">
+            <input id="mdSearchInput" type="search" placeholder="篩選檔名或資料夾…" />
+          </div>
+          <div id="mdFileList" class="ob-tree"></div>
+        </div>
+
+        <!-- Panel B: Full-Vault Global Search -->
+        <div id="obSearchPane" class="ob-pane-panel">
+          <div class="md-search-box">
+            <input id="obGlobalSearchInput" type="search" placeholder="全文搜尋整個筆記庫…" />
+          </div>
+          <div id="obGlobalSearchMeta" style="padding:4px 8px;font-size:11px;color:var(--color-muted);border-bottom:1px solid var(--color-rule-soft);">輸入關鍵字搜尋全庫內容</div>
+          <div id="obGlobalSearchResults" class="ob-search-results"></div>
+        </div>
+
+        <div class="ob-left-foot">
+          <span id="mdVaultTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">筆記庫</span>
+          <span id="mdFileCount" class="num">0 篇</span>
+        </div>
+      </aside>
+
+      <!-- Center Obsidian Main Workspace -->
+      <div class="ob-center">
+        <!-- Open Note Tabs Bar -->
+        <div class="ob-tabbar" id="obTabBar">
+          <button id="obTabAddBtn" class="ob-tab-add" title="新建筆記" aria-label="新建筆記">+</button>
+        </div>
+
+        <!-- Note Breadcrumb, Compact Format Bar & Obsidian View Mode Toggle -->
+        <div class="ob-note-head">
+          <div class="group-row">
+            <span id="mdFileLabel" class="ob-breadcrumb">未選取筆記</span>
+            <div class="fmt-group" title="Markdown 與 Obsidian 快捷語法">
+              <button class="fmt-btn md-fmt" data-md-prefix="# " data-md-placeholder="一級標題" title="標題一">H1</button>
+              <button class="fmt-btn md-fmt" data-md-prefix="## " data-md-placeholder="二級標題" title="標題二">H2</button>
+              <button class="fmt-btn md-fmt" data-md-wrap="**" data-md-end="**" data-md-placeholder="粗體" title="粗體 (⌘B)"><strong>B</strong></button>
+              <button class="fmt-btn md-fmt" data-md-wrap="*" data-md-end="*" data-md-placeholder="斜體" title="斜體 (⌘I)"><em>I</em></button>
+              <button class="fmt-btn md-fmt" data-md-wrap="[[" data-md-end="]]" data-md-placeholder="筆記名稱" title="雙向連結">雙鏈</button>
+              <button id="mdInsertCalloutBtn" class="fmt-btn" title="插入 Callout">Callout</button>
+              <button id="mdInsertTableBtn" class="fmt-btn" title="插入表格">表格</button>
+              <button id="mdInsertGlossBtn" class="fmt-btn" title="插入 ling-gloss 語法塊">Gloss</button>
             </div>
           </div>
-          <div id="mdPreview" class="md-preview">
-            <div class="md-preview-inner"></div>
+
+          <div class="group-row">
+            <div class="seg-toggle" id="obViewModeSeg" title="切換 Obsidian 閱讀／分割／原始碼視圖">
+              <button class="seg-btn active" data-ob-mode="split">分割</button>
+              <button class="seg-btn" data-ob-mode="reading">閱讀</button>
+              <button class="seg-btn" data-ob-mode="source">原始碼</button>
+            </div>
+            <button id="mdSendProofBtn" class="btn sm" title="送入 HMST 體例校對">校對</button>
+            <button id="mdToLatexBtn" class="btn sm" title="轉為 LaTeX 論文">轉 LaTeX</button>
+            <button id="mdExportBtn" class="btn sm" title="匯出 .md">匯出</button>
+            <button id="mdPullBtn" class="btn sm" style="display:none;" title="從私人 GitHub 拉取最新進度">拉取</button>
+            <button id="mdSaveBtn" class="btn primary sm" title="儲存並同步 (⌘S)">儲存 (⌘S)</button>
           </div>
         </div>
+
+        <!-- Split / Reading / Source Body -->
+        <div id="obBody" class="ob-body">
+          <div class="ob-editor-col">
+            <div id="cmMdHost" class="cm-editor-host" aria-label="Obsidian Markdown 編輯器"></div>
+          </div>
+          <div class="ob-preview-col">
+            <div id="mdPreview" class="md-preview">
+              <div class="md-preview-inner"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Obsidian Editor Status Strip (word-count + appearance/snippets + sync) -->
+        <div class="ob-left-foot" style="background:var(--color-sheet-soft);">
+          <span id="mdSyncMeta" style="white-space:nowrap;">本機筆記庫</span>
+          <span id="obConfigBadge" style="flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+          <span id="mdStats" class="num" style="white-space:nowrap;">0 字元</span>
+        </div>
       </div>
+
+      <!-- Right Collapsible Obsidian Inspector (Outline / Backlinks & Outgoing / Tags) -->
+      <aside id="obRightPane" class="ob-right open">
+        <div class="ob-right-tabs">
+          <button class="ob-rtab active" data-ob-rtab="outline">大綱</button>
+          <button class="ob-rtab" data-ob-rtab="links">雙鏈</button>
+          <button class="ob-rtab" data-ob-rtab="tags">標籤</button>
+        </div>
+        <div id="obRightBody" class="ob-right-body"></div>
+      </aside>
     </div>
   </section>
 
@@ -2042,6 +2517,18 @@
     </div>
   </dialog>
 
+  <!-- MODAL 6: OBSIDIAN QUICK SWITCHER (⌘O) -->
+  <dialog id="quickSwitcherModal">
+    <div class="dlg-head">
+      <span class="dlg-title">快速切換筆記 (⌘O)</span>
+      <button class="btn ghost sm" onclick="document.getElementById('quickSwitcherModal').close()">關閉</button>
+    </div>
+    <div class="dlg-body">
+      <input id="qsInput" type="search" placeholder="輸入筆記名稱或資料夾關鍵字，按 Enter 開啟…" style="width:100%;" />
+      <div id="qsList" class="qs-list"></div>
+    </div>
+  </dialog>
+
   <script type="module">
     import * as pdfjsLib from "/vendor/pdfjs/pdf.min.mjs";
     import {
@@ -2138,6 +2625,13 @@
       mdCurrentFile: "",
       mdContent: "",
       mdDirty: false,
+      mdOpenTabs: [],
+      obLeftMode: "explorer", // "explorer" | "search"
+      obViewMode: "split", // "split" | "reading" | "source"
+      obRightTab: "outline", // "outline" | "links" | "tags"
+      obConfig: null,
+      obLinksData: { backlinks: [], outgoing: [], tags: [] },
+      qsIdx: 0,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -3128,7 +3622,10 @@
       }
       if (viewName === "md") {
         if (!state.mdVaultPath) loadMdVaultFiles();
-        else renderMdPreview(state.mdContent);
+        else {
+          renderMdPreview(state.mdContent);
+          renderObRightPane();
+        }
       }
       if (viewName === "proof") renderOutline();
     }
@@ -4374,6 +4871,11 @@
         else compileDoc();
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "o" && state.view === "md") {
+        e.preventDefault();
+        openQuickSwitcher();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !inInput) {
         e.preventDefault();
         if (e.shiftKey) $("redoBtn").click();
@@ -4654,6 +5156,10 @@
               state.mdDirty = true;
               updateMdStats();
               renderMdPreview(state.mdContent);
+              if (state.obRightTab === "outline") {
+                clearTimeout(window.__obOutlineTimer);
+                window.__obOutlineTimer = setTimeout(renderObRightPane, 180);
+              }
             }
           }),
         ],
@@ -4746,28 +5252,63 @@
       return s;
     }
 
+    function tokenizeGlossLine(lineStr) {
+      const tokens = [];
+      let cur = "";
+      let depth = 0;
+      for (let i = 0; i < lineStr.length; i++) {
+        const ch = lineStr[i];
+        if (ch === "{") {
+          if (depth > 0) cur += ch;
+          depth++;
+        } else if (ch === "}" && depth > 0) {
+          depth--;
+          if (depth > 0) cur += ch;
+        } else if (/\s/.test(ch) && depth === 0) {
+          if (cur) { tokens.push(cur); cur = ""; }
+        } else {
+          cur += ch;
+        }
+      }
+      if (cur) tokens.push(cur);
+      return tokens;
+    }
+
     function renderGlossBlock(code) {
       const lines = code.split("\n").map((l) => l.trim()).filter(Boolean);
-      let ex = "", gla = [], glb = [], glc = [], ft = "";
+      let num = "", ex = "", gla = [], glb = [], glc = [], ft = "", src = "";
       for (const ln of lines) {
-        if (ln.startsWith("\\ex ")) ex = ln.slice(4).trim();
-        else if (ln.startsWith("\\gla ")) gla = ln.slice(5).trim().split(/\s+/);
-        else if (ln.startsWith("\\glb ")) glb = ln.slice(5).trim().split(/\s+/);
-        else if (ln.startsWith("\\glc ")) glc = ln.slice(5).trim().split(/\s+/);
+        if (ln.startsWith("\\num ")) num = ln.slice(5).trim();
+        else if (ln.startsWith("\\ex ")) ex = ln.slice(4).trim();
+        else if (ln.startsWith("\\gla ")) gla = tokenizeGlossLine(ln.slice(5).trim());
+        else if (ln.startsWith("\\glb ")) glb = tokenizeGlossLine(ln.slice(5).trim());
+        else if (ln.startsWith("\\glc ")) glc = tokenizeGlossLine(ln.slice(5).trim());
         else if (ln.startsWith("\\ft ")) ft = ln.slice(4).trim();
+        else if (ln.startsWith("\\src ")) src = ln.slice(5).trim();
       }
       const cols = Math.max(gla.length, glb.length, glc.length);
-      let html = '<div class="md-gloss">';
-      if (ex) html += `<div class="md-gloss-ex">${escapeHtml(ex)}</div>`;
+      let html = '<div class="ling-gloss">';
+      html += `<div class="ling-gloss-number">${escapeHtml(num)}</div>`;
+      html += '<div class="ling-gloss-body">';
+      if (ex) html += `<div class="ling-gloss-preamble">${renderInlineMd(ex)}</div>`;
       if (cols > 0) {
-        html += '<div class="md-gloss-grid">';
+        html += '<div class="ling-gloss-elements">';
         for (let i = 0; i < cols; i++) {
-          html += `<div class="md-gloss-col"><span class="md-gloss-a">${escapeHtml(gla[i] || "")}</span><span class="md-gloss-b">${escapeHtml(glb[i] || "")}</span>${glc.length ? `<span class="md-gloss-c">${escapeHtml(glc[i] || "")}</span>` : ""}</div>`;
+          html += '<div class="ling-gloss-element">';
+          if (gla.length) html += `<div class="ling-gloss-level-a">${escapeHtml(gla[i] || "")}</div>`;
+          if (glb.length) html += `<div class="ling-gloss-level-b">${escapeHtml(glb[i] || "")}</div>`;
+          if (glc.length) html += `<div class="ling-gloss-level-c">${escapeHtml(glc[i] || "")}</div>`;
+          html += "</div>";
         }
         html += "</div>";
       }
-      if (ft) html += `<div class="md-gloss-ft">${escapeHtml(ft)}</div>`;
-      html += "</div>";
+      if (ft || src) {
+        html += '<div class="ling-gloss-postamble">';
+        if (ft) html += `<div class="ling-gloss-translation">${renderInlineMd(ft)}</div>`;
+        if (src) html += `<div class="ling-gloss-source">${renderInlineMd(src)}</div>`;
+        html += "</div>";
+      }
+      html += "</div></div>";
       return html;
     }
 
@@ -4775,14 +5316,26 @@
       const wrap = $("mdPreview")?.querySelector(".md-preview-inner");
       if (!wrap) return;
       let text = (mdText || "").replace(/\r\n/g, "\n");
+      const stem = (state.mdCurrentFile || "").split("/").pop().replace(/\.md$/i, "");
       if (!text.trim()) {
-        wrap.innerHTML = '<div style="padding:36px 0;text-align:center;color:var(--color-muted);font-family:var(--font-body);">空白筆記；開始輸入 Markdown 即可 0 毫秒即時預覽。</div>';
+        wrap.innerHTML = (stem ? `<div class="ob-inline-title">${escapeHtml(stem)}</div>` : "")
+          + '<div style="padding:36px 0;text-align:center;color:var(--color-muted);font-family:var(--ob-font-ui);">空白筆記；開始輸入 Markdown 即可 0 毫秒即時預覽。</div>';
         return;
       }
 
       let html = "";
       // Parse optional YAML frontmatter
       const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n?/);
+      let bodyText = text;
+      if (fmMatch) bodyText = text.slice(fmMatch[0].length);
+
+      // Obsidian-style Inline Title (shown unless first non-empty line is already an identical H1)
+      const firstBodyLine = (bodyText.trimStart().split("\n")[0] || "").trim();
+      const hasMatchingH1 = stem && firstBodyLine.toLowerCase() === `# ${stem}`.toLowerCase();
+      if (stem && !hasMatchingH1) {
+        html += `<div class="ob-inline-title">${escapeHtml(stem)}</div>`;
+      }
+
       if (fmMatch) {
         const fmLines = fmMatch[1].split("\n").filter((l) => l.includes(":"));
         if (fmLines.length) {
@@ -4791,11 +5344,12 @@
             return `<span><span class="md-fm-k">${escapeHtml(l.slice(0, idx).trim())}:</span><span class="md-fm-v">${escapeHtml(l.slice(idx + 1).trim())}</span></span>`;
           }).join("") + "</div>";
         }
-        text = text.slice(fmMatch[0].length);
+        text = bodyText;
       }
 
       const lines = text.split("\n");
       let i = 0;
+      let hIdx = 0;
       while (i < lines.length) {
         const line = lines[i];
         const trimmed = line.trim();
@@ -4822,7 +5376,7 @@
         const hm = trimmed.match(/^(#{1,6})\s+(.+)$/);
         if (hm) {
           const lvl = Math.min(3, hm[1].length);
-          html += `<h${lvl}>${renderInlineMd(hm[2])}</h${lvl}>`;
+          html += `<h${lvl} id="md-h-${hIdx++}">${renderInlineMd(hm[2])}</h${lvl}>`;
           i++;
           continue;
         }
@@ -4914,6 +5468,60 @@
       }
     }
 
+    // ---------- Dynamic Obsidian .obsidian/ Config & CSS Snippets Loader ----------
+    function composeObFontStack(rawList, fallbackVar) {
+      const cleaned = String(rawList || "")
+        .split(",")
+        .map((s) => s.trim().replace(/^["']|["']$/g, ""))
+        .filter(Boolean)
+        .map((f) => (/[\s0-9]/.test(f) ? `"${f}"` : f));
+      const scriptPrefix = ['"LipiTibetan"', '"LipiTangut"', '"LipiDevanagari"'];
+      if (!cleaned.length) return `var(${fallbackVar})`;
+      return [...scriptPrefix, ...cleaned, `var(${fallbackVar})`].join(", ");
+    }
+
+    async function loadObsidianConfig() {
+      const viewEl = $("view-md");
+      const styleEl = $("obsidianUserSnippets");
+      const badgeEl = $("obConfigBadge");
+      try {
+        const res = await fetch("/api/md/obsidian-config");
+        const cfg = await res.json();
+        state.obConfig = cfg;
+        const app = cfg.appearance || {};
+        if (viewEl) {
+          if (app.textFontFamily) viewEl.style.setProperty("--ob-font-text", composeObFontStack(app.textFontFamily, "--font-doc"));
+          else viewEl.style.removeProperty("--ob-font-text");
+          if (app.monospaceFontFamily) viewEl.style.setProperty("--ob-font-mono", composeObFontStack(app.monospaceFontFamily, "--font-mono"));
+          else viewEl.style.removeProperty("--ob-font-mono");
+          if (app.interfaceFontFamily) viewEl.style.setProperty("--ob-font-ui", composeObFontStack(app.interfaceFontFamily, "--font-ui"));
+          else viewEl.style.removeProperty("--ob-font-ui");
+        }
+        if (styleEl) styleEl.textContent = cfg.snippetsCss || "";
+        if (badgeEl) {
+          if (cfg.isObsidian) {
+            const parts = ["Obsidian"];
+            if ((cfg.communityPlugins || []).length) parts.push(`${cfg.communityPlugins.length} 插件`);
+            if ((cfg.snippets || []).length) parts.push(cfg.snippets.join(", "));
+            badgeEl.textContent = parts.join(" · ");
+            const detailLines = [
+              app.textFontFamily ? `正文字體：${app.textFontFamily}` : "",
+              app.monospaceFontFamily ? `等寬字體：${app.monospaceFontFamily}` : "",
+              (cfg.communityPlugins || []).length ? `社群插件：${cfg.communityPlugins.join(", ")}` : "",
+              (cfg.snippets || []).length ? `啟用片段：${cfg.snippets.join(", ")}` : "",
+            ].filter(Boolean);
+            badgeEl.title = detailLines.join("\n");
+          } else {
+            badgeEl.textContent = "標準 Markdown 模式";
+            badgeEl.title = "";
+          }
+        }
+      } catch (_) {
+        if (styleEl) styleEl.textContent = "";
+      }
+    }
+
+    // ---------- Collapsible Nested Obsidian File Explorer ----------
     function renderMdFileTree() {
       const list = $("mdFileList");
       if (!list) return;
@@ -4929,31 +5537,402 @@
         return;
       }
 
-      let lastFolder = null;
+      const rootNode = { dirs: new Map(), files: [] };
       filtered.forEach((f) => {
-        const folderLabel = f.folder || "根目錄";
-        if (folderLabel !== lastFolder) {
-          const lbl = document.createElement("div");
-          lbl.className = "toc-group-label";
-          lbl.textContent = folderLabel;
-          list.appendChild(lbl);
-          lastFolder = folderLabel;
+        if (!f.folder) {
+          rootNode.files.push(f);
+          return;
         }
-        const b = document.createElement("button");
-        b.className = "outline-item" + (f.path === state.mdCurrentFile ? " active" : "");
-        b.textContent = f.name;
-        b.title = f.path;
-        b.onclick = () => loadMdNote(f.path);
-        list.appendChild(b);
+        const segs = f.folder.split("/").filter(Boolean);
+        let cur = rootNode;
+        segs.forEach((seg) => {
+          if (!cur.dirs.has(seg)) cur.dirs.set(seg, { dirs: new Map(), files: [] });
+          cur = cur.dirs.get(seg);
+        });
+        cur.files.push(f);
+      });
+
+      const activeParts = (state.mdCurrentFile || "").split("/");
+      const activeAncestors = new Set();
+      for (let k = 1; k < activeParts.length; k++) {
+        activeAncestors.add(activeParts.slice(0, k).join("/"));
+      }
+
+      function renderNode(node, container, prefix = "") {
+        const dirNames = Array.from(node.dirs.keys()).sort((a, b) => a.localeCompare(b, "zh-Hant"));
+        dirNames.forEach((dirName) => {
+          const fullDir = prefix ? `${prefix}/${dirName}` : dirName;
+          const child = node.dirs.get(dirName);
+          const det = document.createElement("details");
+          det.className = "ob-folder";
+          if (Boolean(q) || activeAncestors.has(fullDir) || (!prefix && dirNames.length <= 4)) {
+            det.open = true;
+          }
+          const sum = document.createElement("summary");
+          sum.innerHTML = `<span class="ob-chev">▸</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(dirName)}</span>`;
+          det.appendChild(sum);
+          const body = document.createElement("div");
+          body.className = "ob-folder-body";
+          renderNode(child, body, fullDir);
+          det.appendChild(body);
+          container.appendChild(det);
+        });
+
+        node.files.forEach((f) => {
+          const b = document.createElement("button");
+          b.className = "ob-file-item" + (f.path === state.mdCurrentFile ? " active" : "");
+          b.textContent = f.name;
+          b.title = f.path;
+          b.onclick = () => loadMdNote(f.path);
+          container.appendChild(b);
+        });
+      }
+
+      renderNode(rootNode, list, "");
+    }
+
+    // ---------- Open Note Tabs Bar ----------
+    function renderObTabs() {
+      const bar = $("obTabBar");
+      const addBtn = $("obTabAddBtn");
+      if (!bar || !addBtn) return;
+      bar.querySelectorAll(".ob-tab").forEach((el) => el.remove());
+
+      state.mdOpenTabs.forEach((relPath) => {
+        const tab = document.createElement("div");
+        tab.className = "ob-tab" + (relPath === state.mdCurrentFile ? " active" : "");
+        tab.title = relPath;
+        const stem = relPath.split("/").pop().replace(/\.md$/i, "");
+        const nameEl = document.createElement("span");
+        nameEl.className = "ob-tab-name";
+        nameEl.textContent = stem;
+        const closeBtn = document.createElement("button");
+        closeBtn.className = "ob-tab-close";
+        closeBtn.type = "button";
+        closeBtn.title = "關閉分頁";
+        closeBtn.setAttribute("aria-label", `關閉 ${stem}`);
+        closeBtn.textContent = "×";
+        closeBtn.onclick = (e) => {
+          e.stopPropagation();
+          closeMdTab(relPath);
+        };
+        tab.onclick = () => {
+          if (relPath !== state.mdCurrentFile) loadMdNote(relPath);
+        };
+        tab.appendChild(nameEl);
+        tab.appendChild(closeBtn);
+        bar.insertBefore(tab, addBtn);
       });
     }
 
+    function closeMdTab(relPath) {
+      const idx = state.mdOpenTabs.indexOf(relPath);
+      if (idx === -1) return;
+      state.mdOpenTabs.splice(idx, 1);
+      if (state.mdCurrentFile === relPath) {
+        const next = state.mdOpenTabs[idx] || state.mdOpenTabs[idx - 1] || "";
+        if (next) {
+          loadMdNote(next);
+          return;
+        }
+        state.mdCurrentFile = "";
+        state.mdContent = "";
+        state.mdDirty = false;
+        $("mdFileLabel").textContent = "未選取筆記";
+        setMdEditorValue("");
+        updateMdStats();
+        renderMdPreview("");
+        renderMdFileTree();
+        renderObRightPane();
+      }
+      renderObTabs();
+    }
+
+    // ---------- Obsidian Ribbon, View Modes & Editor Jump ----------
+    function setObLeftMode(mode, { toggleIfActive = false } = {}) {
+      const pane = $("mdTreePane");
+      if (!pane) return;
+      const isOpen = pane.classList.contains("open");
+      if (toggleIfActive && isOpen && state.obLeftMode === mode) {
+        pane.classList.remove("open");
+        $("obRibExplorerBtn")?.classList.remove("active");
+        $("obRibSearchBtn")?.classList.remove("active");
+        return;
+      }
+      state.obLeftMode = mode;
+      pane.classList.add("open");
+      $("obExplorerPane")?.classList.toggle("active", mode === "explorer");
+      $("obSearchPane")?.classList.toggle("active", mode === "search");
+      $("obRibExplorerBtn")?.classList.toggle("active", mode === "explorer");
+      $("obRibSearchBtn")?.classList.toggle("active", mode === "search");
+      if (mode === "search") $("obGlobalSearchInput")?.focus();
+    }
+
+    function setObViewMode(mode) {
+      state.obViewMode = mode;
+      const body = $("obBody");
+      if (body) {
+        body.classList.toggle("mode-reading", mode === "reading");
+        body.classList.toggle("mode-source", mode === "source");
+      }
+      document.querySelectorAll("#obViewModeSeg .seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.obMode === mode);
+      });
+    }
+
+    function jumpToMdLine(lineNo) {
+      if (!cmMdView) return;
+      const clamped = Math.max(1, Math.min(cmMdView.state.doc.lines, Number(lineNo) || 1));
+      const line = cmMdView.state.doc.line(clamped);
+      cmMdView.dispatch({
+        selection: { anchor: line.from, head: line.to },
+        effects: EditorView.scrollIntoView(line.from, { y: "center" }),
+      });
+      cmMdView.focus();
+    }
+
+    // ---------- Full-Vault Global Search ----------
+    async function runObGlobalSearch(query) {
+      const q = (query || "").trim();
+      const metaEl = $("obGlobalSearchMeta");
+      const resEl = $("obGlobalSearchResults");
+      if (!resEl || !metaEl) return;
+      if (!q) {
+        metaEl.textContent = "輸入關鍵字搜尋全庫內容";
+        resEl.innerHTML = "";
+        return;
+      }
+      metaEl.textContent = "搜尋中…";
+      try {
+        const res = await fetch(`/api/md/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const items = data.results || [];
+        metaEl.textContent = `找到 ${items.length} 篇筆記，共 ${data.totalMatches || 0} 處符合`;
+        resEl.innerHTML = "";
+        if (!items.length) {
+          resEl.innerHTML = '<div style="padding:12px 4px;font-size:12px;color:var(--color-muted);">找不到相符內容。</div>';
+          return;
+        }
+        items.forEach((it) => {
+          const card = document.createElement("div");
+          card.className = "ob-s-card";
+          const titleBtn = document.createElement("button");
+          titleBtn.className = "ob-s-title";
+          titleBtn.textContent = it.name;
+          titleBtn.title = it.file;
+          titleBtn.onclick = () => loadMdNote(it.file);
+          card.appendChild(titleBtn);
+          (it.matches || []).forEach((m) => {
+            const hit = document.createElement("button");
+            hit.className = "ob-s-hit";
+            hit.textContent = `L${m.line}: ${m.text}`;
+            hit.onclick = async () => {
+              await loadMdNote(it.file);
+              if (state.obViewMode === "reading") setObViewMode("split");
+              jumpToMdLine(m.line);
+            };
+            card.appendChild(hit);
+          });
+          resEl.appendChild(card);
+        });
+      } catch (_) {
+        metaEl.textContent = "搜尋失敗";
+      }
+    }
+
+    // ---------- Right Obsidian Inspector (Outline / Backlinks & Outgoing / Tags) ----------
+    function extractMdHeadings(mdText) {
+      const lines = (mdText || "").replace(/\r\n/g, "\n").split("\n");
+      const out = [];
+      let inFence = false;
+      let i = 0;
+      let hIdx = 0;
+      if (lines[0] && lines[0].trim() === "---") {
+        for (let j = 1; j < lines.length; j++) {
+          if (lines[j].trim() === "---") { i = j + 1; break; }
+        }
+      }
+      for (; i < lines.length; i++) {
+        const t = lines[i].trim();
+        if (t.startsWith("```")) { inFence = !inFence; continue; }
+        if (inFence) continue;
+        const m = t.match(/^(#{1,6})\s+(.+)$/);
+        if (m) out.push({ level: m[1].length, text: m[2].trim(), line: i + 1, idx: hIdx++ });
+      }
+      return out;
+    }
+
+    async function refreshObLinks() {
+      try {
+        const res = await fetch(`/api/md/links?file=${encodeURIComponent(state.mdCurrentFile || "")}`);
+        const data = await res.json();
+        state.obLinksData = {
+          backlinks: data.backlinks || [],
+          outgoing: data.outgoing || [],
+          tags: data.tags || [],
+        };
+        if (state.obRightTab === "links" || state.obRightTab === "tags") {
+          renderObRightPane();
+        }
+      } catch (_) {}
+    }
+
+    function renderObRightPane() {
+      const body = $("obRightBody");
+      if (!body) return;
+      body.innerHTML = "";
+
+      if (state.obRightTab === "outline") {
+        const headings = extractMdHeadings(state.mdContent);
+        if (!headings.length) {
+          body.innerHTML = '<div style="padding:12px 6px;font-size:12px;color:var(--color-muted);">目前筆記尚無 Markdown 標題（<code>#</code> / <code>##</code>）。</div>';
+          return;
+        }
+        headings.forEach((h) => {
+          const b = document.createElement("button");
+          b.className = "ob-file-item";
+          b.style.paddingLeft = `${6 + Math.min(4, h.level - 1) * 12}px`;
+          b.textContent = h.text;
+          b.title = `第 ${h.line} 行`;
+          b.onclick = () => {
+            const target = document.getElementById(`md-h-${h.idx}`);
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+            if (state.obViewMode !== "reading") jumpToMdLine(h.line);
+          };
+          body.appendChild(b);
+        });
+        return;
+      }
+
+      if (state.obRightTab === "links") {
+        const { backlinks = [], outgoing = [] } = state.obLinksData || {};
+        const lbl1 = document.createElement("div");
+        lbl1.className = "toc-group-label";
+        lbl1.textContent = `反向連結 (${backlinks.length})`;
+        body.appendChild(lbl1);
+        if (!backlinks.length) {
+          const empty = document.createElement("div");
+          empty.style.cssText = "padding:4px 6px 10px;font-size:12px;color:var(--color-muted);";
+          empty.textContent = "目前無其他筆記連向此篇。";
+          body.appendChild(empty);
+        } else {
+          backlinks.forEach((bl) => {
+            const card = document.createElement("button");
+            card.className = "ob-link-card";
+            card.innerHTML = `<span class="ob-link-name">${escapeHtml(bl.name)}</span><span class="ob-link-excerpt">L${bl.line}: ${escapeHtml(bl.excerpt)}</span>`;
+            card.onclick = async () => {
+              await loadMdNote(bl.file);
+              if (state.obViewMode !== "reading") jumpToMdLine(bl.line);
+            };
+            body.appendChild(card);
+          });
+        }
+
+        const lbl2 = document.createElement("div");
+        lbl2.className = "toc-group-label";
+        lbl2.textContent = `出鏈 (${outgoing.length})`;
+        body.appendChild(lbl2);
+        if (!outgoing.length) {
+          const empty = document.createElement("div");
+          empty.style.cssText = "padding:4px 6px;font-size:12px;color:var(--color-muted);";
+          empty.textContent = "目前無 [[雙鏈]] 指向其他筆記。";
+          body.appendChild(empty);
+        } else {
+          outgoing.forEach((tgt) => {
+            const card = document.createElement("button");
+            card.className = "ob-link-card";
+            card.innerHTML = `<span class="ob-link-name">${escapeHtml(tgt)}</span>`;
+            card.onclick = () => openWikilinkNote(tgt);
+            body.appendChild(card);
+          });
+        }
+        return;
+      }
+
+      if (state.obRightTab === "tags") {
+        const tagsList = (state.obLinksData || {}).tags || [];
+        if (!tagsList.length) {
+          body.innerHTML = '<div style="padding:12px 6px;font-size:12px;color:var(--color-muted);">筆記庫中尚未發現 <code>#標籤</code>。</div>';
+          return;
+        }
+        tagsList.forEach((t) => {
+          const row = document.createElement("button");
+          row.className = "ob-tag-row";
+          row.innerHTML = `<span>#${escapeHtml(t.tag)}</span><span class="num" style="color:var(--color-muted);">${t.count}</span>`;
+          row.onclick = () => {
+            setObLeftMode("search");
+            $("obGlobalSearchInput").value = `#${t.tag}`;
+            runObGlobalSearch(`#${t.tag}`);
+          };
+          body.appendChild(row);
+        });
+      }
+    }
+
+    // ---------- Obsidian Quick Switcher (⌘O) ----------
+    function getQuickSwitcherMatches() {
+      const q = ($("qsInput")?.value || "").trim().toLowerCase();
+      return (state.mdFiles || [])
+        .filter((f) => !q || f.name.toLowerCase().includes(q) || f.path.toLowerCase().includes(q))
+        .slice(0, 40);
+    }
+
+    function renderQuickSwitcher() {
+      const list = $("qsList");
+      if (!list) return;
+      const matches = getQuickSwitcherMatches();
+      if (state.qsIdx >= matches.length) state.qsIdx = Math.max(0, matches.length - 1);
+      list.innerHTML = "";
+      if (!matches.length) {
+        list.innerHTML = '<div style="padding:12px;font-size:12px;color:var(--color-muted);">找不到相符的筆記。</div>';
+        return;
+      }
+      matches.forEach((f, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "qs-item" + (idx === state.qsIdx ? " active" : "");
+        btn.innerHTML = `<span>${escapeHtml(f.name)}</span><span style="color:var(--color-muted);font-size:11px;">${escapeHtml(f.folder || "根目錄")}</span>`;
+        btn.onclick = () => {
+          $("quickSwitcherModal").close();
+          loadMdNote(f.path);
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function openQuickSwitcher() {
+      state.qsIdx = 0;
+      $("qsInput").value = "";
+      renderQuickSwitcher();
+      openDialogSafe($("quickSwitcherModal"));
+      $("qsInput").focus();
+    }
+
+    $("qsInput").oninput = () => { state.qsIdx = 0; renderQuickSwitcher(); };
+    $("qsInput").addEventListener("keydown", (e) => {
+      const matches = getQuickSwitcherMatches();
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        state.qsIdx = Math.min(Math.max(0, matches.length - 1), state.qsIdx + 1);
+        renderQuickSwitcher();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        state.qsIdx = Math.max(0, state.qsIdx - 1);
+        renderQuickSwitcher();
+      } else if (e.key === "Enter" && matches[state.qsIdx]) {
+        e.preventDefault();
+        $("quickSwitcherModal").close();
+        loadMdNote(matches[state.qsIdx].path);
+      }
+    });
+
     function applyMdVaultMeta(meta) {
+      const vaultChanged = Boolean(state.mdVaultPath && meta.vaultPath && state.mdVaultPath !== meta.vaultPath);
       state.mdVaultPath = meta.vaultPath || "";
       state.mdVaultName = meta.vaultName || "筆記庫";
       state.mdIsObsidian = Boolean(meta.isObsidian);
       state.mdCloudSync = Boolean(meta.cloudSync);
       state.mdFiles = meta.files || [];
+      if (vaultChanged) state.mdOpenTabs = [];
 
       $("mdVaultTitle").textContent = state.mdVaultName;
       $("mdPullBtn").style.display = state.mdCloudSync ? "inline-flex" : "none";
@@ -4962,6 +5941,7 @@
         ? `已連結私人 GitHub (${meta.gitBranch || "main"})`
         : (state.mdIsObsidian ? "本機 Obsidian 筆記庫" : "本機 Markdown 資料夾");
       renderMdFileTree();
+      renderObTabs();
     }
 
     async function loadMdVaultsDropdown() {
@@ -5006,7 +5986,7 @@
     }
 
     async function loadMdVaultFiles({ autoOpen = true } = {}) {
-      const res = await fetch("/api/md/files");
+      const [res] = await Promise.all([fetch("/api/md/files"), loadObsidianConfig()]);
       const meta = await res.json();
       applyMdVaultMeta(meta);
       if (autoOpen && meta.defaultFile) {
@@ -5017,6 +5997,8 @@
         $("mdFileLabel").textContent = "尚無筆記";
         setMdEditorValue("");
         renderMdPreview("");
+        renderObRightPane();
+        await refreshObLinks();
       }
     }
 
@@ -5027,11 +6009,17 @@
       state.mdCurrentFile = data.file || relPath;
       state.mdContent = data.content || "";
       state.mdDirty = false;
+      if (state.mdCurrentFile && !state.mdOpenTabs.includes(state.mdCurrentFile)) {
+        state.mdOpenTabs.push(state.mdCurrentFile);
+      }
       $("mdFileLabel").textContent = state.mdCurrentFile;
       setMdEditorValue(state.mdContent);
       updateMdStats();
       renderMdPreview(state.mdContent);
       renderMdFileTree();
+      renderObTabs();
+      renderObRightPane();
+      refreshObLinks();
     }
 
     async function switchMdVaultByPath(folderPath, { openView = false, autoPull = false } = {}) {
@@ -5043,10 +6031,12 @@
       });
       const data = await res.json();
       if (!data.ok) { setStatus(`無法開啟筆記庫：${data.error}`, "st-err"); return; }
+      state.mdOpenTabs = [];
       applyMdVaultMeta(data.meta);
-      await loadMdVaultsDropdown();
+      await Promise.all([loadObsidianConfig(), loadMdVaultsDropdown()]);
       if (autoPull && state.mdCloudSync) await syncMdVaultCloud("pull", { reloadCurrent: false });
       if (data.meta.defaultFile) await loadMdNote(data.meta.defaultFile);
+      else { renderObRightPane(); await refreshObLinks(); }
       if (openView) switchView("md");
       if (!autoPull) setStatus(`已開啟筆記庫：${data.meta.vaultName}`, "st-ok");
     }
@@ -5093,6 +6083,7 @@
         state.mdDirty = false;
         if (data.meta) applyMdVaultMeta(data.meta);
         updateMdStats();
+        refreshObLinks();
         if (syncCloud && state.mdCloudSync) {
           await syncMdVaultCloud("both", { reloadCurrent: false });
         } else {
@@ -5104,7 +6095,53 @@
       }
     }
 
-    $("toggleMdTreeBtn").onclick = () => $("mdTreePane").classList.toggle("open");
+    // Wire Obsidian Ribbon, Tabs, Global Search, View Modes & Right Inspector
+    $("obRibExplorerBtn").onclick = () => setObLeftMode("explorer", { toggleIfActive: true });
+    $("obRibSearchBtn").onclick = () => setObLeftMode("search", { toggleIfActive: true });
+    $("obRibSwitcherBtn").onclick = openQuickSwitcher;
+    $("obRibDailyBtn").onclick = async () => {
+      setStatus("正在開啟今日日記…");
+      try {
+        const res = await fetch("/api/md/daily", { method: "POST" });
+        const data = await res.json();
+        if (!data.ok) { setStatus(`開啟今日日記失敗：${data.error || "未知錯誤"}`, "st-err"); return; }
+        if (data.meta) applyMdVaultMeta(data.meta);
+        await loadMdNote(data.file);
+        setStatus(data.created ? `已建立今日日記：${data.file}` : `已開啟今日日記：${data.file}`, "st-ok");
+      } catch (err) {
+        setStatus(`開啟今日日記失敗：${err}`, "st-err");
+      }
+    };
+    $("obRibSyncBtn").onclick = () => {
+      if (!state.mdCloudSync) {
+        setStatus("目前筆記庫尚未連結 GitHub 遠端倉庫，已為純本機模式。", "st-warn");
+        return;
+      }
+      if (state.mdDirty && state.mdCurrentFile) saveCurrentMdNote({ syncCloud: true });
+      else syncMdVaultCloud("both", { reloadCurrent: true });
+    };
+    $("obRibRightBtn").onclick = () => {
+      const rp = $("obRightPane");
+      if (!rp) return;
+      const open = rp.classList.toggle("open");
+      $("obRibRightBtn").classList.toggle("active", open);
+    };
+    $("obTabAddBtn").onclick = () => $("mdNewNoteBtn").click();
+    document.querySelectorAll("#obViewModeSeg .seg-btn").forEach((b) => {
+      b.onclick = () => setObViewMode(b.dataset.obMode);
+    });
+    document.querySelectorAll(".ob-rtab").forEach((b) => {
+      b.onclick = () => {
+        state.obRightTab = b.dataset.obRtab;
+        document.querySelectorAll(".ob-rtab").forEach((t) => t.classList.toggle("active", t === b));
+        renderObRightPane();
+        if (state.obRightTab === "links" || state.obRightTab === "tags") refreshObLinks();
+      };
+    });
+    $("obGlobalSearchInput").oninput = () => {
+      clearTimeout(window.__obSearchTimer);
+      window.__obSearchTimer = setTimeout(() => runObGlobalSearch($("obGlobalSearchInput").value), 200);
+    };
     $("mdSearchInput").oninput = renderMdFileTree;
     $("mdSaveBtn").onclick = () => saveCurrentMdNote({ syncCloud: true });
     $("mdPullBtn").onclick = () => syncMdVaultCloud("pull", { reloadCurrent: true });
@@ -5122,8 +6159,9 @@
       const res = await fetch("/api/md/pick-vault", { method: "POST" });
       const data = await res.json();
       if (data.ok && data.meta) {
+        state.mdOpenTabs = [];
         applyMdVaultMeta(data.meta);
-        await loadMdVaultsDropdown();
+        await Promise.all([loadObsidianConfig(), loadMdVaultsDropdown()]);
         if (data.meta.defaultFile) await loadMdNote(data.meta.defaultFile);
         if (openAfter) switchView("md");
         setStatus(`已開啟筆記庫：${data.meta.vaultName}`, "st-ok");
