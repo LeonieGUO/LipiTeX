@@ -150,7 +150,7 @@
       --rule-bar: 2px;
       --tracking-display: -0.02em;
       --display-weight: 600;
-      --container: 960px;
+      --container: 1120px;
 
       --z-base: 1;
       --z-raised: 10;
@@ -519,7 +519,7 @@
     .home-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: var(--space-xl) var(--space-lg) var(--space-2xl);
+      padding: var(--space-lg) var(--space-lg) var(--space-2xl);
       background: var(--color-paper);
     }
     .home-inner {
@@ -527,7 +527,7 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: var(--space-xl);
+      gap: var(--space-lg);
     }
     .home-hero {
       display: flex;
@@ -614,12 +614,27 @@
     .manual-path-row.open { display: flex; }
     .manual-path-row input { flex: 1; }
 
-    .ws-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+    .home-projects-split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .home-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .ws-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
     .ws-card {
       display: flex;
       flex-direction: column;
       gap: var(--space-xs);
-      padding: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
       background: var(--color-sheet);
       border: var(--rule-hair) solid var(--color-rule);
       border-top: var(--rule-bar) solid var(--color-rule-2);
@@ -1274,7 +1289,7 @@
       #guideBtn { display: none; }
     }
     @media (max-width: 1060px) {
-      .proof-main, .tex-split, .guide-grid, .form-grid, .inserter-grid, .home-actions, .ws-grid, .tpl-grid { grid-template-columns: 1fr; }
+      .proof-main, .tex-split, .guide-grid, .form-grid, .inserter-grid, .home-actions, .home-projects-split, .tpl-grid { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1408,24 +1423,26 @@
           </button>
         </div>
 
-        <div>
-          <div class="home-sec-head">
-            <h2>論文專案</h2>
-            <button id="toggleManualPathBtn" class="btn ghost sm">輸入資料夾路徑</button>
+        <div class="home-projects-split">
+          <div class="home-col">
+            <div class="home-sec-head">
+              <h2>LaTeX 論文專案</h2>
+              <button id="toggleManualPathBtn" class="btn ghost sm">輸入資料夾路徑</button>
+            </div>
+            <div id="manualPathRow" class="manual-path-row">
+              <input id="manualFolderInput" type="text" placeholder="貼上本機論文資料夾路徑，按 Enter 開啟…" />
+              <button id="manualFolderBtn" class="btn sm btn-ink">開啟</button>
+            </div>
+            <div id="wsGrid" class="ws-stack"></div>
           </div>
-          <div id="manualPathRow" class="manual-path-row">
-            <input id="manualFolderInput" type="text" placeholder="貼上本機論文資料夾路徑，按 Enter 開啟…" />
-            <button id="manualFolderBtn" class="btn sm btn-ink">開啟</button>
-          </div>
-          <div id="wsGrid" class="ws-grid"></div>
-        </div>
 
-        <div>
-          <div class="home-sec-head">
-            <h2>Markdown 與 Obsidian 筆記庫</h2>
-            <button id="homePickMdVaultBtn" class="btn ghost sm">選擇筆記庫資料夾</button>
+          <div class="home-col">
+            <div class="home-sec-head">
+              <h2>Markdown 專案</h2>
+              <button id="homePickMdVaultBtn" class="btn ghost sm">選擇筆記庫資料夾</button>
+            </div>
+            <div id="mdVaultGrid" class="ws-stack"></div>
           </div>
-          <div id="mdVaultGrid" class="ws-grid"></div>
         </div>
 
         <div>
