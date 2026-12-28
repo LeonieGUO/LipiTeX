@@ -68,6 +68,8 @@ class TestStudioServer(unittest.TestCase):
             self.assertIn("格式校對", html)
             self.assertIn("寫作與排版", html)
             self.assertIn("規範條目庫", html)
+            self.assertIn("格式刷", html)
+            self.assertIn("formatPainterBtn", html)
             self.assertIn("LipiTibetan", html)
             self.assertIn("U+0F00-0FFF", html)
 
