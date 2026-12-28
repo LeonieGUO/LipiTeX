@@ -96,6 +96,7 @@ def create_new_paper_workspace(
     content: str,
     *,
     style: str = "hmst-zh",
+    folder_name: str = "",
     base_dir: Optional[Path] = None,
 ) -> Path:
     """Create an isolated folder with main.tex for a new paper and switch active workspace to it."""
@@ -106,7 +107,7 @@ def create_new_paper_workspace(
         parent = user_papers if user_papers.is_dir() else LOCAL_PAPERS_DIR
     parent.mkdir(parents=True, exist_ok=True)
 
-    base_slug = _slugify_paper_folder(title)
+    base_slug = _slugify_paper_folder(folder_name.strip() or title)
     target = parent / base_slug
     suffix = 2
     while target.exists():
@@ -918,8 +919,9 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                         abstract=str(body.get("abstract", "")),
                         style=style,
                     )
+                folder_name = str(body.get("folderName", "")).strip()
                 try:
-                    new_ws = create_new_paper_workspace(title, tex_content, style=style)
+                    new_ws = create_new_paper_workspace(title, tex_content, style=style, folder_name=folder_name)
                     self._send_json(
                         {
                             "ok": True,
@@ -1134,8 +1136,9 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                         abstract=str(body.get("abstract", "")),
                         style=style,
                     )
+                folder_name = str(body.get("folderName", "")).strip()
                 try:
-                    new_ws = create_new_paper_workspace(title, tex_content, style=style)
+                    new_ws = create_new_paper_workspace(title, tex_content, style=style, folder_name=folder_name)
                     self._send_json(
                         {
                             "ok": True,

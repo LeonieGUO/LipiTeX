@@ -386,28 +386,28 @@
     .novice-banner.show { display: flex; }
 
     /* =====================================================================
-       4b. Launchpad Home Page (Apple Pages / Google Workspace Style)
+       4b. Minimalist Editorial Launchpad Home Page (Monochrome & Spacious)
        ===================================================================== */
     .home-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 36px 24px 56px;
-      background: radial-gradient(circle at 18% 0%, rgba(0, 113, 227, 0.06) 0%, transparent 46%),
-                  radial-gradient(circle at 86% 6%, rgba(99, 102, 241, 0.05) 0%, transparent 42%),
-                  var(--canvas);
+      padding: 48px 28px 64px;
+      background: #f8f8f7;
     }
     .home-inner {
-      max-width: 980px;
+      max-width: 860px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: 36px;
     }
     .home-hero {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 18px;
+      gap: 20px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
       flex-wrap: wrap;
     }
     .home-hero-left {
@@ -416,114 +416,153 @@
       gap: 16px;
     }
     .home-hero-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
     }
     .home-hero h1 {
-      margin: 0 0 4px;
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
+      margin: 0 0 3px;
+      font-size: 24px;
+      font-weight: 650;
+      letter-spacing: -0.4px;
       color: var(--ink);
     }
     .home-hero p {
       margin: 0;
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--muted);
+    }
+    .home-hero-cta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-ink {
+      background: #1d1d1f;
+      color: #ffffff;
+      border: 1px solid #1d1d1f;
+    }
+    .btn-ink:hover {
+      background: #000000;
+      border-color: #000000;
+      color: #ffffff;
     }
     .home-actions {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
+      gap: 12px;
     }
     .action-card {
       display: flex;
       align-items: flex-start;
-      gap: 14px;
-      padding: 18px 18px;
+      gap: 12px;
+      padding: 16px 18px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 12px;
       cursor: pointer;
       text-align: left;
-      transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), border-color 0.16s var(--ease);
+      transition: border-color 0.16s var(--ease), background 0.16s var(--ease), box-shadow 0.16s var(--ease);
     }
     .action-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(0, 113, 227, 0.35);
-      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+      border-color: rgba(15, 23, 42, 0.24);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     }
     .action-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #f4f4f5;
+      color: #27272a;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
-    .action-icon.blue { background: #eaf3ff; color: var(--accent); }
-    .action-icon.purple { background: #f3e8ff; color: #7c3aed; }
-    .action-icon.green { background: #e6f4ea; color: var(--ok); }
-    .action-card strong { display: block; font-size: 14.5px; font-weight: 650; color: var(--ink); margin-bottom: 4px; }
-    .action-card span { display: block; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .action-card strong { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+    .action-card span { display: block; font-size: 12px; color: var(--muted); line-height: 1.48; }
 
     .home-sec-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
     .home-sec-head h2 {
       margin: 0;
-      font-size: 15px;
+      font-size: 12px;
       font-weight: 650;
-      color: var(--ink);
-      letter-spacing: -0.2px;
+      color: var(--muted);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
     }
+    .manual-path-row {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 10px;
+    }
+    .manual-path-row.open { display: flex; }
+    .manual-path-row input { flex: 1; font-size: 12.5px; }
+
     .ws-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
+      gap: 12px;
     }
     .ws-card {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       padding: 18px 20px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 12px;
       cursor: pointer;
       text-align: left;
-      transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), border-color 0.16s var(--ease);
+      transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
     }
     .ws-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(0, 113, 227, 0.4);
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border-color: rgba(15, 23, 42, 0.28);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
     }
     .ws-card.current {
-      border-color: rgba(0, 113, 227, 0.32);
-      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      border-color: rgba(29, 29, 31, 0.34);
     }
     .ws-card-top {
       display: flex;
-      align-items: flex-start;
+      align-items: baseline;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
     }
     .ws-title {
       font-size: 15px;
-      font-weight: 650;
+      font-weight: 600;
       color: var(--ink);
       line-height: 1.45;
       font-family: var(--font-doc);
+    }
+    .ws-active-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 550;
+      color: var(--ink-2);
+      flex-shrink: 0;
+    }
+    .ws-active-dot::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #1d1d1f;
     }
     .ws-path {
       font-size: 11.5px;
@@ -533,22 +572,18 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .ws-badges {
+    .ws-meta-line {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding-top: 4px;
+      border-top: 1px solid rgba(15, 23, 42, 0.05);
     }
-    .ws-badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: var(--radius-pill);
-      background: rgba(15, 23, 42, 0.055);
-      color: var(--ink-2);
-    }
-    .ws-badge.blue { background: var(--accent-soft); color: var(--accent); }
-    .ws-badge.green { background: var(--ok-bg); color: var(--ok); }
+    .ws-meta-sep { color: rgba(15, 23, 42, 0.22); }
+    .ws-meta-date { margin-left: auto; font-size: 11px; color: var(--subtle); }
 
     .tpl-grid {
       display: grid;
@@ -556,16 +591,19 @@
       gap: 10px;
     }
     .tpl-card {
-      padding: 13px 14px;
+      padding: 14px 15px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 13px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 11px;
       cursor: pointer;
       text-align: left;
-      transition: all 0.14s var(--ease);
+      transition: border-color 0.14s var(--ease), box-shadow 0.14s var(--ease);
     }
-    .tpl-card:hover { border-color: var(--accent); background: #fafcff; transform: translateY(-1px); }
-    .tpl-card strong { display: block; font-size: 13px; color: var(--ink); margin-bottom: 3px; }
+    .tpl-card:hover {
+      border-color: rgba(15, 23, 42, 0.26);
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+    }
+    .tpl-card strong { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
     .tpl-card span { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 
     /* =====================================================================
@@ -1576,7 +1614,7 @@
   </header>
 
   <!-- =====================================================================
-       VIEW 0: LAUNCHPAD HOME PAGE (Select Paper Folder / New Paper / Import)
+       VIEW 0: MINIMALIST EDITORIAL LAUNCHPAD HOME PAGE
        ===================================================================== -->
   <section id="view-home" class="view active">
     <div class="home-scroll">
@@ -1585,80 +1623,84 @@
           <div class="home-hero-left">
             <img class="home-hero-icon" src="/assets/lipitex-icon.png" alt="LipiTeX" />
             <div>
-              <h1>歡迎使用 LipiTeX</h1>
-              <p>選擇本機論文資料夾繼續撰寫與 HMST 校對，或免寫語法直接建立新論文。</p>
+              <h1>LipiTeX</h1>
+              <p>多語語文學寫作、LaTeX 排版與 HMST 體例校對</p>
             </div>
           </div>
-          <button id="homeContinueBtn" class="btn primary pill" style="display:none;">繼續上次論文 →</button>
+          <div class="home-hero-cta">
+            <button id="homeContinueBtn" class="btn pill" style="display:none;">繼續上次論文 →</button>
+            <button id="homeNewPaperHeroBtn" class="btn btn-ink pill">+ 新建論文</button>
+          </div>
         </div>
 
-        <!-- 3 Primary Action Cards -->
+        <!-- 3 Minimalist Monochrome Actions -->
         <div class="home-actions">
-          <button id="homePickFolderBtn" class="action-card">
-            <div class="action-icon blue">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <button id="homeNewPaperBtn" class="action-card">
+            <div class="action-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
             </div>
             <div>
-              <strong>選擇本機論文資料夾</strong>
-              <span>開啟 macOS Finder 選擇您的論文專案資料夾（支援多章節 <code>.tex</code> 與 PDF 預覽）。</span>
+              <strong>新建論文資料夾</strong>
+              <span>自動建立獨立資料夾與 <code>main.tex</code>，填寫標題即可開寫。</span>
             </div>
           </button>
 
-          <button id="homeNewPaperBtn" class="action-card">
-            <div class="action-icon purple">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          <button id="homePickFolderBtn" class="action-card">
+            <div class="action-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
             </div>
             <div>
-              <strong>新建論文精靈</strong>
-              <span>完全免記 LaTeX 語法，填寫標題、作者與純文字即可自動生成可編譯論文。</span>
+              <strong>開啟本機資料夾</strong>
+              <span>從 Finder 選擇既有論文專案，自動識別章節與 PDF。</span>
             </div>
           </button>
 
           <button id="homeImportFileBtn" class="action-card">
-            <div class="action-icon green">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="action-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             </div>
             <div>
-              <strong>匯入 Word / 單一文件</strong>
-              <span>直接載入 <code>.docx</code>、<code>.md</code> 或 <code>.tex</code> 進行藏文、梵文、西夏文與 HMST 體例校對。</span>
+              <strong>匯入單一文件</strong>
+              <span>載入 <code>.docx</code>、<code>.md</code> 或 <code>.tex</code> 進行校對或預覽。</span>
             </div>
           </button>
         </div>
 
-        <!-- My Paper Folders -->
+        <!-- Paper Projects -->
         <div>
           <div class="home-sec-head">
-            <h2>我的論文資料夾</h2>
-            <div class="group-row">
-              <input id="manualFolderInput" type="text" placeholder="或直接貼上本機資料夾路徑…" style="width:240px;font-size:12px;" />
-              <button id="manualFolderBtn" class="btn sm">開啟路徑</button>
-            </div>
+            <h2>論文專案</h2>
+            <button id="toggleManualPathBtn" class="btn ghost sm" style="color:var(--muted);">輸入資料夾路徑…</button>
+          </div>
+          <div id="manualPathRow" class="manual-path-row">
+            <input id="manualFolderInput" type="text" placeholder="貼上本機論文資料夾路徑，按 Enter 開啟…" />
+            <button id="manualFolderBtn" class="btn sm btn-ink">開啟</button>
           </div>
           <div id="wsGrid" class="ws-grid"></div>
         </div>
 
-        <!-- Quick Starter Templates -->
+        <!-- Starter Templates -->
         <div>
           <div class="home-sec-head">
-            <h2>快速範本（新手體驗）</h2>
-            <span class="label-muted">點擊即可載入範例，隨時可切回您的論文資料夾</span>
+            <h2>學術範本</h2>
+            <span class="label-muted">獨立預覽，不影響既有專案</span>
           </div>
           <div class="tpl-grid">
             <button class="tpl-card" data-home-tpl="hmst-paper">
-              <strong>HMST 英文藏學論文</strong>
-              <span>標準漢堡藏學體例、雙欄書目與正校本範例</span>
+              <strong>HMST 藏學英文論文</strong>
+              <span>漢堡藏學體例、雙欄書目與正校本</span>
             </button>
             <button class="tpl-card" data-home-tpl="philology-article">
               <strong>八語種語文學文章</strong>
-              <span>梵、藏、西夏、漢、IPA、德、英、俄混排</span>
+              <span>梵、藏、西夏、漢、IPA 與歐語混排</span>
             </button>
             <button class="tpl-card" data-home-tpl="sanskrit-edition">
               <strong>梵文精校本多層腳註</strong>
-              <span>平列對照層與異文校勘層雙層腳註示範</span>
+              <span>平列對照層與異文校勘層雙層腳註</span>
             </button>
             <button class="tpl-card" data-home-tpl="minimal-multilingual">
-              <strong>極簡多語筆記</strong>
-              <span>最精簡的入門空白範本，適合隨手練習</span>
+              <strong>極簡多語空白稿</strong>
+              <span>最精簡的入門模板，適合研究札記</span>
             </button>
           </div>
         </div>
@@ -1992,9 +2034,15 @@
           <option value="hmst-en">HMST 漢堡藏學英文論文標準版型</option>
         </select>
       </div>
-      <div class="field">
-        <label>論文標題</label>
-        <input id="wizTitle" type="text" placeholder="例如：黑水城西夏文與藏文文獻對勘研究" />
+      <div class="form-grid">
+        <div class="field">
+          <label>論文標題</label>
+          <input id="wizTitle" type="text" placeholder="例如：碩士研究計劃／黑水城文獻研究" />
+        </div>
+        <div class="field">
+          <label>資料夾名稱（選填，留空則依標題命名）</label>
+          <input id="wizFolder" type="text" placeholder="例如：ma-research-proposal" />
+        </div>
       </div>
       <div class="form-grid">
         <div class="field">
@@ -2913,6 +2961,7 @@
     $("wizCreateBtn").onclick = async () => {
       const style = $("wizStyle").value;
       const title = $("wizTitle").value.trim() || "我的多語語文學論文";
+      const folderName = ($("wizFolder")?.value || "").trim();
       const author = $("wizAuthor").value.trim();
       const affiliation = $("wizAffil").value.trim();
       const abstract = $("wizAbstract").value.trim();
@@ -2921,7 +2970,7 @@
       const res = await fetch("/api/workspace/new", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: body, title, author, affiliation, abstract, style }),
+        body: JSON.stringify({ content: body, title, folderName, author, affiliation, abstract, style }),
       });
       const data = await res.json();
       if (data.ok && data.meta) {
@@ -4763,8 +4812,8 @@
         const activeItem = list.find((w) => w.path === active);
         if (activeItem) {
           $("homeContinueBtn").style.display = "inline-flex";
-          $("homeContinueBtn").textContent = `繼續：${activeItem.title.slice(0, 18)}${activeItem.title.length > 18 ? "…" : ""} →`;
-          $("homeContinueBtn").onclick = () => switchView("proof");
+          $("homeContinueBtn").textContent = `繼續：${activeItem.title.slice(0, 16)}${activeItem.title.length > 16 ? "…" : ""} →`;
+          $("homeContinueBtn").onclick = () => switchView("tex");
         }
 
         if (!list.length) {
@@ -4777,21 +4826,24 @@
           const card = document.createElement("button");
           card.className = "ws-card" + (isCur ? " current" : "");
           const shortPath = w.path.replace(/^\/Users\/[^/]+/, "~");
+          const metaParts = [
+            `${w.fileCount} 個 .tex`,
+            w.defaultProfile === "hmst-zh" ? "HMST-ZH" : "HMST-EN",
+            ...(w.cloudSync ? ["雲端同步"] : []),
+            ...(w.hasPdf ? ["PDF"] : []),
+          ];
           card.innerHTML = `
             <div class="ws-card-top">
               <div class="ws-title">${escapeHtml(w.title)}</div>
-              ${isCur ? '<span class="ws-badge blue">上次開啟</span>' : ""}
+              ${isCur ? '<span class="ws-active-dot">目前開啟</span>' : ""}
             </div>
             <div class="ws-path" title="${escapeHtml(w.path)}">${escapeHtml(shortPath)}</div>
-            <div class="ws-badges">
-              <span class="ws-badge">${w.fileCount} 個 .tex 檔</span>
-              <span class="ws-badge">${w.defaultProfile === "hmst-zh" ? "HMST-ZH 漢文" : "HMST-EN 英文"}</span>
-              ${w.cloudSync ? '<span class="ws-badge blue">☁️ 已連結 GitHub 雲端</span>' : ""}
-              ${w.hasPdf ? '<span class="ws-badge green">已有 PDF 預覽</span>' : ""}
-              ${w.mtimeMs ? `<span class="label-muted" style="margin-left:auto;font-size:11px;">${formatShortDate(w.mtimeMs)}</span>` : ""}
+            <div class="ws-meta-line">
+              ${metaParts.map((p) => `<span>${escapeHtml(p)}</span>`).join('<span class="ws-meta-sep">·</span>')}
+              ${w.mtimeMs ? `<span class="ws-meta-date">${formatShortDate(w.mtimeMs)}</span>` : ""}
             </div>
           `;
-          card.onclick = () => openWorkspaceByPath(w.path, "proof");
+          card.onclick = () => openWorkspaceByPath(w.path, "tex");
           grid.appendChild(card);
         });
       } catch (err) {
@@ -4804,20 +4856,29 @@
       const res = await fetch("/api/pick-folder", { method: "POST" });
       const data = await res.json();
       if (data.ok && data.meta) {
-        await applyWorkspaceMeta(data.meta, { openView: "proof" });
+        await applyWorkspaceMeta(data.meta, { openView: "tex" });
         setStatus(`已切換至資料夾：${data.meta.workspaceTitle || data.meta.workspaceName}`, "st-ok");
       } else if (data.cancelled) {
         setStatus("已取消選擇資料夾。");
       } else {
-        setStatus(`無法開啟資料夾：${data.error || "請改用右側輸入路徑"}`, "st-warn");
+        setStatus(`無法開啟資料夾：${data.error || "請改用「輸入資料夾路徑」"}`, "st-warn");
       }
     };
     $("homeNewPaperBtn").onclick = () => openDialogSafe($("wizardModal"));
+    $("homeNewPaperHeroBtn").onclick = () => openDialogSafe($("wizardModal"));
     $("homeImportFileBtn").onclick = () => $("fileInput").click();
+    $("toggleManualPathBtn").onclick = () => {
+      const row = $("manualPathRow");
+      row.classList.toggle("open");
+      if (row.classList.contains("open")) $("manualFolderInput").focus();
+    };
     $("manualFolderBtn").onclick = () => {
       const p = $("manualFolderInput").value.trim();
-      if (p) openWorkspaceByPath(p, "proof");
+      if (p) openWorkspaceByPath(p, "tex");
     };
+    $("manualFolderInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("manualFolderBtn").click();
+    });
     document.querySelectorAll("[data-home-tpl]").forEach((btn) => {
       btn.onclick = async () => {
         const name = btn.dataset.homeTpl;
