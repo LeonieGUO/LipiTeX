@@ -260,6 +260,16 @@ class TestStudioServer(unittest.TestCase):
                 self.assertNotEqual(new_dir_2.resolve(), new_dir.resolve())
                 self.assertTrue(new_dir_2.name.endswith("-2"))
 
+                # Custom folder_name overrides title slug
+                new_dir_3 = create_new_paper_workspace(
+                    "Master Research Proposal",
+                    "\\documentclass{lipitex-article}\n\\begin{document}\nProposal.\n\\end{document}\n",
+                    style="hmst-zh",
+                    folder_name="ma-research-proposal",
+                    base_dir=root / "papers",
+                )
+                self.assertEqual(new_dir_3.name, "ma-research-proposal")
+
 
 if __name__ == "__main__":
     unittest.main()
