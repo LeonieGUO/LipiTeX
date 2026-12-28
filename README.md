@@ -105,7 +105,7 @@ Clicking the **LipiTeX** icon on your macOS Dock automatically checks for update
 lipitex doctor
 ```
 
-### 4. Create & compile a multilingual paper
+### 5. Create & compile a multilingual paper
 
 ```bash
 lipitex init my-paper --template philology-article
@@ -118,7 +118,7 @@ To test XeLaTeX compatibility:
 lipitex build my-paper/main.tex --engine xelatex
 ```
 
-### 5. Minimal LaTeX Example
+### 6. Minimal LaTeX Example
 
 ```latex
 \documentclass[mainlang=english]{lipitex-article}
@@ -134,7 +134,7 @@ and Russian \ru{филология}.
 \end{document}
 ```
 
-### 6. Custom Font Overrides
+### 7. Custom Font Overrides
 
 ```latex
 \usepackage[
@@ -148,7 +148,7 @@ and Russian \ru{филология}.
 ]{lipitex}
 ```
 
-### 7. Sanskrit Critical Edition Multi-Layer Footnotes (`lipitex-crit.sty`)
+### 8. Sanskrit Critical Edition Multi-Layer Footnotes (`lipitex-crit.sty`)
 
 ```latex
 \documentclass{lipitex-article}
@@ -169,7 +169,7 @@ and Russian \ru{филология}.
 
 Use options `perpage=true` (reset numbering on every page) and `para=true` (compact horizontal apparatus) as needed.
 
-### 8. HMST Philological Style Linting (`lipitex lint`)
+### 9. HMST Philological Style Linting (`lipitex lint`)
 
 ```bash
 # Audit an English Tibetological paper (strict HMST §1–§20)
@@ -202,16 +202,16 @@ lipitex lint paper.tex --format markdown --output hmst-audit.md
 
 ## Roadmap
 
-- **v0.1**: Dual-engine multilingual core (`lipitex.sty`, `lipitex-fonts.sty`, `lipitex-article.cls`), 8-script automatic font cascade, Lua Tibetan line-breaking & Tangut CJK routing, `lipitex` CLI, LipiTeX Studio, and auto-updating macOS Dock app.
-- **v0.2**: Multi-layer critical edition footnote apparatus (`lipitex-crit.sty`) with paired parallel spans (`a-text-a`), numbered variant apparatus (`text(1)`), unlimited custom layers (`\LipiNewApparatus`), `perpage`/`para` options, and `sanskrit-edition` template.
-- **v0.3**: Built-in **HMST Philological Style Linter** (`lipitex lint`, `hmst_rules.json`, `hmst_lint.py`), `lipitex-hmst.sty`, `hmst-paper` template, Tibetan *ming gzhi* root-letter validator, positive apparatus completeness checking, and safe `--fix` autofixes.
 - **v0.7.0 (Current)**: **Obsidian-Matched Markdown Workbench & Built-In LaTeX Desk Handbook** — dynamically loads `.obsidian/appearance.json` fonts, plugin list, and enabled `.obsidian/snippets/*.css` at runtime (`/api/md/obsidian-config`), adds Obsidian's 4-region layout (Left Ribbon, collapsible nested folder tree, full-vault Global Search `/api/md/search`, Quick Switcher `⌘O`, Daily Notes `/api/md/daily`, Open Note Tabs bar, Split / Reading / Source view switcher, and Right Inspector for Outline, Backlinks/Outgoing Links & Tag Pane `/api/md/links`), official `ling-gloss` CSS-class compatibility, side-by-side vertical LaTeX/Markdown columns on Launchpad, and an expanded searchable 6-chapter **LaTeX & LipiTeX Philology Handbook (`LaTeX 手冊`)** with copyable/insertable snippets.
 - **v0.6.0**: Dedicated **Markdown & Obsidian Notes Workbench** (`Markdown 筆記` tab + Launchpad vault discovery): CodeMirror 6 Markdown/Obsidian editor (`[[wikilink]]` & Callout autocomplete, heading/code folding), 0ms live preview (YAML frontmatter, clickable wikilinks, Callouts, GFM tables, embedded vault images, and Leipzig ` ```gloss ` interlinear blocks), one-click **Send to HMST Proofreader / Convert to LaTeX**, and one-click private GitHub cloud sync across macOS devices.
 - **v0.5.0**: Offline **CodeMirror 6** LaTeX editor (line numbers, syntax highlighting, `\section`/environment folding, auto-brackets, `\tib`/`\hmstcite`/`\ref` autocomplete via `/api/symbols`, inline wavy diagnostics), **Font Cache Acceleration** (`lipitex-fontcache.cfg` + unused-script pruning, ~1.2s–1.8s single-pass compiles), multi-file **Chapter-Only Fast Preview (`僅編當前章`)** without overwriting `main.pdf`, and **PDF.js Selectable TextLayer + In-PDF Full-Text Search Bar**.
 - **v0.4.3**: **Hallmark Almanac** ruled scholarly workbench UI redesign (`sloplint --scope app` 0 FAIL), offline bundled **PDF.js** canvas proof viewer with zero-flicker rebuild scroll preservation, **Bidirectional SyncTeX** highlighting (select LaTeX code → highlight exact PDF lines; double-click PDF → jump to `.tex` file & line), **Fast Single-Pass** (`lualatex -synctex=1`) vs **Full `latexmk`** build selector, and debounced **Auto Live-Compile** toggle.
 - **v0.4.2**: `@font-face` `unicode-range` Tibetan/Tangut/Devanagari font routing fix (eliminating macOS `Songti TC` dotted-circle hijacking), LaTeX-novice **Clean Reading View**, **New Paper Wizard**, one-click **Plain-Text/Word → LaTeX Wrapper**, **Guided Multi-Script & Philology Inserter**, clickable Document Outline, and plain-language build error helper.
 - **v0.4.0–v0.4.1**: Interactive **HMST Proofreader & Editable Standards Lexicon Studio** (`studio_ui.html`, `hmst_lexicon.json`): inline-highlighted proofreading view with grouped batch fixes, keyboard shortcuts, undo/redo, `.tex`/`.md`/`.docx` loading, corpus-derived Tibetological lexicon editor, and legacy diacritic Tibetan (`HMST-7.1`) detection.
-- **v0.5 (Planned)**: Parallel facing-page bilingual editions (`reledpar`), vertical classical CJK/Tangut commentary (`雙行夾注`), Leipzig Glossing Rules (`expex`), and Vyutpatti / Markdown ` ```gloss ` → LaTeX exporter.
+- **v0.3**: Built-in **HMST Philological Style Linter** (`lipitex lint`, `hmst_rules.json`, `hmst_lint.py`), `lipitex-hmst.sty`, `hmst-paper` template, Tibetan *ming gzhi* root-letter validator, positive apparatus completeness checking, and safe `--fix` autofixes.
+- **v0.2**: Multi-layer critical edition footnote apparatus (`lipitex-crit.sty`) with paired parallel spans (`a-text-a`), numbered variant apparatus (`text(1)`), unlimited custom layers (`\LipiNewApparatus`), `perpage`/`para` options, and `sanskrit-edition` template.
+- **v0.1**: Dual-engine multilingual core (`lipitex.sty`, `lipitex-fonts.sty`, `lipitex-article.cls`), 8-script automatic font cascade, Lua Tibetan line-breaking & Tangut CJK routing, `lipitex` CLI, LipiTeX Studio, and auto-updating macOS Dock app.
+- **v0.8 (Planned)**: Parallel facing-page bilingual editions (`reledpar`), vertical classical CJK/Tangut commentary (`雙行夾注`), Leipzig Glossing Rules (`expex`), and Vyutpatti / Markdown ` ```gloss ` → LaTeX exporter.
 
 ---
 
