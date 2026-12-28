@@ -304,15 +304,77 @@ class TestStudioServer(unittest.TestCase):
                 self.assertIn("javascript", resp.headers.get("Content-Type", ""))
                 self.assertGreater(len(resp.read()), 50000)
 
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/vendor/cm6/cm6.bundle.min.js", timeout=3) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("javascript", resp.headers.get("Content-Type", ""))
+                self.assertGreater(len(resp.read()), 100000)
+
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as resp:
                 html = resp.read().decode("utf-8")
             self.assertIn("/vendor/pdfjs/pdf.min.mjs", html)
+            self.assertIn("/vendor/cm6/cm6.bundle.min.js", html)
             self.assertIn("syncFollowChk", html)
             self.assertIn("autoCompileChk", html)
             self.assertIn("buildModeSelect", html)
+            self.assertIn("chapterOnlyChk", html)
+            self.assertIn("pdfSearchInput", html)
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_chapter_preview_symbols_and_font_cache_cfg(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from lipitex.builder import _build_font_cache_cfg, prepare_chapter_preview_tex
+        from lipitex.studio import extract_workspace_symbols
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "sections").mkdir()
+            main_tex = root / "main.tex"
+            main_tex.write_text(
+                "\\documentclass{lipitex-article}\n"
+                "\\newcommand{\\mycustom}[1]{#1}\n"
+                "\\begin{document}\n"
+                "\\tableofcontents\n"
+                "\\input{sections/01_intro}\n"
+                "\\input{sections/02_body}\n"
+                "\\end{document}\n",
+                encoding="utf-8",
+            )
+            (root / "sections" / "01_intro.tex").write_text(
+                "\\section{Intro}\\label{sec:intro}\nTibetan \\tib{བོད་སྐད་དུ།}.\n",
+                encoding="utf-8",
+            )
+            (root / "sections" / "02_body.tex").write_text(
+                "\\section{Body}\\label{sec:body}\nSee Section~\\ref{sec:intro}.\n",
+                encoding="utf-8",
+            )
+            (root / "refs.bib").write_text(
+                "@book{almogi2009,\n  author = {Orna Almogi},\n  year = {2009}\n}\n",
+                encoding="utf-8",
+            )
+
+            preview = prepare_chapter_preview_tex(main_tex, "sections/02_body.tex")
+            ptext = preview.read_text(encoding="utf-8")
+            self.assertIn("\\input{sections/02_body}", ptext)
+            self.assertNotIn("\\input{sections/01_intro}", ptext)
+            self.assertNotIn("\\tableofcontents", ptext)
+            # Original main.tex untouched
+            self.assertIn("\\input{sections/01_intro}", main_tex.read_text(encoding="utf-8"))
+
+            syms = extract_workspace_symbols(root)
+            label_names = {x["name"] for x in syms["labels"]}
+            cite_keys = {x["key"] for x in syms["citations"]}
+            self.assertEqual(label_names, {"sec:intro", "sec:body"})
+            self.assertIn("almogi2009", cite_keys)
+            self.assertIn("\\mycustom", syms["macros"])
+
+            # Chapter 02 only has Latin -> font cache prunes unused CJK/Tibetan/Tangut/Devanagari
+            cfg = _build_font_cache_cfg(preview, prune_unused=True)
+            if cfg is not None:
+                self.assertIn("\\def\\lipitex@skip@tibetan{1}", cfg)
+                self.assertIn("\\def\\lipitex@skip@luatexja{1}", cfg)
 
 
 if __name__ == "__main__":
