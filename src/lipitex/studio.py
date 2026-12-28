@@ -18,7 +18,13 @@ from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
 
 from lipitex import __version__
-from lipitex.builder import build_tex, locate_tex_tree
+from lipitex.builder import (
+    build_tex,
+    find_synctex_file,
+    locate_tex_tree,
+    synctex_forward,
+    synctex_inverse,
+)
 from lipitex.fonts import check_script_fonts, check_tex_packages, detect_engines
 from lipitex.hmst_lint import (
     autofix_text,
@@ -41,6 +47,7 @@ STUDIO_CONFIG_PATH = PROJECT_ROOT / "data" / "studio_config.json"
 TEMPLATES_DIR = PROJECT_ROOT / "templates"
 ASSETS_DIR = PROJECT_ROOT / "assets"
 STUDIO_UI_PATH = Path(__file__).resolve().with_name("studio_ui.html")
+VENDOR_PDFJS_DIR = Path(__file__).resolve().parent / "vendor" / "pdfjs"
 DEFAULT_PORT = 3198
 
 
@@ -498,6 +505,7 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
             cfg_profile = "hmst-en"
 
     git_info = get_workspace_git_status(ws_resolved)
+    pdf_file = ws_resolved / "main.pdf"
     return {
         "workspacePath": str(ws_resolved),
         "workspaceName": ws_resolved.name,
@@ -505,7 +513,8 @@ def list_workspace_tex_files(ws_dir: Path) -> Dict[str, Any]:
         "files": files,
         "defaultFile": default_file,
         "defaultProfile": cfg_profile,
-        "hasPdf": (ws_resolved / "main.pdf").is_file(),
+        "hasPdf": pdf_file.is_file(),
+        "hasSyncTex": pdf_file.is_file() and find_synctex_file(pdf_file) is not None,
         "cloudSync": bool(git_info.get("available") and git_info.get("hasRemote")),
         "gitBranch": git_info.get("branch"),
     }
@@ -876,6 +885,21 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                     self.send_error(HTTPStatus.NOT_FOUND)
                 return
 
+            if path in ("/vendor/pdfjs/pdf.min.mjs", "/vendor/pdfjs/pdf.worker.min.mjs"):
+                fname = Path(path).name
+                asset = VENDOR_PDFJS_DIR / fname
+                if asset.is_file():
+                    raw = asset.read_bytes()
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "text/javascript; charset=utf-8")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                else:
+                    self.send_error(HTTPStatus.NOT_FOUND)
+                return
+
             if path == "/api/health":
                 git_info = get_git_info()
                 self._send_json(
@@ -1224,6 +1248,7 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 engine = str(body.get("engine", "lualatex"))
                 rel_file = str(body.get("file", "main.tex"))
                 is_scratch = bool(body.get("scratch", False))
+                fast_mode = bool(body.get("fast", False))
                 try:
                     if is_scratch:
                         SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
@@ -1240,7 +1265,14 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                         target = _safe_workspace_file(ws_dir, rel_file)
                         target.parent.mkdir(parents=True, exist_ok=True)
                         target.write_text(content, encoding="utf-8")
-                    res = build_tex(main_tex, engine=engine, output_dir=ws_dir, use_latexmk=True)
+                    res = build_tex(
+                        main_tex,
+                        engine=engine,
+                        output_dir=ws_dir,
+                        use_latexmk=not fast_mode,
+                        synctex=True,
+                        fast=fast_mode,
+                    )
                     log_tail = ""
                     if res.log_path and res.log_path.is_file():
                         log_text = res.log_path.read_text(encoding="utf-8", errors="replace")
@@ -1251,12 +1283,46 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                             "ok": res.returncode == 0 and res.pdf_path is not None,
                             "returncode": res.returncode,
                             "missingCharacters": res.missing_characters,
+                            "durationMs": res.duration_ms,
+                            "fast": fast_mode,
+                            "hasSyncTex": res.synctex_path is not None,
                             "log": log_tail,
                             "hints": hints,
                         }
                     )
                 except Exception as exc:
                     self._send_json({"ok": False, "log": str(exc), "hints": []}, HTTPStatus.INTERNAL_SERVER_ERROR)
+                return
+
+            if path == "/api/synctex/forward":
+                body = self._read_json()
+                is_scratch = bool(body.get("scratch", False))
+                rel_file = str(body.get("file", "main.tex"))
+                line = int(body.get("line", 1))
+                end_line_raw = body.get("endLine")
+                end_line = int(end_line_raw) if end_line_raw is not None else None
+                col = int(body.get("col", 1))
+                ws_dir = SCRATCH_DIR if is_scratch else get_workspace_dir()
+                pdf_path = ws_dir / "main.pdf"
+                try:
+                    tex_path = (SCRATCH_DIR / "main.tex") if is_scratch else _safe_workspace_file(ws_dir, rel_file)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "reason": str(exc), "boxes": []}, HTTPStatus.BAD_REQUEST)
+                    return
+                res = synctex_forward(tex_path, line, pdf_path, col=col, end_line=end_line)
+                self._send_json(res)
+                return
+
+            if path == "/api/synctex/inverse":
+                body = self._read_json()
+                is_scratch = bool(body.get("scratch", False))
+                page = int(body.get("page", 1))
+                x = float(body.get("x", 0.0))
+                y = float(body.get("y", 0.0))
+                ws_dir = SCRATCH_DIR if is_scratch else get_workspace_dir()
+                pdf_path = ws_dir / "main.pdf"
+                res = synctex_inverse(pdf_path, page, x, y, ws_dir)
+                self._send_json(res)
                 return
 
             if path == "/api/update":

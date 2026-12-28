@@ -270,6 +270,50 @@ class TestStudioServer(unittest.TestCase):
                 )
                 self.assertEqual(new_dir_3.name, "ma-research-proposal")
 
+    def test_synctex_parser_and_vendor_pdfjs_endpoints(self) -> None:
+        from lipitex.builder import _parse_synctex_view_output
+
+        sample_stdout = (
+            "This is SyncTeX command line utility, version 1.5\n"
+            "SyncTeX result begin\n"
+            "Output:main.pdf\n"
+            "Page:2\n"
+            "x:82.5\n"
+            "y:410.0\n"
+            "h:72.0\n"
+            "v:412.5\n"
+            "W:440.0\n"
+            "H:11.2\n"
+            "SyncTeX result end\n"
+        )
+        boxes = _parse_synctex_view_output(sample_stdout)
+        self.assertEqual(len(boxes), 1)
+        self.assertEqual(boxes[0]["page"], 2)
+        self.assertAlmostEqual(boxes[0]["h"], 72.0)
+        self.assertAlmostEqual(boxes[0]["v"], 412.5)
+        self.assertAlmostEqual(boxes[0]["w"], 440.0)
+        self.assertAlmostEqual(boxes[0]["height"], 11.2)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), create_handler(0, 123456, "abc1234"))
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/vendor/pdfjs/pdf.min.mjs", timeout=3) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("javascript", resp.headers.get("Content-Type", ""))
+                self.assertGreater(len(resp.read()), 50000)
+
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as resp:
+                html = resp.read().decode("utf-8")
+            self.assertIn("/vendor/pdfjs/pdf.min.mjs", html)
+            self.assertIn("syncFollowChk", html)
+            self.assertIn("autoCompileChk", html)
+            self.assertIn("buildModeSelect", html)
+        finally:
+            server.shutdown()
+            server.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

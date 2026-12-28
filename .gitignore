@@ -55,7 +55,8 @@ venv/
 *.swp
 *.swo
 
-# Local generated macOS bundle & Studio workspace data
+# Local generated macOS bundle, Hallmark audit artifacts & Studio workspace data
 LipiTeX.app/
 data/
+.hallmark/
 
