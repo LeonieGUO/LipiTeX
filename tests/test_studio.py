@@ -124,6 +124,20 @@ class TestStudioServer(unittest.TestCase):
         self.assertIn("\\skt{प्रज्ञा}", wrapped)
         self.assertIn("\\tib{ཤེས་རབ།}", wrapped)
 
+        uhh = wrap_plain_text_to_tex(
+            "# Introduction\n\nTibetan བོད་སྐད་དུ། study.",
+            title="UHH Master Thesis Specimen",
+            author="Sample Student",
+            affiliation="Abteilung für Kultur und Geschichte Indiens und Tibets",
+            style="uhh-ma",
+        )
+        self.assertIn("\\documentclass[", uhh)
+        self.assertIn("scrreprt", uhh)
+        self.assertIn("\\newcommand{\\uhhThesisTitle}{UHH Master Thesis Specimen}", uhh)
+        self.assertIn("\\newcommand{\\uhhAuthor}{Sample Student}", uhh)
+        self.assertIn("Eidesstattliche Versicherung", uhh)
+        self.assertIn("\\tib{བོད་སྐད་དུ།}", uhh)
+
         hints = diagnose_build_log("! Misplaced alignment tab character &.\nl.12 Foo & Bar\n")
         self.assertEqual(len(hints), 1)
         self.assertEqual(hints[0]["line"], 12)

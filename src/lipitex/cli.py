@@ -236,7 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument(
         "--template",
         default="philology-article",
-        help="Template name (default: philology-article; also: hmst-paper, sanskrit-edition, minimal-multilingual).",
+        help="Template name (default: philology-article; also: uhh-ma-thesis, hmst-paper, sanskrit-edition, minimal-multilingual).",
     )
     p_init.set_defaults(func=cmd_init)
 

@@ -1,0 +1,296 @@
+% !TEX program = lualatex
+% =============================================================================
+% Universität Hamburg — Master's Thesis (Masterarbeit) LaTeX Template
+% Faculty of Humanities · Asien-Afrika-Institut (AAI) · LipiTeX + HMST Suite
+%
+% Compile: lipitex build main.tex
+% Lint:    lipitex lint main.tex --style hmst --profile hmst-en
+%
+% Note on multi-file theses:
+%   Once chapters grow long, move each \chapter{...} into sections/01_intro.tex
+%   etc. and load them via \input{sections/01_intro}. LipiTeX Studio supports
+%   chapter-only fast preview ("僅編當前章") automatically for multi-file theses.
+% =============================================================================
+\documentclass[
+  12pt,
+  a4paper,
+  oneside,
+  parskip=half-,
+  headings=normal,
+  bibliography=totoc,
+  listof=totoc
+]{scrreprt}
+
+% --- Page Geometry & Line Spacing (UHH Humanities / AAI Standard) ---
+\usepackage[
+  left=3.0cm,
+  right=2.5cm,
+  top=2.5cm,
+  bottom=2.5cm,
+  bindingoffset=0.5cm
+]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- Academic Tables & Links ---
+\usepackage{booktabs}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=black
+]{hyperref}
+
+% --- LipiTeX Multilingual, Critical Apparatus & HMST Packages ---
+\usepackage[mainlang=english]{lipitex}
+\usepackage[perpage=true,appmarkstyle=plain]{lipitex-crit}
+\usepackage{lipitex-hmst}
+
+% --- Clean Running Headers (compatible with lipitex-hmst / fancyhdr) ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% Declare critical edition witnesses for automated HMST §14.30 checking
+\LipiWitnesses{P,D,N,C}
+
+% =============================================================================
+% Thesis Metadata (Edit these fields to match your official Prüfungsamt form!)
+% Note: Per AAI guidelines, title spelling/casing/italics must match your
+% official registration notice verbatim, and no unauthorized university logos
+% should be placed on the title page.
+% =============================================================================
+\newcommand{\uhhUniversity}{Universität Hamburg}
+\newcommand{\uhhFaculty}{Fakultät für Geisteswissenschaften}
+\newcommand{\uhhInstitute}{Asien-Afrika-Institut (AAI)}
+\newcommand{\uhhDepartment}{Abteilung für Kultur und Geschichte Indiens und Tibets}
+\newcommand{\uhhDegreeProgram}{Tibetologie / Buddhist Studies (M.A.)}
+\newcommand{\uhhThesisTitle}{Philological Studies in Indo-Tibetan and Tangut Buddhist Literature}
+\newcommand{\uhhThesisSubtitle}{Critical Edition, Annotated Translation, and Historical Analysis}
+\newcommand{\uhhAuthor}{Vorname Nachname}
+\newcommand{\uhhMatrikel}{0000000}
+\newcommand{\uhhEmail}{vorname.nachname@studium.uni-hamburg.de}
+\newcommand{\uhhFirstExaminer}{Prof.\ Dr.\ First Examiner}
+\newcommand{\uhhSecondExaminer}{Prof.\ Dr.\ Second Examiner}
+\newcommand{\uhhSubmissionDate}{\today}
+
+\hypersetup{
+  pdftitle={\uhhThesisTitle},
+  pdfauthor={\uhhAuthor}
+}
+
+\begin{document}
+
+% =============================================================================
+% FRONTMATTER — Official Deckblatt (Title Page)
+% =============================================================================
+\pagenumbering{roman}
+\begin{titlepage}
+  \begin{singlespace}
+  \centering
+  \vspace*{0.6cm}
+  {\Large\bfseries \uhhUniversity\par}
+  \vspace{0.35cm}
+  {\large \uhhFaculty\par}
+  \vspace{0.15cm}
+  {\large \uhhInstitute\par}
+  \vspace{0.15cm}
+  {\normalsize \uhhDepartment\par}
+
+  \vspace{1.8cm}
+  {\large\textsc{Masterarbeit}\par}
+  \vspace{0.2cm}
+  {\small zur Erlangung des akademischen Grades Master of Arts (M.A.)\par}
+  {\small im Studiengang \uhhDegreeProgram\par}
+
+  \vspace{1.6cm}
+  \rule{\linewidth}{0.6pt}\par
+  \vspace{0.7cm}
+  {\LARGE\bfseries \uhhThesisTitle\par}
+  \vspace{0.45cm}
+  {\large \uhhThesisSubtitle\par}
+  \vspace{0.6cm}
+  \rule{\linewidth}{0.6pt}\par
+
+  \vfill
+  \begin{flushleft}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}p{4.6cm}p{9.8cm}@{}}
+      \textbf{Vorgelegt von:}      & \uhhAuthor \\
+      \textbf{Matrikelnummer:}     & \uhhMatrikel \\
+      \textbf{E-Mail:}             & \texttt{\uhhEmail} \\
+      \textbf{Erstgutachter:in:}   & \uhhFirstExaminer \\
+      \textbf{Zweitgutachter:in:}  & \uhhSecondExaminer \\
+      \textbf{Abgabedatum:}        & \uhhSubmissionDate \\
+    \end{tabular}
+  \end{flushleft}
+  \vspace*{0.4cm}
+  \end{singlespace}
+\end{titlepage}
+
+% =============================================================================
+% Bilingual Abstract / Zusammenfassung
+% =============================================================================
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract / Zusammenfassung}
+
+This thesis template conforms to the formal submission structure of the Faculty of Humanities and the Asien-Afrika-Institut (AAI) at Universität Hamburg, while integrating the \hmsttitle{Hamburg Manual of Style for Tibetology} (\hmsttitle{HMST}) and LipiTeX eight-script typesetting (Sanskrit Devanagari and IAST, Classical Tibetan, Tangut, Chinese, IPA, German, English, and Russian).
+
+\vspace{1.0em}
+\section*{Zusammenfassung}
+\de{Diese Vorlage entspricht den formalen Vorgaben für Masterarbeiten an der Fakultät für Geisteswissenschaften und dem Asien-Afrika-Institut (AAI) der Universität Hamburg. Sie verbindet mehrsprachigen philologischen Satz (Sanskrit, Tibetisch, Tangutisch, Chinesisch, IPA) mit den Richtlinien des \textit{Hamburg Manual of Style for Tibetology} (HMST) sowie der zweisprachigen eidesstattlichen Versicherung.}
+
+% =============================================================================
+% Table of Contents & Abbreviations / Sigla
+% =============================================================================
+\begin{singlespace}
+\tableofcontents
+\end{singlespace}
+
+\chapter*{Abbreviations and Sigla}
+\addcontentsline{toc}{chapter}{Abbreviations and Sigla}
+
+\begin{singlespace}
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{@{}llp{9.2cm}@{}}
+    \toprule
+    \textbf{Siglum} & \textbf{Edition / Witness} & \textbf{Bibliographical Details} \\
+    \midrule
+    \siglum{C} & Co-ne       & Co-ne bKa’ ’gyur / bsTan ’gyur edition. \\
+    \siglum{D} & sDe-dge     & sDe-dge bKa’ ’gyur / bsTan ’gyur edition. \\
+    \siglum{N} & sNar-thang  & sNar-thang bKa’ ’gyur / bsTan ’gyur edition. \\
+    \siglum{P} & Peking      & Peking bKa’ ’gyur / bsTan ’gyur edition (Qianlong / Otani reprint). \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\end{singlespace}
+
+% =============================================================================
+% MAINMATTER
+% =============================================================================
+\cleardoublepage
+\pagenumbering{arabic}
+
+\chapter{Introduction}\label{ch:intro}
+
+\section{Research Questions and Scope}\label{sec:scope}
+This chapter introduces the textual corpus, research questions, and philological methodology. Under the \hmsttitle{HMST} conventions, Sanskrit and Tibetan technical terms are glossed on first occurrence, such as \hmstequiv{perfection of wisdom}{prajñāpāramitā}{shes rab kyi pha rol tu phyin pa}, while Tibetan personal names capitalize the root letter (\hmstterm{ming gzhi}), as in Rong-zom Chos-kyi-bzang-po and Klong-chen-pa Dri-med-’od-zer (1308–1363). Secondary scholarship is cited in small capitals (\hmstcite[170–178]{Almogi}{2009}).
+
+Multilingual primary witnesses can be typeset inline without manual font switching: Sanskrit \skt{प्रज्ञापारमिता} (\iast{prajñāpāramitā}), Classical Tibetan \tib{ཤེས་རབ་ཀྱི་ཕ་རོལ་ཏུ་ཕྱིན་པ།}, Tangut \tangut{𗴂𗹭}, and Chinese \zh{般若波羅蜜多}.
+
+\section{State of Research and Methodology}\label{sec:methodology}
+Summarize prior scholarship and outline the stemmatic or comparative methodology used to establish the critical edition in Chapter~\ref{ch:edition}.
+
+\chapter{Critical Edition and Annotated Translation}\label{ch:edition}
+
+\section{Critically Edited Text}\label{sec:text}
+In accordance with \hmsttitle{HMST} §14, folio transitions are marked with raised single angle brackets (\verb|\foliomark{...}|), and every critical note provides a positive apparatus reporting all declared witnesses (\siglum{P}, \siglum{D}, \siglum{N}, \siglum{C}):
+
+\begin{singlespace}
+\begin{hmstedition}
+\foliomark{P81b} \parspan{longs spyod mdza’ dang \critnote{bshes gnyen}{P\hmstpc{}N, gnyan bshes D\hmstac{}C} phyir mi ’brang ||}{Parallel testimony in Tangut \tangut{𗴂𗹭} and Chinese \zh{善知識}.}
+\end{hmstedition}
+\end{singlespace}
+
+\section{Annotated Translation}\label{sec:translation}
+When introducing a block quotation, place any reference footnote at the end of the introductory sentence:\footnote{Rong-zom-pa, \hmsttitle{dKon mchog ’grel} (p. 78.6–15).}
+
+\begin{singlespace}
+\begin{hmstquote}
+[In response] to this, the three kinds of witnesses (\hmstterm{dpang po rnam pa gsum}) should be stated, namely, the witness of prediction, the witness of person, and the witness of reasoning.
+\end{hmstquote}
+\end{singlespace}
+
+Paragraphs immediately following a block quotation remain unindented, and explanatory words supplied in English translation appear in square brackets.
+
+\chapter{Philological and Historical Analysis}\label{ch:analysis}
+
+Table~\ref{tab:comparison} demonstrates a standard \texttt{booktabs} three-line comparative table for multilingual terminology across Sanskrit, Tibetan, Tangut, and Chinese witnesses.
+
+\begin{singlespace}
+\begin{table}[htbp]
+  \centering
+  \caption{Multilingual Terminological Comparison across Witnesses}\label{tab:comparison}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{Sanskrit (IAST)} & \textbf{Tibetan} & \textbf{Tangut} & \textbf{Chinese} \\
+    \midrule
+    \iast{prajñā} & \tib{ཤེས་རབ།} & \tangut{𗴂𗹭} & \zh{般若／智慧} \\
+    \iast{dharma} & \tib{ཆོས།}   & \tangut{𗫡}     & \zh{法} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\end{singlespace}
+
+\chapter{Conclusion}\label{ch:conclusion}
+Synthesize the philological findings from Chapters~\ref{ch:intro}–\ref{ch:analysis} and identify open questions for future research.
+
+% =============================================================================
+% BACKMATTER — Bibliography (HMST 3-Column Style)
+% =============================================================================
+\chapter*{Bibliography}
+\addcontentsline{toc}{chapter}{Bibliography}
+
+\begin{singlespace}
+\noindent\textbf{Primary Sources}
+\begin{hmstbib}[3.8cm]
+  \hmstbibentry{\hmsttitle{dKon mchog ’grel}}{Rong-zom Chos-kyi-bzang-po, \hmsttitle{rGyud rgyal gsang ba snying po dkon cog ’grel}. In \hmsttitle{Rong zom gsung ’bum}, vol. 1, pp. 31–250.}
+  \hmstbibentry{\hmsttitle{Rong zom gsung ’bum}}{\hmsttitle{Rong zom chos bzang gi gsung ’bum}. 2 vols. Chengdu: Si-khron-mi-rigs-dpe-skrun-khang, 1999.}
+\end{hmstbib}
+
+\vspace{0.8em}
+\noindent\textbf{Secondary Sources}
+\begin{hmstbib}[4.6cm]
+  \hmstbibentry{\textsc{Almogi} 2009}{Orna Almogi, \hmsttitle{Rong-zom-pa’s Discourses on Buddhology}. Studia Philologica Buddhica Monograph Series 24. Tokyo: The International Institute for Buddhist Studies, 2009.}
+\end{hmstbib}
+\end{singlespace}
+
+% =============================================================================
+% AI-Tool Documentation (UHH / AAI Requirement & HMST §20)
+% =============================================================================
+\chapter*{Declaration of AI-Assisted Tools}
+\addcontentsline{toc}{chapter}{Declaration of AI-Assisted Tools}
+
+\hmstaidisclosure{In accordance with the guidelines of the Faculty of Humanities and the Asien-Afrika-Institut at Universität Hamburg (and HMST §20), the author declares whether and how generative AI or automated verification tools were used. Automated style verification via LipiTeX HMST Linter was used solely for formal style and consistency checks; all textual readings, translations, citations, and scholarly arguments are the author’s own work.}
+
+% =============================================================================
+% Official Bilingual Statutory Declaration (Eidesstattliche Versicherung)
+% Placed on the final unnumbered page per Universität Hamburg Prüfungsordnung.
+% =============================================================================
+\clearpage
+\thispagestyle{empty}
+\begin{singlespace}
+
+\section*{Eidesstattliche Versicherung}
+\de{Hiermit versichere ich an Eides statt, dass ich die vorliegende Masterarbeit selbstständig und ohne fremde Hilfe verfasst und keine anderen als die angegebenen Quellen und Hilfsmittel benutzt habe. Alle Stellen, die wörtlich oder sinngemäß aus Veröffentlichungen oder unveröffentlichten Quellen entnommen wurden, sind als solche kenntlich gemacht. Die Arbeit hat in gleicher oder ähnlicher Form noch keiner anderen Prüfungsbehörde vorgelegen. Die eingereichte schriftliche Fassung entspricht der elektronischen Fassung.}
+
+\vspace{0.6em}
+\de{Sofern KI-basierte digitale Hilfsmittel verwendet wurden, versichere ich, dass die eigene wissenschaftliche Leistung im Vordergrund stand, sämtliche genutzten Hilfsmittel vollständig im beigefügten Verzeichnis dokumentiert sind und alle übernommenen oder bearbeiteten Inhalte eigenständig geprüft und verantwortet wurden.}
+
+\vspace{1.2cm}
+\noindent Hamburg, den \uhhSubmissionDate \hfill \makebox[6.2cm]{\hrulefill}\\
+\hspace*{\fill}\makebox[6.2cm][c]{\footnotesize (Unterschrift / \uhhAuthor)}
+
+\vspace{1.8cm}
+
+\section*{Statutory Declaration}
+I hereby declare on oath that I have authored the present Master’s thesis independently and without unauthorized outside assistance, and that I have used no sources or aids other than those explicitly declared. All passages quoted verbatim or paraphrased from published or unpublished sources have been duly acknowledged. This thesis has not been submitted in identical or similar form to any other examination board. The submitted printed version corresponds identically to the electronic version.
+
+\vspace{0.6em}
+Where AI-based digital tools were employed, I affirm that my own scholarly contribution remained paramount, that all such tools have been fully documented in the accompanying declaration, and that all resulting content has been independently verified under my sole responsibility.
+
+\vspace{1.2cm}
+\noindent Hamburg, \uhhSubmissionDate \hfill \makebox[6.2cm]{\hrulefill}\\
+\hspace*{\fill}\makebox[6.2cm][c]{\footnotesize (Signature / \uhhAuthor)}
+
+\end{singlespace}
+\end{document}
