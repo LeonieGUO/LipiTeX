@@ -1991,6 +1991,14 @@
         <img src="/assets/lipitex-icon.png" alt="LipiTeX" />
         <span>LipiTeX</span>
       </button>
+      <div class="group-row" style="gap:2px;" aria-label="瀏覽歷程導覽">
+        <button id="navBackBtn" class="btn ghost icon-only" disabled title="退回上一頁 (⌘[)" aria-label="退回">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button id="navFwdBtn" class="btn ghost icon-only" disabled title="前進下一頁 (⌘])" aria-label="前進">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
       <span id="filePill" class="file-pill" title="目前開啟的檔案">main.tex</span>
       <select id="fileSwitcher" class="file-switcher" title="切換論文各章節檔案"></select>
       <button id="saveFileBtn" class="btn soft sm" style="display:none;" title="儲存目前章節（若已連結 GitHub 私有庫，會自動同步上雲端）">儲存</button>
@@ -2504,6 +2512,14 @@
         <!-- Note Breadcrumb, Compact Format Bar & Obsidian View Mode Toggle -->
         <div class="ob-note-head">
           <div class="group-row">
+            <div class="group-row" style="gap:2px;">
+              <button id="obNavBackBtn" class="btn ghost icon-only" disabled title="退回上一篇筆記 (⌘[)" aria-label="退回">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button id="obNavFwdBtn" class="btn ghost icon-only" disabled title="前進下一篇筆記 (⌘])" aria-label="前進">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
             <span id="mdFileLabel" class="ob-breadcrumb">未選取筆記</span>
             <div class="fmt-group" title="Markdown 與 Obsidian 快捷語法">
               <button class="fmt-btn md-fmt" data-md-prefix="# " data-md-placeholder="一級標題" title="標題一">H1</button>
@@ -4293,7 +4309,111 @@
       if (openView) switchView(openView);
     }
 
-    function switchView(viewName) {
+    // ---------- Navigation History (Back / Forward + Browser Swipe & ⌘[ / ⌘]) ----------
+    const navHistory = [];
+    let navHistIdx = -1;
+    let suppressNavPush = false;
+    const VIEW_TITLES = {
+      home: "啟動頁",
+      proof: "格式校對",
+      tex: "寫作與排版",
+      md: "Markdown 筆記",
+      lexicon: "規範條目庫",
+    };
+
+    function formatNavEntryLabel(entry) {
+      if (!entry) return "";
+      const base = VIEW_TITLES[entry.view] || entry.view;
+      if (entry.view === "md" && entry.file) return entry.file.split("/").pop().replace(/\.md$/i, "");
+      if ((entry.view === "tex" || entry.view === "proof") && entry.file) return `${base} · ${entry.file}`;
+      return base;
+    }
+
+    function updateNavButtons() {
+      const canBack = navHistIdx > 0;
+      const canFwd = navHistIdx >= 0 && navHistIdx < navHistory.length - 1;
+      const backLabel = canBack ? `退回：${formatNavEntryLabel(navHistory[navHistIdx - 1])} (⌘[)` : "沒有上一頁 (⌘[)";
+      const fwdLabel = canFwd ? `前進：${formatNavEntryLabel(navHistory[navHistIdx + 1])} (⌘])` : "沒有下一頁 (⌘])";
+      [$("navBackBtn"), $("obNavBackBtn")].forEach((b) => {
+        if (!b) return;
+        b.disabled = !canBack;
+        b.title = backLabel;
+      });
+      [$("navFwdBtn"), $("obNavFwdBtn")].forEach((b) => {
+        if (!b) return;
+        b.disabled = !canFwd;
+        b.title = fwdLabel;
+      });
+    }
+
+    function recordNavHistory(view, file = "", { replaceIfSameViewEmpty = false, syncBrowser = true } = {}) {
+      if (suppressNavPush) return;
+      const entry = { view, file: file || "" };
+      const cur = navHistory[navHistIdx];
+      if (cur && cur.view === entry.view && cur.file === entry.file) {
+        updateNavButtons();
+        return;
+      }
+      if (replaceIfSameViewEmpty && cur && cur.view === entry.view && !cur.file && entry.file) {
+        navHistory[navHistIdx] = entry;
+        if (syncBrowser && window.history?.replaceState) {
+          try { window.history.replaceState({ lipiNavIdx: navHistIdx }, ""); } catch (_) {}
+        }
+        updateNavButtons();
+        return;
+      }
+      navHistory.splice(navHistIdx + 1);
+      navHistory.push(entry);
+      if (navHistory.length > 100) navHistory.shift();
+      navHistIdx = navHistory.length - 1;
+      if (syncBrowser && window.history?.pushState) {
+        try {
+          if (navHistory.length === 1) window.history.replaceState({ lipiNavIdx: navHistIdx }, "");
+          else window.history.pushState({ lipiNavIdx: navHistIdx }, "");
+        } catch (_) {}
+      }
+      updateNavButtons();
+    }
+
+    async function applyNavHistoryEntry(targetIdx, { fromPopstate = false } = {}) {
+      if (targetIdx < 0 || targetIdx >= navHistory.length || targetIdx === navHistIdx) return;
+      const entry = navHistory[targetIdx];
+      navHistIdx = targetIdx;
+      suppressNavPush = true;
+      try {
+        if (entry.view !== state.view) switchView(entry.view, { recordHistory: false });
+        if (entry.view === "md" && entry.file && entry.file !== state.mdCurrentFile) {
+          await loadMdNote(entry.file, { recordHistory: false });
+        } else if ((entry.view === "tex" || entry.view === "proof") && entry.file && entry.file !== state.filename && !state.isStandalone) {
+          await loadWorkspaceFile(entry.file, { recordHistory: false });
+        }
+      } finally {
+        suppressNavPush = false;
+        updateNavButtons();
+      }
+      if (!fromPopstate && window.history?.replaceState) {
+        try { window.history.replaceState({ lipiNavIdx: navHistIdx }, ""); } catch (_) {}
+      }
+      setStatus(`已切換至：${formatNavEntryLabel(entry)}`);
+    }
+
+    function goNavBack() {
+      if (navHistIdx > 0) applyNavHistoryEntry(navHistIdx - 1);
+    }
+    function goNavForward() {
+      if (navHistIdx < navHistory.length - 1) applyNavHistoryEntry(navHistIdx + 1);
+    }
+
+    [$("navBackBtn"), $("obNavBackBtn")].forEach((b) => { if (b) b.onclick = goNavBack; });
+    [$("navFwdBtn"), $("obNavFwdBtn")].forEach((b) => { if (b) b.onclick = goNavForward; });
+    window.addEventListener("popstate", (ev) => {
+      const idx = ev.state && typeof ev.state.lipiNavIdx === "number" ? ev.state.lipiNavIdx : -1;
+      if (idx >= 0 && idx < navHistory.length && idx !== navHistIdx) {
+        applyNavHistoryEntry(idx, { fromPopstate: true });
+      }
+    });
+
+    function switchView(viewName, { recordHistory = true } = {}) {
       state.view = viewName;
       document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
@@ -4316,6 +4436,10 @@
         }
       }
       if (viewName === "proof") renderOutline();
+      if (recordHistory) {
+        const fileForView = viewName === "md" ? state.mdCurrentFile : ((viewName === "tex" || viewName === "proof") ? state.filename : "");
+        recordNavHistory(viewName, fileForView);
+      }
     }
     document.querySelectorAll(".nav-tab").forEach((btn) => { btn.onclick = () => switchView(btn.dataset.view); });
 
@@ -5454,7 +5578,7 @@
     $("saveFileBtn").onclick = () => saveCurrentFile({ syncCloud: true });
     $("pullCloudBtn").onclick = () => { $("moreMenu").classList.remove("open"); syncWorkspaceCloud("pull", { reloadAfterPull: true }); };
 
-    async function loadWorkspaceFile(relPath) {
+    async function loadWorkspaceFile(relPath, { recordHistory = true } = {}) {
       const res = await fetch(`/api/document?file=${encodeURIComponent(relPath)}`);
       const doc = await res.json();
       if (doc.error) { setStatus(`無法開啟 ${relPath}：${doc.error}`, "st-err"); return; }
@@ -5468,6 +5592,9 @@
       state.lastHints = [];
       setDocumentContent(doc.content || "", { pushHistory: false, relint: true });
       updateCursorLineIndicator();
+      if (recordHistory && (state.view === "tex" || state.view === "proof")) {
+        recordNavHistory(state.view, state.filename, { replaceIfSameViewEmpty: true });
+      }
     }
     $("fileSwitcher").onchange = async () => { const nextFile = $("fileSwitcher").value; if (nextFile && nextFile !== state.filename) await loadWorkspaceFile(nextFile); };
 
@@ -5557,6 +5684,26 @@
         else if (state.view === "md") saveCurrentMdNote({ syncCloud: true });
         else if (state.view === "proof" && (state.isMultiFile || state.cloudSync)) saveCurrentFile({ syncCloud: true });
         else compileDoc();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === "[") {
+        e.preventDefault();
+        goNavBack();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === "]") {
+        e.preventDefault();
+        goNavForward();
+        return;
+      }
+      if (e.altKey && e.key === "ArrowLeft" && !inInput) {
+        e.preventDefault();
+        goNavBack();
+        return;
+      }
+      if (e.altKey && e.key === "ArrowRight" && !inInput) {
+        e.preventDefault();
+        goNavForward();
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "o" && state.view === "md") {
@@ -6312,6 +6459,7 @@
     function syncTabsAfterRename(oldPath, newPath, isFolder) {
       if (!isFolder) {
         state.mdOpenTabs = state.mdOpenTabs.map((p) => (p === oldPath ? newPath : p));
+        navHistory.forEach((h) => { if (h.view === "md" && h.file === oldPath) h.file = newPath; });
         if (state.mdCurrentFile === oldPath) {
           state.mdCurrentFile = newPath;
           $("mdFileLabel").textContent = newPath;
@@ -6321,12 +6469,16 @@
         const prefix = `${oldPath}/`;
         const newPrefix = `${newPath}/`;
         state.mdOpenTabs = state.mdOpenTabs.map((p) => (p.startsWith(prefix) ? newPrefix + p.slice(prefix.length) : p));
+        navHistory.forEach((h) => {
+          if (h.view === "md" && h.file.startsWith(prefix)) h.file = newPrefix + h.file.slice(prefix.length);
+        });
         if (state.mdCurrentFile.startsWith(prefix)) {
           state.mdCurrentFile = newPrefix + state.mdCurrentFile.slice(prefix.length);
           $("mdFileLabel").textContent = state.mdCurrentFile;
         }
       }
       renderObTabs();
+      updateNavButtons();
     }
 
     async function performRenameOrMove(oldPath, newPath, isFolder) {
@@ -7069,7 +7221,7 @@
       }
     }
 
-    async function loadMdNote(relPath) {
+    async function loadMdNote(relPath, { recordHistory = true } = {}) {
       const res = await fetch(`/api/md/note?file=${encodeURIComponent(relPath)}`);
       const data = await res.json();
       if (data.error) { setStatus(`開啟筆記失敗：${data.error}`, "st-err"); return; }
@@ -7087,6 +7239,9 @@
       renderObTabs();
       renderObRightPane();
       refreshObLinks();
+      if (recordHistory && state.view === "md") {
+        recordNavHistory("md", state.mdCurrentFile, { replaceIfSameViewEmpty: true });
+      }
     }
 
     async function switchMdVaultByPath(folderPath, { openView = false, autoPull = false } = {}) {
