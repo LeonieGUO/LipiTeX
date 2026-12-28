@@ -568,10 +568,160 @@ def list_discovered_md_vaults() -> Dict[str, Any]:
     }
 
 
+def _iter_md_folders(vault_dir: Path) -> list[str]:
+    """Return sorted relative POSIX paths of all non-hidden folders inside `vault_dir`."""
+    root = vault_dir.resolve()
+    folders: list[str] = []
+    if not root.is_dir():
+        return folders
+    for p in root.rglob("*"):
+        if not p.is_dir():
+            continue
+        try:
+            rel_parts = p.relative_to(root).parts
+        except ValueError:
+            continue
+        if any(part.startswith(".") or part in _OBSIDIAN_IGNORE_DIRS for part in rel_parts):
+            continue
+        folders.append(p.relative_to(root).as_posix())
+    folders.sort(key=lambda s: s.lower())
+    return folders
+
+
+def _validate_md_rel_segments(rel_path: str) -> str:
+    clean = (rel_path or "").strip().replace("\\", "/").strip("/")
+    if not clean:
+        raise ValueError("路徑不可為空")
+    parts = [p for p in clean.split("/") if p]
+    if any(p in (".", "..") or p.startswith(".") for p in parts):
+        raise ValueError("不允許操作隱藏或系統路徑（如 .obsidian / .git）")
+    return "/".join(parts)
+
+
+def create_md_folder(vault_dir: Path, rel_folder: str) -> Dict[str, Any]:
+    """Safely create a folder inside `vault_dir`."""
+    root = vault_dir.resolve()
+    clean = _validate_md_rel_segments(rel_folder)
+    target = _safe_workspace_file(root, clean)
+    if target.is_file():
+        raise ValueError(f"已存在同名檔案：{clean}")
+    target.mkdir(parents=True, exist_ok=True)
+    rel_norm = target.relative_to(root).as_posix()
+    return {"ok": True, "folder": rel_norm, "meta": list_md_vault_files(root)}
+
+
+def _update_vault_wikilinks_on_rename(vault_dir: Path, old_stem: str, new_stem: str) -> int:
+    """Update `[[old_stem]]` / `[[old_stem|alias]]` / `[[old_stem#h]]` references across `.md` notes."""
+    if not old_stem or not new_stem or old_stem == new_stem:
+        return 0
+    pattern = re.compile(r"\[\[" + re.escape(old_stem) + r"([|#][^\]]*)?\]\]")
+    updated_files = 0
+    for md_path in _iter_md_files(vault_dir):
+        try:
+            raw = md_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        replaced, n = pattern.subn(lambda m: f"[[{new_stem}{m.group(1) or ''}]]", raw)
+        if n > 0 and replaced != raw:
+            try:
+                md_path.write_text(replaced, encoding="utf-8")
+                updated_files += 1
+            except OSError:
+                pass
+    return updated_files
+
+
+def rename_or_move_md_item(
+    vault_dir: Path,
+    old_rel: str,
+    new_rel: str,
+    *,
+    is_folder: bool = False,
+    update_links: bool = True,
+) -> Dict[str, Any]:
+    """Safely rename or move a note or folder inside `vault_dir`."""
+    root = vault_dir.resolve()
+    old_clean = _validate_md_rel_segments(old_rel)
+    new_clean = _validate_md_rel_segments(new_rel)
+    if not is_folder and not new_clean.lower().endswith(".md"):
+        new_clean += ".md"
+
+    src = _safe_workspace_file(root, old_clean)
+    dst = _safe_workspace_file(root, new_clean)
+
+    if is_folder:
+        if not src.is_dir():
+            raise ValueError(f"找不到資料夾：{old_clean}")
+        try:
+            dst.relative_to(src)
+            raise ValueError("無法將資料夾移入自身子目錄")
+        except ValueError as exc:
+            if "無法將資料夾移入自身子目錄" in str(exc):
+                raise
+    else:
+        if not src.is_file():
+            raise ValueError(f"找不到筆記：{old_clean}")
+
+    if src == dst:
+        return {"ok": True, "oldPath": old_clean, "newPath": new_clean, "updatedLinks": 0, "meta": list_md_vault_files(root)}
+
+    case_only = old_clean.lower() == new_clean.lower()
+    if dst.exists() and not case_only:
+        raise ValueError(f"目標路徑已存在：{new_clean}")
+
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if case_only:
+        tmp = src.with_name(f".__lipitex_ren_{int(time.time() * 1000)}_{src.name}")
+        src.rename(tmp)
+        tmp.rename(dst)
+    else:
+        shutil.move(str(src), str(dst))
+
+    updated_links = 0
+    if not is_folder and update_links and src.stem != dst.stem:
+        updated_links = _update_vault_wikilinks_on_rename(root, src.stem, dst.stem)
+
+    rel_new = dst.relative_to(root).as_posix()
+    return {
+        "ok": True,
+        "oldPath": old_clean,
+        "newPath": rel_new,
+        "isFolder": is_folder,
+        "updatedLinks": updated_links,
+        "meta": list_md_vault_files(root),
+    }
+
+
+def trash_md_item(vault_dir: Path, rel_path: str, *, is_folder: bool = False) -> Dict[str, Any]:
+    """Move a note or folder safely into `.trash/` inside `vault_dir` (Obsidian-compatible)."""
+    root = vault_dir.resolve()
+    clean = _validate_md_rel_segments(rel_path)
+    src = _safe_workspace_file(root, clean)
+    if is_folder and not src.is_dir():
+        raise ValueError(f"找不到資料夾：{clean}")
+    if not is_folder and not src.is_file():
+        raise ValueError(f"找不到筆記：{clean}")
+
+    trash_dir = root / ".trash"
+    trash_dir.mkdir(parents=True, exist_ok=True)
+    dest = trash_dir / src.name
+    if dest.exists():
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        dest = trash_dir / f"{src.stem}-{stamp}{src.suffix}"
+    shutil.move(str(src), str(dest))
+    return {
+        "ok": True,
+        "trashed": clean,
+        "isFolder": is_folder,
+        "meta": list_md_vault_files(root),
+    }
+
+
 def list_md_vault_files(vault_dir: Path) -> Dict[str, Any]:
-    """List `.md` notes inside `vault_dir` grouped by folder with GitHub sync status."""
+    """List `.md` notes and folders inside `vault_dir` with GitHub sync status."""
     root = vault_dir.resolve()
     md_paths = _iter_md_files(root)
+    folders = _iter_md_folders(root)
     entries: list[Dict[str, Any]] = []
     for p in md_paths:
         rel = p.relative_to(root).as_posix()
@@ -607,6 +757,7 @@ def list_md_vault_files(vault_dir: Path) -> Dict[str, Any]:
         "gitBranch": git_info.get("branch"),
         "dirtyCount": git_info.get("dirtyCount", 0),
         "files": entries,
+        "folders": folders,
         "defaultFile": default_file,
     }
 
@@ -1959,6 +2110,48 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                         "meta": list_md_vault_files(vault_dir),
                     }
                 )
+                return
+
+            if path == "/api/md/folder":
+                body = self._read_json()
+                rel_folder = str(body.get("path", "")).strip()
+                vault_dir = get_markdown_vault_dir()
+                try:
+                    self._send_json(create_md_folder(vault_dir, rel_folder))
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/rename":
+                body = self._read_json()
+                old_rel = str(body.get("oldPath", "")).strip()
+                new_rel = str(body.get("newPath", "")).strip()
+                is_folder = bool(body.get("isFolder", False))
+                update_links = bool(body.get("updateLinks", True))
+                vault_dir = get_markdown_vault_dir()
+                try:
+                    self._send_json(
+                        rename_or_move_md_item(
+                            vault_dir,
+                            old_rel,
+                            new_rel,
+                            is_folder=is_folder,
+                            update_links=update_links,
+                        )
+                    )
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/delete":
+                body = self._read_json()
+                rel_path = str(body.get("path", "")).strip()
+                is_folder = bool(body.get("isFolder", False))
+                vault_dir = get_markdown_vault_dir()
+                try:
+                    self._send_json(trash_md_item(vault_dir, rel_path, is_folder=is_folder))
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                 return
 
             if path == "/api/document":
