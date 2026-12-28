@@ -190,7 +190,7 @@ class TestStudioServer(unittest.TestCase):
             paper_dir = repo / "paper1"
             paper_dir.mkdir(parents=True)
 
-            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            subprocess.run(["git", "init", "--bare", "-b", "main", str(remote)], check=True, capture_output=True)
             subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
             subprocess.run(["git", "config", "user.name", "Test"], cwd=str(repo), check=True)
             subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(repo), check=True)
@@ -208,7 +208,7 @@ class TestStudioServer(unittest.TestCase):
 
             # Verify bare remote received the commit
             log = subprocess.run(
-                ["git", "--git-dir", str(remote), "log", "--oneline", "-n", "1"],
+                ["git", "--git-dir", str(remote), "log", "main", "--oneline", "-n", "1"],
                 capture_output=True,
                 text=True,
                 check=True,
