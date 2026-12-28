@@ -65,6 +65,7 @@ LipiTeX/
 │   ├── lipitex-hmst.sty        # HMST philological layout, citations, positive apparatus & 3-col bibliography
 │   └── lipitex-article.cls     # Philological & linguistic article document class
 ├── templates/
+│   ├── uhh-ma-thesis/          # Universität Hamburg (Humanities / AAI) M.A. thesis template (scrreprt + HMST + bilingual declaration)
 │   ├── hmst-paper/             # HMST-compliant Tibetological paper template
 │   ├── philology-article/      # Full 8-script philology & linguistics specimen
 │   ├── sanskrit-edition/       # Sanskrit critical edition with 3 independent apparatus layers
@@ -109,6 +110,8 @@ lipitex doctor
 
 ```bash
 lipitex init my-paper --template philology-article
+# Or scaffold a Universität Hamburg (AAI / HMST) Master's thesis:
+lipitex init my-ma-thesis --template uhh-ma-thesis
 lipitex build my-paper/main.tex
 ```
 

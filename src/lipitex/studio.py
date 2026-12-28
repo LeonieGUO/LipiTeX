@@ -152,6 +152,7 @@ def _extract_workspace_title(ws_dir: Path) -> str:
         except OSError:
             continue
         for pat in (
+            r"\\newcommand\{\\uhhThesisTitle\}\{([^{}]+)\}",
             r"\\title\{([^{}]+)\}",
             r"\\hmstshorttitle\{([^{}]+)\}",
             r"\\Large\\bfseries(?:\\cjkheiti)?\s*\\textbf\{([^{}]+)\}",
@@ -1303,6 +1304,61 @@ def wrap_plain_text_to_tex(
     safe_affil = _auto_tag_scripts(affiliation.strip())
     safe_abs = _auto_tag_scripts(abstract.strip())
 
+    if style == "uhh-ma":
+        tpl_path = TEMPLATES_DIR / "uhh-ma-thesis" / "main.tex"
+        if tpl_path.is_file():
+            tpl_txt = tpl_path.read_text(encoding="utf-8")
+            tpl_txt = re.sub(
+                r"(\\newcommand\{\\uhhThesisTitle\}\{)[^{}]*(\})",
+                lambda m: f"{m.group(1)}{safe_title}{m.group(2)}",
+                tpl_txt,
+                count=1,
+            )
+            if safe_author:
+                tpl_txt = re.sub(
+                    r"(\\newcommand\{\\uhhAuthor\}\{)[^{}]*(\})",
+                    lambda m: f"{m.group(1)}{safe_author}{m.group(2)}",
+                    tpl_txt,
+                    count=1,
+                )
+            if safe_affil:
+                tpl_txt = re.sub(
+                    r"(\\newcommand\{\\uhhDepartment\}\{)[^{}]*(\})",
+                    lambda m: f"{m.group(1)}{safe_affil}{m.group(2)}",
+                    tpl_txt,
+                    count=1,
+                )
+            if safe_abs:
+                tpl_txt = re.sub(
+                    r"(\\addcontentsline\{toc\}\{chapter\}\{Abstract / Zusammenfassung\}\n\n)[\s\S]*?(\n\n\\vspace\{1\.0em\})",
+                    lambda m: f"{m.group(1)}{safe_abs}{m.group(2)}",
+                    tpl_txt,
+                    count=1,
+                )
+            if raw:
+                chapter_lines: list[str] = []
+                for block in re.split(r"\n{2,}", raw):
+                    b = block.strip()
+                    if not b:
+                        continue
+                    if b.startswith("## "):
+                        chapter_lines.append(f"\\section{{{_auto_tag_scripts(b[3:].strip())}}}")
+                    elif b.startswith("# "):
+                        chapter_lines.append(f"\\chapter{{{_auto_tag_scripts(b[2:].strip())}}}")
+                    else:
+                        chapter_lines.append(_auto_tag_scripts(b))
+                custom_body = "\n\n".join(chapter_lines)
+                if custom_body:
+                    if "\\chapter{" not in custom_body:
+                        custom_body = "\\chapter{Introduction}\n\n" + custom_body
+                    tpl_txt = re.sub(
+                        r"(\\pagenumbering\{arabic\}\n\n)[\s\S]*?(\n\n% =+\n% BACKMATTER)",
+                        lambda m: f"{m.group(1)}{custom_body}{m.group(2)}",
+                        tpl_txt,
+                        count=1,
+                    )
+            return tpl_txt
+
     if style == "hmst-en":
         author_line = safe_author + (f" ({safe_affil})" if safe_affil else "")
         abs_block = f"\\hmstprologue\n{safe_abs}\n\n" if safe_abs else ""
@@ -1833,7 +1889,7 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
             if path == "/api/template":
                 qs = parse_qs(parsed.query)
                 name = (qs.get("name") or [""])[0]
-                if name not in ("hmst-paper", "philology-article", "sanskrit-edition", "minimal-multilingual"):
+                if name not in ("uhh-ma-thesis", "hmst-paper", "philology-article", "sanskrit-edition", "minimal-multilingual"):
                     self._send_json({"error": "Unknown template"}, HTTPStatus.BAD_REQUEST)
                     return
                 tpl = TEMPLATES_DIR / name / "main.tex"

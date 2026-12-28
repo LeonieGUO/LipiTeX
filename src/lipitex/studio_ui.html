@@ -676,7 +676,7 @@
 
     .tpl-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       border-top: var(--rule-bar) solid var(--color-rule-2);
       border-left: var(--rule-hair) solid var(--color-rule);
       background: var(--color-sheet);
@@ -2141,6 +2141,10 @@
             <span class="label-muted">獨立預覽，不影響既有專案</span>
           </div>
           <div class="tpl-grid">
+            <button class="tpl-card" data-home-tpl="uhh-ma-thesis">
+              <strong>漢堡大學碩士論文</strong>
+              <span>亞非學院封面、雙語摘要與聲明</span>
+            </button>
             <button class="tpl-card" data-home-tpl="hmst-paper">
               <strong>HMST 藏學英文論文</strong>
               <span>漢堡藏學體例與正校本</span>
@@ -2187,6 +2191,7 @@
         <button id="autoFixBtn" class="btn primary sm">自動修正安全項</button>
         <select id="templateSelect" title="載入範例論文範本">
           <option value="">載入範本…</option>
+          <option value="uhh-ma-thesis">漢堡大學碩士論文標準範本 (UHH M.A. · AAI)</option>
           <option value="hmst-paper">HMST 標準藏學論文範本</option>
           <option value="philology-article">八語種語文學文章範本</option>
           <option value="sanskrit-edition">梵文精校本多層腳註範本</option>
@@ -2653,7 +2658,8 @@
       <div class="field">
         <label>選擇論文版型</label>
         <select id="wizStyle">
-          <option value="hmst-zh">多語語文學／漢文藏學與西夏學論文（推薦）</option>
+          <option value="uhh-ma">漢堡大學碩士論文標準版型 (UHH M.A. Thesis · AAI / HMST)</option>
+          <option value="hmst-zh">多語語文學／漢文藏學與西夏學論文</option>
           <option value="hmst-en">HMST 漢堡藏學英文論文標準版型</option>
         </select>
       </div>
