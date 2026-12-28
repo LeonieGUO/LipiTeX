@@ -1842,7 +1842,7 @@
           <div class="pane-bar">
             <span style="font-size:12.5px;font-weight:600;color:var(--ink);">PDF 排版預覽</span>
             <div class="group-row">
-              <a href="/api/pdf" download="lipitex-output.pdf" class="btn sm" style="text-decoration:none;">下載 PDF</a>
+              <a id="downloadPdfBtn" href="/api/pdf" download="lipitex-output.pdf" class="btn sm" style="text-decoration:none;">下載 PDF</a>
             </div>
           </div>
           <div class="pdf-stage">
@@ -2114,6 +2114,7 @@
       pdfUrl: "",
       files: [],
       isMultiFile: false,
+      isStandalone: false,
       cloudSync: false,
     };
 
@@ -2237,6 +2238,8 @@
     function syncPdfFrame() {
       const stage = document.querySelector(".pdf-stage");
       const existing = $("pdfFrame");
+      const dlBtn = $("downloadPdfBtn");
+      if (dlBtn) dlBtn.href = state.isStandalone ? "/api/pdf?scratch=1" : "/api/pdf";
       if (state.view === "tex" && state.pdfUrl && !anyDialogOpen()) {
         if (!existing) {
           const iframe = document.createElement("iframe");
@@ -2250,6 +2253,37 @@
       } else if (existing) {
         existing.remove();
       }
+    }
+
+    function clearPdfPreview() {
+      state.pdfUrl = "";
+      $("pdfEmpty").classList.remove("hidden");
+      syncPdfFrame();
+    }
+
+    function enterStandaloneDocument(filename, content, { openView = null, profile = null } = {}) {
+      state.isStandalone = true;
+      state.isMultiFile = false;
+      state.files = [];
+      state.cloudSync = false;
+      state.filename = filename || "main.tex";
+      $("fileSwitcher").style.display = "none";
+      $("fileSwitcher").innerHTML = "";
+      $("filePill").style.display = "inline-flex";
+      $("filePill").textContent = state.filename;
+      $("texFileLabel").textContent = state.filename;
+      $("saveFileBtn").style.display = "none";
+      $("pullCloudBtn").style.display = "none";
+      $("autoSyncWrap").style.display = "none";
+      if (profile === "hmst-zh" || profile === "hmst-en") {
+        state.profile = profile;
+        document.querySelectorAll("#profileSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.profile === profile));
+      }
+      state.keptKeys.clear();
+      state.modifiedCount = 0;
+      clearPdfPreview();
+      setDocumentContent(content, { pushHistory: true, relint: true });
+      if (openView) switchView(openView);
     }
 
     function switchView(viewName) {
@@ -2840,19 +2874,20 @@
       const affiliation = $("wizAffil").value.trim();
       const abstract = $("wizAbstract").value.trim();
       const body = $("wizBody").value.trim();
-      const data = await wrapPlainText({ content: body, title, author, affiliation, abstract, style });
-      if (data.ok) {
+      setStatus("正在為新論文建立獨立資料夾與檔案…");
+      const res = await fetch("/api/workspace/new", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: body, title, author, affiliation, abstract, style }),
+      });
+      const data = await res.json();
+      if (data.ok && data.meta) {
         $("wizardModal").close();
-        state.filename = "main.tex";
-        state.profile = style;
-        document.querySelectorAll("#profileSeg .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.profile === style));
-        $("filePill").textContent = title.slice(0, 22) + ".tex";
-        $("texFileLabel").textContent = state.filename;
-        state.keptKeys.clear();
-        state.modifiedCount = 0;
-        setDocumentContent(data.content, { pushHistory: true, relint: true });
-        switchView("tex");
-        setStatus("新論文已建立！可點擊「生成 PDF」查看排版效果。", "st-ok");
+        await applyWorkspaceMeta(data.meta, { openView: "tex", autoPull: false });
+        const shortPath = (data.path || "").replace(/^\/Users\/[^/]+/, "~");
+        setStatus(`新論文已建立於獨立資料夾（${shortPath}）！點擊「生成 PDF」即可預覽。`, "st-ok");
+      } else {
+        setStatus(`建立新論文失敗：${data.error || "未知錯誤"}`, "st-err");
       }
     };
 
@@ -3161,12 +3196,8 @@
       const res = await fetch(`/api/template?name=${encodeURIComponent(name)}`);
       const data = await res.json();
       if (data.content) {
-        state.filename = `${name}/main.tex`;
-        $("filePill").textContent = state.filename;
-        $("texFileLabel").textContent = state.filename;
-        state.keptKeys.clear();
-        state.modifiedCount = 0;
-        setDocumentContent(data.content, { pushHistory: true, relint: true });
+        enterStandaloneDocument(`${name}/main.tex`, data.content);
+        setStatus(`已載入獨立範本 ${name}（編譯不會影響原有論文資料夾）。`, "st-ok");
       }
       $("templateSelect").value = "";
     };
@@ -3174,11 +3205,6 @@
     $("fileInput").onchange = async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      state.filename = file.name;
-      $("filePill").textContent = file.name;
-      $("texFileLabel").textContent = file.name;
-      state.keptKeys.clear();
-      state.modifiedCount = 0;
       if (file.name.toLowerCase().endsWith(".docx")) {
         setStatus(`正在讀取 Word 文件 ${file.name}…`);
         const buf = await file.arrayBuffer();
@@ -3194,15 +3220,14 @@
         });
         const data = await res.json();
         if (data.ok) {
-          setDocumentContent(data.content, { pushHistory: true, relint: true });
+          enterStandaloneDocument(file.name, data.content, { openView: state.view === "home" ? "proof" : null });
         } else {
           setStatus(`Word 讀取失敗：${data.error}`, "st-err");
         }
       } else {
         const txt = await file.text();
-        setDocumentContent(txt, { pushHistory: true, relint: true });
+        enterStandaloneDocument(file.name, txt, { openView: state.view === "home" ? "proof" : null });
       }
-      if (state.view === "home") switchView("proof");
       e.target.value = "";
     };
 
@@ -4474,6 +4499,10 @@
     }
 
     async function saveCurrentFile({ syncCloud = true } = {}) {
+      if (state.isStandalone) {
+        setStatus("獨立範本／匯入檔請使用「匯出文檔」儲存，或從「新建論文」建立專屬專案資料夾。", "st-warn");
+        return false;
+      }
       if (state.editMode === "visual" && state.visualDirty) {
         syncVisualToContent({ immediate: true });
       }
@@ -4548,14 +4577,14 @@
         const res = await fetch("/api/build", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ file: state.filename, content: state.content, engine: eng }),
+          body: JSON.stringify({ file: state.filename, content: state.content, engine: eng, scratch: state.isStandalone }),
         });
         const data = await res.json();
         state.lastLog = data.log || "無輸出紀錄。";
         state.lastHints = data.hints || [];
         if (data.ok) {
           $("pdfEmpty").classList.add("hidden");
-          state.pdfUrl = `/api/pdf?t=${Date.now()}`;
+          state.pdfUrl = state.isStandalone ? `/api/pdf?scratch=1&t=${Date.now()}` : `/api/pdf?t=${Date.now()}`;
           syncPdfFrame();
           const miss = (data.missingCharacters || []).length;
           setStatus(`PDF 生成成功（${eng}）${miss ? `— 偵測到 ${miss} 處缺字` : "— 零缺字！"}`, miss ? "st-warn" : "st-ok");
@@ -4628,6 +4657,7 @@
     }
 
     async function applyWorkspaceMeta(meta, { openView = "proof", autoPull = false } = {}) {
+      state.isStandalone = false;
       state.files = meta.files || [];
       state.isMultiFile = state.files.length > 1;
       state.cloudSync = Boolean(meta.cloudSync);
@@ -4638,6 +4668,7 @@
         $("filePill").style.display = "none";
       } else {
         sw.style.display = "none";
+        sw.innerHTML = "";
         $("filePill").style.display = "inline-flex";
       }
       // Show Save / Save & Cloud Sync button whenever editing a workspace or cloud-linked paper
@@ -4662,11 +4693,14 @@
       if (meta.hasPdf) {
         $("pdfEmpty").classList.add("hidden");
         state.pdfUrl = `/api/pdf?t=${Date.now()}`;
+        syncPdfFrame();
       } else {
-        $("pdfEmpty").classList.remove("hidden");
-        state.pdfUrl = "";
+        clearPdfPreview();
       }
-      syncPdfFrame();
+      if (!state.isMultiFile && meta.workspaceTitle) {
+        const shortTitle = meta.workspaceTitle.slice(0, 18) + (meta.workspaceTitle.length > 18 ? "…" : "");
+        $("filePill").textContent = `${shortTitle} · ${state.filename}`;
+      }
       if (openView) switchView(openView);
     }
 
@@ -4761,18 +4795,8 @@
         const res = await fetch(`/api/template?name=${encodeURIComponent(name)}`);
         const data = await res.json();
         if (data.content) {
-          state.isMultiFile = false;
-          state.files = [];
-          $("fileSwitcher").style.display = "none";
-          $("filePill").style.display = "inline-flex";
-          $("saveFileBtn").style.display = "none";
-          state.filename = `${name}/main.tex`;
-          $("filePill").textContent = state.filename;
-          $("texFileLabel").textContent = state.filename;
-          state.keptKeys.clear();
-          state.modifiedCount = 0;
-          setDocumentContent(data.content, { pushHistory: true, relint: true });
-          switchView("proof");
+          enterStandaloneDocument(`${name}/main.tex`, data.content, { openView: "proof" });
+          setStatus(`已載入獨立範本 ${name}（編譯不會影響原有論文資料夾）。`, "st-ok");
         }
       };
     });
