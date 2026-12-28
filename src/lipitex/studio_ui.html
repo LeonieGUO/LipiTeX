@@ -1493,7 +1493,13 @@
     .ob-body.mode-source .ob-editor-col { border-right: none; }
     .ob-editor-col .cm-editor-host .cm-editor,
     .ob-editor-col .cm-editor-host .cm-scroller {
+      font-family: var(--ob-font-text);
+      font-size: 15.5px;
+      line-height: 1.78;
+    }
+    .ob-editor-col .cm-editor-host .cm-gutters {
       font-family: var(--ob-font-mono);
+      font-size: 12px;
     }
     .ob-preview-col {
       display: flex;
@@ -6163,15 +6169,37 @@
       "noto serif devanagari", "devanagari sangam mn", "devanagari mt",
     ]);
 
-    function composeObFontStack(rawList, fallbackVar) {
-      const cleaned = String(rawList || "")
+    const OB_CJK_FONTS = new Set([
+      "simsong", "songti tc", "songti sc", "stsong", "nsimsun", "simsun",
+      "pingfang tc", "pingfang sc", "heiti tc", "heiti sc", "hiragino sans gb",
+      "noto serif cjk tc", "noto serif cjk sc", "source han serif tc", "source han serif sc",
+      "noto sans cjk tc", "noto sans cjk sc", "microsoft yahei", "kaiti tc", "kaiti sc",
+    ]);
+
+    function quoteFontName(name) {
+      return /[\s0-9]/.test(name) ? `"${name}"` : name;
+    }
+
+    function composeObFontStack(rawList, fallbackVar, role = "text") {
+      const parsed = String(rawList || "")
         .split(",")
         .map((s) => s.trim().replace(/^["']|["']$/g, ""))
-        .filter((f) => f && !OB_SCOPED_SCRIPT_FONTS.has(f.toLowerCase()))
-        .map((f) => (/[\s0-9]/.test(f) ? `"${f}"` : f));
+        .filter((f) => f && !OB_SCOPED_SCRIPT_FONTS.has(f.toLowerCase()));
       const scriptPrefix = ['"LipiTibetan"', '"LipiTangut"', '"LipiDevanagari"'];
-      if (!cleaned.length) return `var(${fallbackVar})`;
-      return [...scriptPrefix, ...cleaned, `var(${fallbackVar})`].join(", ");
+      if (!parsed.length) return `var(${fallbackVar})`;
+
+      // Keep user's Western fonts first, then scholarly Western fallbacks BEFORE any CJK font
+      // (so missing Western fonts like Source Serif 4 on another Mac never fall back to SimSong's Latin glyphs).
+      const western = [];
+      const cjk = [];
+      parsed.forEach((f) => {
+        if (OB_CJK_FONTS.has(f.toLowerCase())) cjk.push(quoteFontName(f));
+        else western.push(quoteFontName(f));
+      });
+      const westernFallbacks = role === "mono"
+        ? ['"PT Mono"', '"SF Mono"', "Menlo", "Consolas"]
+        : ['"Source Serif Pro"', '"Times New Roman"', "Charter", "Georgia"];
+      return [...scriptPrefix, ...western, ...westernFallbacks, ...cjk, `var(${fallbackVar})`].join(", ");
     }
 
     async function loadObsidianConfig() {
@@ -6184,11 +6212,11 @@
         state.obConfig = cfg;
         const app = cfg.appearance || {};
         if (viewEl) {
-          if (app.textFontFamily) viewEl.style.setProperty("--ob-font-text", composeObFontStack(app.textFontFamily, "--font-doc"));
+          if (app.textFontFamily) viewEl.style.setProperty("--ob-font-text", composeObFontStack(app.textFontFamily, "--font-doc", "text"));
           else viewEl.style.removeProperty("--ob-font-text");
-          if (app.monospaceFontFamily) viewEl.style.setProperty("--ob-font-mono", composeObFontStack(app.monospaceFontFamily, "--font-mono"));
+          if (app.monospaceFontFamily) viewEl.style.setProperty("--ob-font-mono", composeObFontStack(app.monospaceFontFamily, "--font-mono", "mono"));
           else viewEl.style.removeProperty("--ob-font-mono");
-          if (app.interfaceFontFamily) viewEl.style.setProperty("--ob-font-ui", composeObFontStack(app.interfaceFontFamily, "--font-ui"));
+          if (app.interfaceFontFamily) viewEl.style.setProperty("--ob-font-ui", composeObFontStack(app.interfaceFontFamily, "--font-ui", "ui"));
           else viewEl.style.removeProperty("--ob-font-ui");
         }
         if (styleEl) styleEl.textContent = cfg.snippetsCss || "";
