@@ -6,6 +6,7 @@ import base64
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mimetypes
 import os
 from pathlib import Path
 import re
@@ -46,6 +47,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE_DIR = PROJECT_ROOT / "data" / "workspace"
 SCRATCH_DIR = PROJECT_ROOT / "data" / "scratch"
 LOCAL_PAPERS_DIR = PROJECT_ROOT / "data" / "papers"
+LOCAL_NOTES_DIR = PROJECT_ROOT / "data" / "notes"
 STUDIO_CONFIG_PATH = PROJECT_ROOT / "data" / "studio_config.json"
 TEMPLATES_DIR = PROJECT_ROOT / "templates"
 ASSETS_DIR = PROJECT_ROOT / "assets"
@@ -381,10 +383,11 @@ def list_discovered_workspaces() -> Dict[str, Any]:
     }
 
 
-def pick_local_folder() -> Optional[str]:
+def pick_local_folder(prompt: str = "選擇您的論文資料夾（含 .tex 檔案）") -> Optional[str]:
     """Open a native OS folder chooser (macOS Finder via osascript)."""
     if sys.platform == "darwin" and shutil.which("osascript"):
-        script = 'POSIX path of (choose folder with prompt "選擇您的論文資料夾（含 .tex 檔案）")'
+        safe_prompt = prompt.replace('"', "")
+        script = f'POSIX path of (choose folder with prompt "{safe_prompt}")'
         proc = subprocess.run(
             ["osascript", "-e", script],
             capture_output=True,
@@ -395,6 +398,245 @@ def pick_local_folder() -> Optional[str]:
         if proc.returncode == 0 and proc.stdout.strip():
             return proc.stdout.strip()
         return None
+    return None
+
+
+# =============================================================================
+# Markdown & Obsidian Vault Discovery, Editing, Asset Serving & GitHub Sync
+# =============================================================================
+
+_OBSIDIAN_IGNORE_DIRS = {".git", ".obsidian", ".trash", "node_modules", "__pycache__"}
+
+
+def discover_obsidian_vaults() -> list[Path]:
+    """Read local Obsidian app config (macOS/Linux) to discover existing vaults safely."""
+    candidates = [
+        Path.home() / "Library" / "Application Support" / "obsidian" / "obsidian.json",
+        Path.home() / ".config" / "obsidian" / "obsidian.json",
+    ]
+    found: list[Path] = []
+    seen: set[str] = set()
+    for cfg_file in candidates:
+        if not cfg_file.is_file():
+            continue
+        try:
+            data = json.loads(cfg_file.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        vaults = data.get("vaults") if isinstance(data, dict) else None
+        if not isinstance(vaults, dict):
+            continue
+        for entry in vaults.values():
+            raw_path = entry.get("path") if isinstance(entry, dict) else None
+            if not isinstance(raw_path, str):
+                continue
+            p = Path(raw_path).expanduser()
+            if p.is_dir():
+                key = str(p.resolve())
+                if key not in seen:
+                    seen.add(key)
+                    found.append(p.resolve())
+    return found
+
+
+def _ensure_fallback_notes_dir() -> Path:
+    LOCAL_NOTES_DIR.mkdir(parents=True, exist_ok=True)
+    welcome = LOCAL_NOTES_DIR / "Welcome.md"
+    if not any(LOCAL_NOTES_DIR.glob("*.md")):
+        welcome.write_text(
+            "---\ntags: [lipitex, philology]\n---\n\n"
+            "# LipiTeX Markdown 筆記區\n\n"
+            "支援 **Obsidian 雙鏈** `[[筆記名稱]]`、Callouts、表格、藏文 བོད་སྐད་དུ།、西夏文 𗴂𗹭、梵文 प्रज्ञा 與 Leipzig `gloss` 語法塊。\n\n"
+            "> [!TIP] 跨設備雲端同步\n"
+            "> 開啟任意已連結私人 GitHub 倉庫的 Obsidian 筆記庫，點擊上方「儲存並同步」即可在 Mac Mini 與 macOS 之間同步。\n",
+            encoding="utf-8",
+        )
+    return LOCAL_NOTES_DIR.resolve()
+
+
+def get_markdown_vault_dir() -> Path:
+    """Resolve active Markdown / Obsidian vault directory."""
+    env_vault = os.environ.get("LIPITEX_MD_VAULT", "").strip()
+    if env_vault:
+        p = Path(env_vault).expanduser().resolve()
+        if p.is_dir():
+            return p
+    cfg_vault = str(load_studio_config().get("mdVault", "")).strip()
+    if cfg_vault:
+        p = Path(cfg_vault).expanduser().resolve()
+        if p.is_dir():
+            return p
+    discovered = discover_obsidian_vaults()
+    if discovered:
+        return discovered[0]
+    return _ensure_fallback_notes_dir()
+
+
+def set_active_md_vault(folder_path: str) -> Path:
+    """Switch active Markdown / Obsidian vault and remember it in recentMdVaults."""
+    p = Path(folder_path).expanduser().resolve()
+    if not p.is_dir():
+        raise ValueError(f"Directory does not exist: {folder_path}")
+    cfg = load_studio_config()
+    recent = [str(Path(x).expanduser().resolve()) for x in cfg.get("recentMdVaults", []) if isinstance(x, str)]
+    p_str = str(p)
+    recent = [p_str] + [x for x in recent if x != p_str]
+    cfg["mdVault"] = p_str
+    cfg["recentMdVaults"] = recent[:12]
+    save_studio_config(cfg)
+    return p
+
+
+def _iter_md_files(vault_dir: Path) -> list[Path]:
+    """Return all non-hidden `.md` files inside `vault_dir`."""
+    root = vault_dir.resolve()
+    files: list[Path] = []
+    for p in root.rglob("*.md"):
+        try:
+            rel_parts = p.relative_to(root).parts
+        except ValueError:
+            continue
+        if any(part.startswith(".") or part in _OBSIDIAN_IGNORE_DIRS for part in rel_parts):
+            continue
+        if p.is_file():
+            files.append(p)
+    return files
+
+
+def inspect_md_vault_summary(vault_dir: Path, *, builtin: bool = False) -> Dict[str, Any]:
+    """Return launchpad card metadata for a Markdown / Obsidian vault."""
+    root = vault_dir.resolve()
+    md_files = _iter_md_files(root)
+    latest_mtime = 0.0
+    for p in md_files[:120]:
+        try:
+            mt = p.stat().st_mtime
+            if mt > latest_mtime:
+                latest_mtime = mt
+        except OSError:
+            pass
+    git_info = get_workspace_git_status(root) if not builtin else {"available": False, "hasRemote": False}
+    return {
+        "path": str(root),
+        "name": "內建 Markdown 筆記範例" if builtin else root.name,
+        "mdCount": len(md_files),
+        "isObsidian": (root / ".obsidian").is_dir(),
+        "cloudSync": bool(git_info.get("available") and git_info.get("hasRemote")),
+        "gitBranch": git_info.get("branch"),
+        "dirtyCount": git_info.get("dirtyCount", 0),
+        "mtimeMs": int(latest_mtime * 1000),
+        "builtin": builtin,
+    }
+
+
+def list_discovered_md_vaults() -> Dict[str, Any]:
+    """Discover active, recent, local Obsidian vaults, and fallback notes directory."""
+    active = get_markdown_vault_dir().resolve()
+    cfg = load_studio_config()
+    seen: set[str] = set()
+    items: list[Dict[str, Any]] = []
+    fallback_dir = LOCAL_NOTES_DIR.resolve()
+
+    def _add(p: Path, *, builtin: bool = False) -> None:
+        try:
+            resolved = p.resolve()
+        except OSError:
+            return
+        key = str(resolved)
+        if key in seen or not resolved.is_dir():
+            return
+        seen.add(key)
+        items.append(inspect_md_vault_summary(resolved, builtin=builtin))
+
+    if active != fallback_dir:
+        _add(active, builtin=False)
+    for raw in cfg.get("recentMdVaults", []):
+        if isinstance(raw, str):
+            p = Path(raw).expanduser()
+            if p.is_dir() and p.resolve() != fallback_dir:
+                _add(p, builtin=False)
+    for ob_dir in discover_obsidian_vaults():
+        if ob_dir != fallback_dir:
+            _add(ob_dir, builtin=False)
+    if not items or active == fallback_dir:
+        _ensure_fallback_notes_dir()
+        _add(fallback_dir, builtin=True)
+
+    return {
+        "activeVault": str(active),
+        "vaults": items,
+    }
+
+
+def list_md_vault_files(vault_dir: Path) -> Dict[str, Any]:
+    """List `.md` notes inside `vault_dir` grouped by folder with GitHub sync status."""
+    root = vault_dir.resolve()
+    md_paths = _iter_md_files(root)
+    entries: list[Dict[str, Any]] = []
+    for p in md_paths:
+        rel = p.relative_to(root).as_posix()
+        parent = p.parent.relative_to(root).as_posix()
+        folder = "" if parent == "." else parent
+        try:
+            mt = int(p.stat().st_mtime * 1000)
+        except OSError:
+            mt = 0
+        entries.append(
+            {
+                "path": rel,
+                "name": p.stem,
+                "folder": folder,
+                "mtimeMs": mt,
+            }
+        )
+
+    # Sort root notes first, then by folder name and filename
+    entries.sort(key=lambda x: (0 if not x["folder"] else 1, x["folder"].lower(), x["name"].lower()))
+    default_file = ""
+    if entries:
+        # Prefer most recently modified note as default opened note
+        newest = max(entries, key=lambda x: x["mtimeMs"])
+        default_file = newest["path"]
+
+    git_info = get_workspace_git_status(root)
+    return {
+        "vaultPath": str(root),
+        "vaultName": root.name,
+        "isObsidian": (root / ".obsidian").is_dir(),
+        "cloudSync": bool(git_info.get("available") and git_info.get("hasRemote")),
+        "gitBranch": git_info.get("branch"),
+        "dirtyCount": git_info.get("dirtyCount", 0),
+        "files": entries,
+        "defaultFile": default_file,
+    }
+
+
+def resolve_md_asset(vault_dir: Path, ref: str) -> Optional[Path]:
+    """Safely resolve a relative path or Obsidian `![[filename]]` asset inside `vault_dir`."""
+    root = vault_dir.resolve()
+    clean = (ref or "").strip().split("|", 1)[0].split("#", 1)[0].strip().lstrip("/")
+    if not clean:
+        return None
+    # Direct relative path match
+    try:
+        direct = _safe_workspace_file(root, clean)
+        if direct.is_file():
+            return direct
+    except ValueError:
+        return None
+    # Obsidian short-name lookup across vault subfolders
+    target_name = Path(clean).name.lower()
+    for p in root.rglob("*"):
+        if not p.is_file():
+            continue
+        try:
+            rel_parts = p.relative_to(root).parts
+        except ValueError:
+            continue
+        if any(part.startswith(".") or part in _OBSIDIAN_IGNORE_DIRS for part in rel_parts):
+            continue
+        if p.name.lower() == target_name:
+            return p
     return None
 
 
@@ -988,6 +1230,60 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 self._send_json(extract_workspace_symbols(get_workspace_dir()))
                 return
 
+            if path == "/api/md/vaults":
+                self._send_json(list_discovered_md_vaults())
+                return
+
+            if path == "/api/md/files":
+                vault_dir = get_markdown_vault_dir()
+                self._send_json(list_md_vault_files(vault_dir))
+                return
+
+            if path == "/api/md/note":
+                vault_dir = get_markdown_vault_dir()
+                qs = parse_qs(parsed.query)
+                req_file = (qs.get("file") or [""])[0]
+                if not req_file:
+                    meta = list_md_vault_files(vault_dir)
+                    req_file = meta.get("defaultFile", "")
+                if not req_file:
+                    self._send_json({"file": "", "content": "", "empty": True})
+                    return
+                try:
+                    target = _safe_workspace_file(vault_dir, req_file)
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                    return
+                if not target.is_file():
+                    self._send_json({"error": f"Note not found: {req_file}"}, HTTPStatus.NOT_FOUND)
+                    return
+                self._send_json(
+                    {
+                        "file": target.relative_to(vault_dir.resolve()).as_posix(),
+                        "name": target.stem,
+                        "content": target.read_text(encoding="utf-8", errors="replace"),
+                    }
+                )
+                return
+
+            if path == "/api/md/asset":
+                vault_dir = get_markdown_vault_dir()
+                qs = parse_qs(parsed.query)
+                ref = (qs.get("ref") or [""])[0]
+                asset = resolve_md_asset(vault_dir, ref)
+                if not asset or not asset.is_file():
+                    self.send_error(HTTPStatus.NOT_FOUND)
+                    return
+                mime, _ = mimetypes.guess_type(str(asset))
+                raw = asset.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", mime or "application/octet-stream")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+
             if path == "/api/health":
                 git_info = get_git_info()
                 self._send_json(
@@ -1081,6 +1377,76 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 filename = str(body.get("filename", ""))
                 ws_dir = get_workspace_dir()
                 res = sync_workspace_git(ws_dir, mode=mode, filename=filename)
+                self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/vault":
+                body = self._read_json()
+                folder = str(body.get("path", "")).strip()
+                if not folder:
+                    self._send_json({"ok": False, "error": "Missing vault path"}, HTTPStatus.BAD_REQUEST)
+                    return
+                try:
+                    vdir = set_active_md_vault(folder)
+                    self._send_json({"ok": True, "meta": list_md_vault_files(vdir)})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/pick-vault":
+                chosen = pick_local_folder("選擇您的 Obsidian 或 Markdown 筆記庫資料夾")
+                if not chosen:
+                    self._send_json({"ok": False, "cancelled": True})
+                    return
+                try:
+                    vdir = set_active_md_vault(chosen)
+                    self._send_json({"ok": True, "path": str(vdir), "meta": list_md_vault_files(vdir)})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/note":
+                body = self._read_json()
+                rel_file = str(body.get("file", "")).strip()
+                content = str(body.get("content", ""))
+                create_only = bool(body.get("create", False))
+                if not rel_file:
+                    self._send_json({"ok": False, "error": "Missing note filename"}, HTTPStatus.BAD_REQUEST)
+                    return
+                if not rel_file.lower().endswith(".md"):
+                    rel_file += ".md"
+                vault_dir = get_markdown_vault_dir()
+                try:
+                    target = _safe_workspace_file(vault_dir, rel_file)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                    return
+                if create_only and target.exists():
+                    self._send_json({"ok": False, "error": f"筆記已存在：{rel_file}"}, HTTPStatus.CONFLICT)
+                    return
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content, encoding="utf-8")
+                rel_norm = target.relative_to(vault_dir.resolve()).as_posix()
+                self._send_json(
+                    {
+                        "ok": True,
+                        "file": rel_norm,
+                        "bytes": len(content.encode("utf-8")),
+                        "meta": list_md_vault_files(vault_dir),
+                    }
+                )
+                return
+
+            if path == "/api/md/sync":
+                body = self._read_json()
+                mode = str(body.get("mode", "both"))
+                if mode not in ("pull", "push", "both"):
+                    mode = "both"
+                filename = str(body.get("filename", ""))
+                vault_dir = get_markdown_vault_dir()
+                res = sync_workspace_git(vault_dir, mode=mode, filename=filename)
+                if res.get("ok"):
+                    res["meta"] = list_md_vault_files(vault_dir)
                 self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
                 return
 
@@ -1300,6 +1666,76 @@ def create_handler(port: int, started_at_ms: int, git_commit: Optional[str]):
                 filename = str(body.get("filename", ""))
                 ws_dir = get_workspace_dir()
                 res = sync_workspace_git(ws_dir, mode=mode, filename=filename)
+                self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/vault":
+                body = self._read_json()
+                folder = str(body.get("path", "")).strip()
+                if not folder:
+                    self._send_json({"ok": False, "error": "Missing vault path"}, HTTPStatus.BAD_REQUEST)
+                    return
+                try:
+                    vdir = set_active_md_vault(folder)
+                    self._send_json({"ok": True, "meta": list_md_vault_files(vdir)})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/pick-vault":
+                chosen = pick_local_folder("選擇您的 Obsidian 或 Markdown 筆記庫資料夾")
+                if not chosen:
+                    self._send_json({"ok": False, "cancelled": True})
+                    return
+                try:
+                    vdir = set_active_md_vault(chosen)
+                    self._send_json({"ok": True, "path": str(vdir), "meta": list_md_vault_files(vdir)})
+                except Exception as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+
+            if path == "/api/md/note":
+                body = self._read_json()
+                rel_file = str(body.get("file", "")).strip()
+                content = str(body.get("content", ""))
+                create_only = bool(body.get("create", False))
+                if not rel_file:
+                    self._send_json({"ok": False, "error": "Missing note filename"}, HTTPStatus.BAD_REQUEST)
+                    return
+                if not rel_file.lower().endswith(".md"):
+                    rel_file += ".md"
+                vault_dir = get_markdown_vault_dir()
+                try:
+                    target = _safe_workspace_file(vault_dir, rel_file)
+                except ValueError as exc:
+                    self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                    return
+                if create_only and target.exists():
+                    self._send_json({"ok": False, "error": f"筆記已存在：{rel_file}"}, HTTPStatus.CONFLICT)
+                    return
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(content, encoding="utf-8")
+                rel_norm = target.relative_to(vault_dir.resolve()).as_posix()
+                self._send_json(
+                    {
+                        "ok": True,
+                        "file": rel_norm,
+                        "bytes": len(content.encode("utf-8")),
+                        "meta": list_md_vault_files(vault_dir),
+                    }
+                )
+                return
+
+            if path == "/api/md/sync":
+                body = self._read_json()
+                mode = str(body.get("mode", "both"))
+                if mode not in ("pull", "push", "both"):
+                    mode = "both"
+                filename = str(body.get("filename", ""))
+                vault_dir = get_markdown_vault_dir()
+                res = sync_workspace_git(vault_dir, mode=mode, filename=filename)
+                if res.get("ok"):
+                    res["meta"] = list_md_vault_files(vault_dir)
                 self._send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
                 return
 

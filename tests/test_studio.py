@@ -376,6 +376,65 @@ class TestStudioServer(unittest.TestCase):
                 self.assertIn("\\def\\lipitex@skip@tibetan{1}", cfg)
                 self.assertIn("\\def\\lipitex@skip@luatexja{1}", cfg)
 
+    def test_markdown_obsidian_vault_endpoints(self) -> None:
+        import os
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            vault = Path(tmp)
+            (vault / ".obsidian").mkdir()
+            (vault / "Tibetan").mkdir()
+            (vault / "Index.md").write_text("# Index\nSee [[Notes]].\n", encoding="utf-8")
+            (vault / "Tibetan" / "Notes.md").write_text("# Notes\nབོད་སྐད་དུ།\n", encoding="utf-8")
+            (vault / "Tibetan" / "sample.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+
+            old_env = os.environ.get("LIPITEX_MD_VAULT")
+            os.environ["LIPITEX_MD_VAULT"] = str(vault)
+            server = ThreadingHTTPServer(("127.0.0.1", 0), create_handler(0, 123456, "abc1234"))
+            port = server.server_address[1]
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/md/files", timeout=3) as resp:
+                    meta = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(meta["isObsidian"])
+                paths = {f["path"] for f in meta["files"]}
+                self.assertEqual(paths, {"Index.md", "Tibetan/Notes.md"})
+
+                with urllib.request.urlopen(
+                    f"http://127.0.0.1:{port}/api/md/note?file=Tibetan/Notes.md", timeout=3
+                ) as resp:
+                    note = json.loads(resp.read().decode("utf-8"))
+                self.assertIn("བོད་སྐད་དུ།", note["content"])
+
+                # Create a new note via POST /api/md/note
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/md/note",
+                    data=json.dumps({"file": "NewNote", "content": "# New\nHello!\n", "create": True}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=3) as resp:
+                    created = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(created["ok"])
+                self.assertEqual(created["file"], "NewNote.md")
+                self.assertTrue((vault / "NewNote.md").is_file())
+
+                # Resolve short Obsidian asset name via /api/md/asset
+                with urllib.request.urlopen(
+                    f"http://127.0.0.1:{port}/api/md/asset?ref=sample.png", timeout=3
+                ) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get("Content-Type"), "image/png")
+            finally:
+                server.shutdown()
+                server.server_close()
+                if old_env is None:
+                    os.environ.pop("LIPITEX_MD_VAULT", None)
+                else:
+                    os.environ["LIPITEX_MD_VAULT"] = old_env
+
 
 if __name__ == "__main__":
     unittest.main()

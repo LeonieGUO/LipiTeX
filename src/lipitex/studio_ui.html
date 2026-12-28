@@ -1089,6 +1089,125 @@
     .check-inline input { accent-color: var(--color-accent); }
 
     /* =====================================================================
+       6c. Markdown & Obsidian Live Preview Sheet
+       ===================================================================== */
+    .md-search-box {
+      padding: var(--space-xs);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
+      background: var(--color-sheet-soft);
+    }
+    .md-search-box input { width: 100%; }
+    .md-preview {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-lg) var(--space-xl);
+      background: var(--color-sheet);
+      font-family: var(--font-doc);
+      font-size: 16px;
+      line-height: 1.85;
+      color: var(--color-ink);
+    }
+    .md-preview-inner { max-width: 72ch; margin: 0 auto; }
+    .md-preview h1 { font-size: var(--text-xl); padding-bottom: var(--space-xs); border-bottom: var(--rule-bar) solid var(--color-rule-2); margin: 0 0 var(--space-md); }
+    .md-preview h2 { font-size: var(--text-lg); padding-bottom: var(--space-2xs); border-bottom: var(--rule-hair) solid var(--color-rule); margin: var(--space-lg) 0 var(--space-sm); }
+    .md-preview h3 { font-size: var(--text-md); margin: var(--space-md) 0 var(--space-xs); }
+    .md-preview p { margin: 0 0 var(--space-sm); }
+    .md-preview ul, .md-preview ol { margin: 0 0 var(--space-sm); padding-left: var(--space-lg); }
+    .md-preview li { margin-bottom: var(--space-2xs); }
+    .md-preview blockquote {
+      margin: 0 0 var(--space-sm);
+      padding: var(--space-xs) var(--space-md);
+      background: var(--color-sheet-soft);
+      border: var(--rule-hair) solid var(--color-rule);
+      color: var(--color-ink-2);
+    }
+    .md-preview code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--color-paper);
+      border: var(--rule-hair) solid var(--color-rule-soft);
+      padding: 1px var(--space-2xs);
+      border-radius: var(--radius-ctrl);
+    }
+    .md-preview pre {
+      margin: 0 0 var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--color-sheet-soft);
+      border: var(--rule-hair) solid var(--color-rule);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      line-height: 1.6;
+    }
+    .md-preview pre code { background: transparent; border: none; padding: 0; font-size: inherit; }
+    .md-preview table { width: 100%; border-collapse: collapse; margin: 0 0 var(--space-md); font-size: var(--text-sm); }
+    .md-preview th { text-align: left; padding: var(--space-xs) var(--space-sm); border-bottom: var(--rule-bar) solid var(--color-rule-2); background: var(--color-sheet-soft); font-family: var(--font-display); font-weight: 600; }
+    .md-preview td { padding: var(--space-xs) var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: top; }
+    .md-preview hr { border: none; border-top: var(--rule-hair) solid var(--color-rule-2); margin: var(--space-lg) 0; }
+    .md-preview img { max-width: 100%; height: auto; border: var(--rule-hair) solid var(--color-rule); margin: var(--space-xs) 0; display: block; }
+    .md-frontmatter {
+      margin: 0 0 var(--space-md);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--color-sheet-soft);
+      border: var(--rule-hair) solid var(--color-rule);
+      border-top: var(--rule-bar) solid var(--color-rule-2);
+      font-family: var(--font-body);
+      font-size: var(--text-xs);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-md);
+    }
+    .md-fm-k { color: var(--color-muted); font-weight: 600; margin-right: var(--space-2xs); }
+    .md-fm-v { color: var(--color-ink); font-family: var(--font-mono); }
+    .md-wikilink {
+      color: var(--color-accent);
+      background: transparent;
+      border: none;
+      border-bottom: var(--rule-hair) solid var(--color-accent);
+      padding: 0;
+      cursor: pointer;
+      font: inherit;
+    }
+    .md-wikilink:hover { background: var(--color-accent-soft); }
+    .md-tag {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: var(--text-xs);
+      padding: 1px var(--space-xs);
+      background: var(--color-paper);
+      border: var(--rule-hair) solid var(--color-rule);
+      color: var(--color-ink-2);
+    }
+    .md-callout {
+      margin: 0 0 var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--color-sheet-soft);
+      border: var(--rule-hair) solid var(--color-rule-2);
+      border-top: var(--rule-bar) solid var(--color-accent);
+    }
+    .md-callout-title {
+      font-family: var(--font-display);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-accent);
+      margin-bottom: var(--space-2xs);
+    }
+    .md-gloss {
+      margin: 0 0 var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--color-sheet-soft);
+      border: var(--rule-hair) solid var(--color-rule);
+      border-top: var(--rule-bar) solid var(--color-rule-2);
+    }
+    .md-gloss-ex { font-weight: 600; margin-bottom: var(--space-xs); color: var(--color-ink); }
+    .md-gloss-grid { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); margin-bottom: var(--space-xs); }
+    .md-gloss-col { display: flex; flex-direction: column; gap: 2px; }
+    .md-gloss-a { font-family: var(--font-doc); font-weight: 600; color: var(--color-ink); }
+    .md-gloss-b { font-family: var(--font-body); font-size: var(--text-xs); color: var(--color-ink-2); }
+    .md-gloss-c { font-family: var(--font-body); font-size: var(--text-xs); color: var(--color-muted); }
+    .md-gloss-ft { padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule-soft); font-size: var(--text-sm); color: var(--color-ink-2); }
+
+    /* =====================================================================
        7. View 3: Lexicon Table (Almanac Ruled Register)
        ===================================================================== */
     .lex-wrap { flex: 1; overflow: auto; padding: var(--space-sm) var(--space-md); }
@@ -1193,6 +1312,10 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         寫作與排版
       </button>
+      <button class="nav-tab" data-view="md">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h6"/><path d="M8 11h8"/></svg>
+        Markdown 筆記
+      </button>
       <button class="nav-tab" data-view="lexicon">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         規範條目庫
@@ -1231,7 +1354,7 @@
           <button id="doctorBtn" class="menu-item"><span>系統與字體診斷 (Doctor)</span></button>
           <button id="updateBtn" class="menu-item"><span>檢查更新 (GitHub)</span></button>
           <div class="menu-sep"></div>
-          <div class="menu-meta"><span>LipiTeX Studio</span><span id="versionBadge" class="num">v0.5.0</span></div>
+          <div class="menu-meta"><span>LipiTeX Studio</span><span id="versionBadge" class="num">v0.6.0</span></div>
         </div>
       </div>
     </div>
@@ -1295,6 +1418,14 @@
             <button id="manualFolderBtn" class="btn sm btn-ink">開啟</button>
           </div>
           <div id="wsGrid" class="ws-grid"></div>
+        </div>
+
+        <div>
+          <div class="home-sec-head">
+            <h2>Markdown 與 Obsidian 筆記庫</h2>
+            <button id="homePickMdVaultBtn" class="btn ghost sm">選擇筆記庫資料夾</button>
+          </div>
+          <div id="mdVaultGrid" class="ws-grid"></div>
         </div>
 
         <div>
@@ -1598,6 +1729,87 @@
     </div>
   </section>
 
+  <!-- VIEW 2b: MARKDOWN & OBSIDIAN SYNC WORKBENCH -->
+  <section id="view-md" class="view">
+    <div class="tex-subbar">
+      <div class="group-row">
+        <button id="toggleMdTreeBtn" class="btn sm" title="顯示或隱藏筆記庫目錄">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          筆記目錄
+        </button>
+
+        <div class="fmt-group" title="Markdown 與 Obsidian 快捷語法工具列">
+          <button class="fmt-btn md-fmt" data-md-prefix="# " data-md-placeholder="一級標題" title="標題一">H1</button>
+          <button class="fmt-btn md-fmt" data-md-prefix="## " data-md-placeholder="二級標題" title="標題二">H2</button>
+          <button class="fmt-btn md-fmt" data-md-prefix="### " data-md-placeholder="三級標題" title="標題三">H3</button>
+          <span class="fmt-sep" aria-hidden="true"></span>
+          <button class="fmt-btn md-fmt" data-md-wrap="**" data-md-end="**" data-md-placeholder="粗體文字" title="粗體"><strong>B</strong></button>
+          <button class="fmt-btn md-fmt" data-md-wrap="*" data-md-end="*" data-md-placeholder="斜體文字" title="斜體"><em>I</em></button>
+          <button class="fmt-btn md-fmt" data-md-wrap="`" data-md-end="`" data-md-placeholder="code" title="行內程式碼">Code</button>
+          <span class="fmt-sep" aria-hidden="true"></span>
+          <button class="fmt-btn md-fmt" data-md-prefix="> " data-md-placeholder="引文內容" title="引用區塊">引用</button>
+          <button class="fmt-btn md-fmt" data-md-prefix="- [ ] " data-md-placeholder="待辦事項" title="任務清單">任務</button>
+          <button class="fmt-btn md-fmt" data-md-wrap="[[" data-md-end="]]" data-md-placeholder="筆記名稱" title="Obsidian 雙向連結">雙鏈</button>
+          <button id="mdInsertCalloutBtn" class="fmt-btn" title="插入 Obsidian Callout 提示框">Callout</button>
+          <button id="mdInsertTableBtn" class="fmt-btn" title="插入 Markdown 表格">表格</button>
+          <button id="mdInsertGlossBtn" class="fmt-btn" title="插入 Leipzig Gloss 逐詞對譯區塊">Gloss</button>
+        </div>
+
+        <button id="mdNewNoteBtn" class="btn soft sm">新建筆記</button>
+      </div>
+
+      <div class="group-row">
+        <select id="mdVaultSelect" title="切換已偵測的 Obsidian 或 Markdown 筆記庫" style="max-width:170px;"></select>
+        <button id="mdPickVaultBtn" class="btn sm" title="從 Finder 選擇其他 Obsidian 或 Markdown 資料夾">開啟筆記庫</button>
+        <button id="mdSendProofBtn" class="btn sm" title="將目前筆記送入 HMST 格式校對">送入校對</button>
+        <button id="mdToLatexBtn" class="btn sm" title="將此筆記自動轉換為 LaTeX 論文檔">轉為 LaTeX</button>
+        <button id="mdPullBtn" class="btn sm" style="display:none;" title="從私人 GitHub 倉庫拉取最新進度（Mac Mini / macOS 雙端同步）">拉取雲端</button>
+        <button id="mdSaveBtn" class="btn primary sm" title="儲存筆記；若已連結私人 GitHub 倉庫則自動提交並推送 (⌘S)">儲存筆記 (⌘S)</button>
+      </div>
+    </div>
+
+    <div class="tex-workspace">
+      <aside id="mdTreePane" class="outline-pane open">
+        <div class="pane-bar">
+          <span class="pane-title" id="mdVaultTitle">筆記庫</span>
+          <span id="mdFileCount" class="label-muted num">0 篇</span>
+        </div>
+        <div class="md-search-box">
+          <input id="mdSearchInput" type="search" placeholder="篩選筆記檔名或資料夾…" />
+        </div>
+        <div id="mdFileList" class="outline-list"></div>
+      </aside>
+
+      <div class="tex-split">
+        <div class="card-pane">
+          <div class="pane-bar">
+            <div class="group-row">
+              <span class="pane-title">Markdown 編輯區</span>
+              <span id="mdFileLabel" class="label-muted num">未選取筆記</span>
+            </div>
+            <span id="mdStats" class="label-muted num">0 字</span>
+          </div>
+          <div id="cmMdHost" class="cm-editor-host" aria-label="Markdown 與 Obsidian 原始碼編輯器"></div>
+        </div>
+
+        <div class="card-pane">
+          <div class="pane-bar">
+            <div class="group-row">
+              <span class="pane-title">即時預覽</span>
+              <span id="mdSyncMeta" class="label-muted">本機筆記庫</span>
+            </div>
+            <div class="group-row">
+              <button id="mdExportBtn" class="btn sm">匯出 .md</button>
+            </div>
+          </div>
+          <div id="mdPreview" class="md-preview">
+            <div class="md-preview-inner"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- VIEW 3: EDITABLE HMST & CORPUS LEXICON TABLE -->
   <section id="view-lexicon" class="view">
     <div class="subtoolbar">
@@ -1787,6 +1999,32 @@
     </div>
   </dialog>
 
+  <!-- MODAL 5: NEW MARKDOWN NOTE -->
+  <dialog id="newMdModal">
+    <div class="dlg-head">
+      <span class="dlg-title">新建 Markdown / Obsidian 筆記</span>
+      <button class="btn ghost sm" onclick="document.getElementById('newMdModal').close()">關閉</button>
+    </div>
+    <div class="dlg-body">
+      <div class="field">
+        <label>筆記路徑與檔名（可含子資料夾，例如 <code>Tibetan/讀書筆記.md</code>）</label>
+        <input id="newMdPathInput" type="text" placeholder="例如：讀書札記.md" />
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label>起始範本</label>
+        <select id="newMdTplSelect">
+          <option value="blank">空白筆記（含 YAML Frontmatter）</option>
+          <option value="reading">文獻閱讀筆記（書目、摘要、引文、問題）</option>
+          <option value="gloss">語文學 Gloss 對譯筆記（含藏／梵／西夏與 gloss 塊）</option>
+        </select>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" onclick="document.getElementById('newMdModal').close()">取消</button>
+      <button id="newMdCreateBtn" class="btn primary">建立並開啟</button>
+    </div>
+  </dialog>
+
   <script type="module">
     import * as pdfjsLib from "/vendor/pdfjs/pdf.min.mjs";
     import {
@@ -1874,6 +2112,15 @@
       isMultiFile: false,
       isStandalone: false,
       cloudSync: false,
+      mdVaults: [],
+      mdVaultPath: "",
+      mdVaultName: "",
+      mdIsObsidian: false,
+      mdCloudSync: false,
+      mdFiles: [],
+      mdCurrentFile: "",
+      mdContent: "",
+      mdDirty: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -2862,6 +3109,10 @@
         pushCmDiagnostics();
         syncPdfFrame();
       }
+      if (viewName === "md") {
+        if (!state.mdVaultPath) loadMdVaultFiles();
+        else renderMdPreview(state.mdContent);
+      }
       if (viewName === "proof") renderOutline();
     }
     document.querySelectorAll(".nav-tab").forEach((btn) => { btn.onclick = () => switchView(btn.dataset.view); });
@@ -3571,9 +3822,15 @@
     $("editorThemeBtn").onclick = () => {
       state.darkEditor = !state.darkEditor;
       $("cmEditorHost").classList.toggle("dark", state.darkEditor);
+      $("cmMdHost").classList.toggle("dark", state.darkEditor);
       if (cmView) {
         cmView.dispatch({
           effects: highlightCompartment.reconfigure(syntaxHighlighting(state.darkEditor ? darkHighlight : lightHighlight)),
+        });
+      }
+      if (cmMdView) {
+        cmMdView.dispatch({
+          effects: mdHighlightCompartment.reconfigure(syntaxHighlighting(state.darkEditor ? darkHighlight : lightHighlight)),
         });
       }
       $("editorThemeBtn").textContent = state.darkEditor ? "深色編碼" : "淺色紙張";
@@ -4095,6 +4352,7 @@
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         if (state.view === "lexicon") $("lexSaveBtn").click();
+        else if (state.view === "md") saveCurrentMdNote({ syncCloud: true });
         else if (state.view === "proof" && (state.isMultiFile || state.cloudSync)) saveCurrentFile({ syncCloud: true });
         else compileDoc();
         return;
@@ -4244,10 +4502,683 @@
     });
 
     // =====================================================================
+    // View 2b: CodeMirror 6 Markdown / Obsidian Editor, Live Preview & Sync
+    // =====================================================================
+    const markdownStreamLanguage = StreamLanguage.define({
+      startState() { return { inFence: false, inFrontmatter: false, lineNo: 0 }; },
+      token(stream, st) {
+        if (stream.sol()) {
+          st.lineNo += 1;
+          if (st.lineNo === 1 && stream.match(/^---\s*$/)) { st.inFrontmatter = true; return "comment"; }
+          if (st.inFrontmatter) {
+            if (stream.match(/^---\s*$/)) { st.inFrontmatter = false; return "comment"; }
+            if (stream.match(/^[A-Za-z0-9_-]+:/)) return "keyword";
+            stream.skipToEnd();
+            return "macroName";
+          }
+          if (stream.match(/^```.*$/)) { st.inFence = !st.inFence; return "comment"; }
+          if (st.inFence) { stream.skipToEnd(); return "number"; }
+          if (stream.match(/^#{1,6}\s+.*/)) return "keyword";
+          if (stream.match(/^>\s*\[![A-Za-z]+\].*/)) return "special";
+          if (stream.match(/^>\s*/)) return "comment";
+          if (stream.match(/^\s*[-*+]\s+\[[ xX]\]/)) return "special";
+          if (stream.match(/^\s*(?:[-*+]|\d+\.)\s+/)) return "brace";
+        }
+        if (st.inFence) { stream.skipToEnd(); return "number"; }
+        if (stream.match(/^!\[\[[^\]]+\]\]/) || stream.match(/^\[\[[^\]]+\]\]/)) return "special";
+        if (stream.match(/^`[^`]+`/)) return "number";
+        if (stream.match(/^\*\*[^*]+\*\*/) || stream.match(/^__[^_]+__/)) return "keyword";
+        if (stream.match(/^\*[^*\n]+\*/) || stream.match(/^_[^_\n]+_/)) return "macroName";
+        if (stream.match(/^\[[^\]]+\]\([^)]+\)/)) return "special";
+        if (stream.match(/^#[\p{L}\p{N}_/-]+/u)) return "special";
+        stream.next();
+        return null;
+      },
+      tokenTable: {
+        comment: tags.comment,
+        keyword: tags.keyword,
+        macroName: tags.macroName,
+        special: tags.special(tags.variableName),
+        brace: tags.brace,
+        number: tags.number,
+      },
+    });
+
+    const mdFoldService = foldService.of((edState, lineStart, lineEnd) => {
+      const doc = edState.doc;
+      const line = doc.lineAt(lineStart);
+      const t = line.text;
+      if (/^```/.test(t)) {
+        for (let ln = line.number + 1; ln <= doc.lines; ln++) {
+          if (/^```/.test(doc.line(ln).text)) return { from: lineEnd, to: doc.line(ln).to };
+        }
+      }
+      const hm = t.match(/^(#{1,6})\s+/);
+      if (hm) {
+        const lvl = hm[1].length;
+        let lastBody = line.number;
+        for (let ln = line.number + 1; ln <= doc.lines; ln++) {
+          const nxt = doc.line(ln).text;
+          const nm = nxt.match(/^(#{1,6})\s+/);
+          if (nm && nm[1].length <= lvl) break;
+          if (nxt.trim()) lastBody = ln;
+        }
+        if (lastBody > line.number) return { from: lineEnd, to: doc.line(lastBody).to };
+      }
+      return null;
+    });
+
+    function mdCompletionSource(context) {
+      // 1. Obsidian [[wikilink]] autocomplete
+      const wiki = context.matchBefore(/\[\[[^\]\n]*/);
+      if (wiki) {
+        const opts = (state.mdFiles || []).map((f) => ({
+          label: f.name,
+          apply: `${f.name}]]`,
+          detail: f.folder || "根目錄",
+          type: "variable",
+        }));
+        if (opts.length) return { from: wiki.from + 2, options: opts, validFor: /^[^\]\n]*$/ };
+      }
+      // 2. Obsidian Callout > [!TYPE]
+      const call = context.matchBefore(/>\s*\[![A-Za-z]*/);
+      if (call) {
+        const bangIdx = call.text.indexOf("[!");
+        const types = ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION", "QUOTE", "ABSTRACT", "QUESTION"];
+        return {
+          from: call.from + bangIdx + 2,
+          options: types.map((k) => ({ label: k, apply: `${k}] `, detail: "Obsidian Callout", type: "keyword" })),
+          validFor: /^[A-Za-z]*$/,
+        };
+      }
+      return null;
+    }
+
+    const mdHighlightCompartment = new Compartment();
+    let cmMdView = null;
+    let suppressMdInput = false;
+
+    function createMdCmEditor() {
+      const host = $("cmMdHost");
+      const startState = EditorState.create({
+        doc: state.mdContent || "",
+        extensions: [
+          lineNumbers(),
+          highlightActiveLineGutter(),
+          highlightActiveLine(),
+          drawSelection(),
+          history(),
+          codeFolding(),
+          foldGutter({ openText: "▾", closedText: "▸" }),
+          mdFoldService,
+          bracketMatching(),
+          closeBrackets(),
+          markdownStreamLanguage,
+          mdHighlightCompartment.of(syntaxHighlighting(lightHighlight)),
+          autocompletion({ override: [mdCompletionSource], activateOnTyping: true }),
+          search({ top: false }),
+          highlightSelectionMatches(),
+          cmPlaceholder("在此撰寫 Obsidian Markdown 筆記。支援 [[雙鏈]] 補全、Callouts、表格、藏／梵／西夏文與 ```gloss 語法塊。"),
+          keymap.of([
+            { key: "Mod-b", run: () => { applyMdWrap("**", "**", "粗體文字"); return true; } },
+            { key: "Mod-i", run: () => { applyMdWrap("*", "*", "斜體文字"); return true; } },
+            ...closeBracketsKeymap,
+            ...completionKeymap,
+            ...foldKeymap,
+            ...searchKeymap,
+            ...historyKeymap,
+            ...defaultKeymap,
+            indentWithTab,
+          ]),
+          EditorView.lineWrapping,
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged && !suppressMdInput) {
+              state.mdContent = update.state.doc.toString();
+              state.mdDirty = true;
+              updateMdStats();
+              renderMdPreview(state.mdContent);
+            }
+          }),
+        ],
+      });
+      cmMdView = new EditorView({ state: startState, parent: host });
+    }
+
+    function setMdEditorValue(text) {
+      if (!cmMdView) return;
+      const cur = cmMdView.state.doc.toString();
+      if (cur === text) return;
+      suppressMdInput = true;
+      try {
+        cmMdView.dispatch({ changes: { from: 0, to: cur.length, insert: text || "" } });
+      } finally {
+        suppressMdInput = false;
+      }
+    }
+
+    function applyMdWrap(prefix, suffix, placeholderText = "") {
+      if (!cmMdView) return;
+      const sel = cmMdView.state.selection.main;
+      const cur = cmMdView.state.doc.sliceString(sel.from, sel.to);
+      const inner = cur || placeholderText;
+      cmMdView.dispatch({
+        changes: { from: sel.from, to: sel.to, insert: prefix + inner + suffix },
+        selection: { anchor: sel.from + prefix.length, head: sel.from + prefix.length + inner.length },
+      });
+      cmMdView.focus();
+    }
+
+    function applyMdLinePrefix(prefix, placeholderText = "") {
+      if (!cmMdView) return;
+      const sel = cmMdView.state.selection.main;
+      const ln = cmMdView.state.doc.lineAt(sel.from);
+      const text = ln.text.trim() ? prefix + ln.text : prefix + placeholderText;
+      cmMdView.dispatch({
+        changes: { from: ln.from, to: ln.to, insert: text },
+        selection: { anchor: ln.from + prefix.length, head: ln.from + text.length },
+      });
+      cmMdView.focus();
+    }
+
+    function updateMdStats() {
+      const len = (state.mdContent || "").length;
+      const lines = (state.mdContent || "").split("\n").length;
+      $("mdStats").textContent = `${len.toLocaleString()} 字元 / ${lines} 行${state.mdDirty ? " (未儲存)" : ""}`;
+    }
+
+    // ---------- 0ms Live Obsidian-Flavored Markdown Preview Renderer ----------
+    function renderInlineMd(raw) {
+      let s = escapeHtml(raw);
+      // Inline code first (protect content)
+      const codes = [];
+      s = s.replace(/`([^`]+)`/g, (_, c) => {
+        const idx = codes.push(`<code>${c}</code>`) - 1;
+        return `\u0000CODE${idx}\u0000`;
+      });
+      // Obsidian embedded images ![[file.png]]
+      s = s.replace(/!\[\[([^\]]+)\]\]/g, (_, ref) => {
+        const clean = ref.split("|")[0].trim();
+        const url = `/api/md/asset?ref=${encodeURIComponent(clean)}`;
+        if (/\.(png|jpe?g|webp|gif|svg)$/i.test(clean)) {
+          return `<img src="${url}" alt="${clean}" />`;
+        }
+        return `<button class="md-wikilink" data-wiki="${clean}">${clean}</button>`;
+      });
+      // Standard Markdown images ![alt](src)
+      s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
+        const safeSrc = /^https?:\/\//i.test(src) ? src : `/api/md/asset?ref=${encodeURIComponent(src)}`;
+        return `<img src="${safeSrc}" alt="${alt}" />`;
+      });
+      // Obsidian wikilinks [[target|alias]] or [[target]]
+      s = s.replace(/\[\[([^\]]+)\]\]/g, (_, inner) => {
+        const parts = inner.split("|");
+        const target = parts[0].trim();
+        const label = (parts[1] || parts[0]).trim();
+        return `<button class="md-wikilink" data-wiki="${target}">${label}</button>`;
+      });
+      // Standard links [label](url)
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      // Bold, italic, strikethrough
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+      s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+      // Inline #tags (avoid breaking inside HTML entities like &#39;)
+      s = s.replace(/(^|[\s(])#([\p{L}\p{N}_/-]+)/gu, '$1<span class="md-tag">#$2</span>');
+      // Restore inline code
+      s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codes[Number(i)]);
+      return s;
+    }
+
+    function renderGlossBlock(code) {
+      const lines = code.split("\n").map((l) => l.trim()).filter(Boolean);
+      let ex = "", gla = [], glb = [], glc = [], ft = "";
+      for (const ln of lines) {
+        if (ln.startsWith("\\ex ")) ex = ln.slice(4).trim();
+        else if (ln.startsWith("\\gla ")) gla = ln.slice(5).trim().split(/\s+/);
+        else if (ln.startsWith("\\glb ")) glb = ln.slice(5).trim().split(/\s+/);
+        else if (ln.startsWith("\\glc ")) glc = ln.slice(5).trim().split(/\s+/);
+        else if (ln.startsWith("\\ft ")) ft = ln.slice(4).trim();
+      }
+      const cols = Math.max(gla.length, glb.length, glc.length);
+      let html = '<div class="md-gloss">';
+      if (ex) html += `<div class="md-gloss-ex">${escapeHtml(ex)}</div>`;
+      if (cols > 0) {
+        html += '<div class="md-gloss-grid">';
+        for (let i = 0; i < cols; i++) {
+          html += `<div class="md-gloss-col"><span class="md-gloss-a">${escapeHtml(gla[i] || "")}</span><span class="md-gloss-b">${escapeHtml(glb[i] || "")}</span>${glc.length ? `<span class="md-gloss-c">${escapeHtml(glc[i] || "")}</span>` : ""}</div>`;
+        }
+        html += "</div>";
+      }
+      if (ft) html += `<div class="md-gloss-ft">${escapeHtml(ft)}</div>`;
+      html += "</div>";
+      return html;
+    }
+
+    function renderMdPreview(mdText) {
+      const wrap = $("mdPreview")?.querySelector(".md-preview-inner");
+      if (!wrap) return;
+      let text = (mdText || "").replace(/\r\n/g, "\n");
+      if (!text.trim()) {
+        wrap.innerHTML = '<div style="padding:36px 0;text-align:center;color:var(--color-muted);font-family:var(--font-body);">空白筆記；開始輸入 Markdown 即可 0 毫秒即時預覽。</div>';
+        return;
+      }
+
+      let html = "";
+      // Parse optional YAML frontmatter
+      const fmMatch = text.match(/^---\n([\s\S]*?)\n---\n?/);
+      if (fmMatch) {
+        const fmLines = fmMatch[1].split("\n").filter((l) => l.includes(":"));
+        if (fmLines.length) {
+          html += '<div class="md-frontmatter">' + fmLines.map((l) => {
+            const idx = l.indexOf(":");
+            return `<span><span class="md-fm-k">${escapeHtml(l.slice(0, idx).trim())}:</span><span class="md-fm-v">${escapeHtml(l.slice(idx + 1).trim())}</span></span>`;
+          }).join("") + "</div>";
+        }
+        text = text.slice(fmMatch[0].length);
+      }
+
+      const lines = text.split("\n");
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        if (!trimmed) { i++; continue; }
+
+        // Fenced code or Leipzig ```gloss block
+        const fence = trimmed.match(/^```([A-Za-z0-9_-]*)/);
+        if (fence) {
+          const lang = (fence[1] || "").toLowerCase();
+          const buf = [];
+          i++;
+          while (i < lines.length && !lines[i].trim().startsWith("```")) { buf.push(lines[i]); i++; }
+          i++; // skip closing fence
+          if (lang === "gloss") html += renderGlossBlock(buf.join("\n"));
+          else html += `<pre><code>${escapeHtml(buf.join("\n"))}</code></pre>`;
+          continue;
+        }
+
+        // Horizontal rule
+        if (/^(?:---+|\*\*\*+|___+)$/.test(trimmed)) { html += "<hr />"; i++; continue; }
+
+        // Headings
+        const hm = trimmed.match(/^(#{1,6})\s+(.+)$/);
+        if (hm) {
+          const lvl = Math.min(3, hm[1].length);
+          html += `<h${lvl}>${renderInlineMd(hm[2])}</h${lvl}>`;
+          i++;
+          continue;
+        }
+
+        // Obsidian Callout or Blockquote
+        if (trimmed.startsWith(">")) {
+          const qLines = [];
+          while (i < lines.length && lines[i].trim().startsWith(">")) {
+            qLines.push(lines[i].trim().replace(/^>\s?/, ""));
+            i++;
+          }
+          const cm = qLines[0].match(/^\[!([A-Za-z]+)\]\s*(.*)$/);
+          if (cm) {
+            const title = cm[2] ? `${cm[1]}: ${cm[2]}` : cm[1];
+            const body = qLines.slice(1).map((l) => `<p>${renderInlineMd(l)}</p>`).join("");
+            html += `<div class="md-callout"><div class="md-callout-title">${escapeHtml(title)}</div>${body}</div>`;
+          } else {
+            html += `<blockquote>${qLines.map((l) => `<p>${renderInlineMd(l)}</p>`).join("")}</blockquote>`;
+          }
+          continue;
+        }
+
+        // GFM Table
+        if (trimmed.includes("|") && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+          const parseRow = (r) => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+          const headers = parseRow(line);
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && lines[i].trim().includes("|")) { bodyRows.push(parseRow(lines[i])); i++; }
+          html += `<table><thead><tr>${headers.map((h) => `<th>${renderInlineMd(h)}</th>`).join("")}</tr></thead><tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${renderInlineMd(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+          continue;
+        }
+
+        // Unordered / Task list
+        if (/^[-*+]\s+/.test(trimmed)) {
+          const items = [];
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+            const itemTxt = lines[i].replace(/^\s*[-*+]\s+/, "");
+            const tm = itemTxt.match(/^\[([ xX])\]\s*(.*)$/);
+            if (tm) items.push(`<li><input type="checkbox" disabled ${tm[1].toLowerCase() === "x" ? "checked" : ""} /> ${renderInlineMd(tm[2])}</li>`);
+            else items.push(`<li>${renderInlineMd(itemTxt)}</li>`);
+            i++;
+          }
+          html += `<ul>${items.join("")}</ul>`;
+          continue;
+        }
+
+        // Ordered list
+        if (/^\d+\.\s+/.test(trimmed)) {
+          const items = [];
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+            items.push(`<li>${renderInlineMd(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>`);
+            i++;
+          }
+          html += `<ol>${items.join("")}</ol>`;
+          continue;
+        }
+
+        // Paragraph
+        const pLines = [];
+        while (
+          i < lines.length &&
+          lines[i].trim() &&
+          !/^(?:```|#{1,6}\s|>|[-*+]\s|\d+\.\s|---+|\*\*\*+)/.test(lines[i].trim())
+        ) {
+          pLines.push(lines[i]);
+          i++;
+        }
+        html += `<p>${pLines.map(renderInlineMd).join("<br />")}</p>`;
+      }
+
+      wrap.innerHTML = html;
+      // Wire clickable Obsidian [[wikilinks]] to open target note directly!
+      wrap.querySelectorAll(".md-wikilink").forEach((btn) => {
+        btn.onclick = () => openWikilinkNote(btn.dataset.wiki);
+      });
+    }
+
+    function openWikilinkNote(targetName) {
+      const clean = (targetName || "").split("#")[0].trim().toLowerCase();
+      if (!clean) return;
+      const match = (state.mdFiles || []).find(
+        (f) => f.name.toLowerCase() === clean || f.path.toLowerCase() === clean || f.path.toLowerCase() === `${clean}.md`
+      );
+      if (match) {
+        loadMdNote(match.path);
+      } else {
+        setStatus(`筆記庫中找不到「${targetName}」，可點擊「新建筆記」建立。`, "st-warn");
+      }
+    }
+
+    function renderMdFileTree() {
+      const list = $("mdFileList");
+      if (!list) return;
+      const q = ($("mdSearchInput")?.value || "").trim().toLowerCase();
+      const filtered = (state.mdFiles || []).filter(
+        (f) => !q || f.name.toLowerCase().includes(q) || f.folder.toLowerCase().includes(q) || f.path.toLowerCase().includes(q)
+      );
+      $("mdFileCount").textContent = `${filtered.length} 篇`;
+      list.innerHTML = "";
+
+      if (!filtered.length) {
+        list.innerHTML = '<div style="padding:12px 8px;font-size:12px;color:var(--color-muted);">沒有符合條件的筆記。</div>';
+        return;
+      }
+
+      let lastFolder = null;
+      filtered.forEach((f) => {
+        const folderLabel = f.folder || "根目錄";
+        if (folderLabel !== lastFolder) {
+          const lbl = document.createElement("div");
+          lbl.className = "toc-group-label";
+          lbl.textContent = folderLabel;
+          list.appendChild(lbl);
+          lastFolder = folderLabel;
+        }
+        const b = document.createElement("button");
+        b.className = "outline-item" + (f.path === state.mdCurrentFile ? " active" : "");
+        b.textContent = f.name;
+        b.title = f.path;
+        b.onclick = () => loadMdNote(f.path);
+        list.appendChild(b);
+      });
+    }
+
+    function applyMdVaultMeta(meta) {
+      state.mdVaultPath = meta.vaultPath || "";
+      state.mdVaultName = meta.vaultName || "筆記庫";
+      state.mdIsObsidian = Boolean(meta.isObsidian);
+      state.mdCloudSync = Boolean(meta.cloudSync);
+      state.mdFiles = meta.files || [];
+
+      $("mdVaultTitle").textContent = state.mdVaultName;
+      $("mdPullBtn").style.display = state.mdCloudSync ? "inline-flex" : "none";
+      $("mdSaveBtn").textContent = state.mdCloudSync ? "儲存並同步 (⌘S)" : "儲存筆記 (⌘S)";
+      $("mdSyncMeta").textContent = state.mdCloudSync
+        ? `已連結私人 GitHub (${meta.gitBranch || "main"})`
+        : (state.mdIsObsidian ? "本機 Obsidian 筆記庫" : "本機 Markdown 資料夾");
+      renderMdFileTree();
+    }
+
+    async function loadMdVaultsDropdown() {
+      try {
+        const res = await fetch("/api/md/vaults");
+        const data = await res.json();
+        state.mdVaults = data.vaults || [];
+        const sel = $("mdVaultSelect");
+        if (sel) {
+          sel.innerHTML = state.mdVaults.map((v) => `<option value="${escapeHtml(v.path)}" ${v.path === data.activeVault ? "selected" : ""}>${escapeHtml(v.name)} (${v.mdCount})</option>`).join("");
+        }
+        renderHomeMdVaults(data);
+      } catch (_) {}
+    }
+
+    function renderHomeMdVaults(data) {
+      const grid = $("mdVaultGrid");
+      if (!grid) return;
+      const list = data.vaults || [];
+      const active = data.activeVault || "";
+      grid.innerHTML = "";
+      if (!list.length) {
+        grid.innerHTML = '<div style="padding:16px;color:var(--color-muted);font-size:13px;">尚未偵測到 Obsidian 筆記庫，請點擊「選擇筆記庫資料夾」。</div>';
+        return;
+      }
+      list.forEach((v) => {
+        const isCur = v.path === active;
+        const card = document.createElement("button");
+        card.className = "ws-card" + (isCur ? " current" : "");
+        const shortPath = v.path.replace(/^\/Users\/[^/]+/, "~");
+        const metaParts = [
+          `${v.mdCount} 篇 .md`,
+          ...(v.isObsidian ? ["Obsidian"] : ["Markdown"]),
+          ...(v.cloudSync ? ["GitHub 雲端同步"] : ["本機"]),
+        ];
+        card.innerHTML = `<div class="ws-card-top"><div class="ws-title">${escapeHtml(v.name)}</div>${isCur ? '<span class="ws-active-tag">目前筆記庫</span>' : ""}</div><div class="ws-path" title="${escapeHtml(v.path)}">${escapeHtml(shortPath)}</div><div class="ws-meta-line">${metaParts.map((p) => `<span>${escapeHtml(p)}</span>`).join("")}${v.mtimeMs ? `<span class="ws-meta-date">${formatShortDate(v.mtimeMs)}</span>` : ""}</div>`;
+        card.onclick = async () => {
+          await switchMdVaultByPath(v.path, { openView: true, autoPull: v.cloudSync });
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    async function loadMdVaultFiles({ autoOpen = true } = {}) {
+      const res = await fetch("/api/md/files");
+      const meta = await res.json();
+      applyMdVaultMeta(meta);
+      if (autoOpen && meta.defaultFile) {
+        await loadMdNote(meta.defaultFile);
+      } else if (!meta.files?.length) {
+        state.mdCurrentFile = "";
+        state.mdContent = "";
+        $("mdFileLabel").textContent = "尚無筆記";
+        setMdEditorValue("");
+        renderMdPreview("");
+      }
+    }
+
+    async function loadMdNote(relPath) {
+      const res = await fetch(`/api/md/note?file=${encodeURIComponent(relPath)}`);
+      const data = await res.json();
+      if (data.error) { setStatus(`開啟筆記失敗：${data.error}`, "st-err"); return; }
+      state.mdCurrentFile = data.file || relPath;
+      state.mdContent = data.content || "";
+      state.mdDirty = false;
+      $("mdFileLabel").textContent = state.mdCurrentFile;
+      setMdEditorValue(state.mdContent);
+      updateMdStats();
+      renderMdPreview(state.mdContent);
+      renderMdFileTree();
+    }
+
+    async function switchMdVaultByPath(folderPath, { openView = false, autoPull = false } = {}) {
+      setStatus("正在切換 Markdown / Obsidian 筆記庫…");
+      const res = await fetch("/api/md/vault", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: folderPath }),
+      });
+      const data = await res.json();
+      if (!data.ok) { setStatus(`無法開啟筆記庫：${data.error}`, "st-err"); return; }
+      applyMdVaultMeta(data.meta);
+      await loadMdVaultsDropdown();
+      if (autoPull && state.mdCloudSync) await syncMdVaultCloud("pull", { reloadCurrent: false });
+      if (data.meta.defaultFile) await loadMdNote(data.meta.defaultFile);
+      if (openView) switchView("md");
+      if (!autoPull) setStatus(`已開啟筆記庫：${data.meta.vaultName}`, "st-ok");
+    }
+
+    async function syncMdVaultCloud(mode = "both", { reloadCurrent = true } = {}) {
+      if (!state.mdCloudSync) return { ok: false };
+      setStatus(mode === "pull" ? "正在從私人 GitHub 倉庫拉取最新 Obsidian 筆記…" : "正在儲存並同步 Obsidian 筆記至私人 GitHub 倉庫…");
+      try {
+        const res = await fetch("/api/md/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode, filename: state.mdCurrentFile }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          if (data.meta) applyMdVaultMeta(data.meta);
+          setStatus(data.message, "st-ok");
+          if (reloadCurrent && state.mdCurrentFile) await loadMdNote(state.mdCurrentFile);
+        } else {
+          setStatus(`雲端同步提醒：${data.message || "請稍後再試"}`, "st-warn");
+        }
+        return data;
+      } catch (err) {
+        setStatus(`雲端同步失敗：${err}`, "st-err");
+        return { ok: false };
+      }
+    }
+
+    async function saveCurrentMdNote({ syncCloud = true } = {}) {
+      if (!state.mdCurrentFile) {
+        openDialogSafe($("newMdModal"));
+        return false;
+      }
+      const btn = $("mdSaveBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/md/note", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file: state.mdCurrentFile, content: state.mdContent }),
+        });
+        const data = await res.json();
+        if (!data.ok) { setStatus(`儲存筆記失敗：${data.error}`, "st-err"); return false; }
+        state.mdDirty = false;
+        if (data.meta) applyMdVaultMeta(data.meta);
+        updateMdStats();
+        if (syncCloud && state.mdCloudSync) {
+          await syncMdVaultCloud("both", { reloadCurrent: false });
+        } else {
+          setStatus(`已儲存 ${state.mdCurrentFile}。`, "st-ok");
+        }
+        return true;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    $("toggleMdTreeBtn").onclick = () => $("mdTreePane").classList.toggle("open");
+    $("mdSearchInput").oninput = renderMdFileTree;
+    $("mdSaveBtn").onclick = () => saveCurrentMdNote({ syncCloud: true });
+    $("mdPullBtn").onclick = () => syncMdVaultCloud("pull", { reloadCurrent: true });
+    $("mdExportBtn").onclick = () => {
+      const name = (state.mdCurrentFile || "note.md").split("/").pop();
+      downloadFile(name, state.mdContent, "text/markdown;charset=utf-8");
+      setStatus(`已匯出 ${name}`, "st-ok");
+    };
+    $("mdVaultSelect").onchange = () => {
+      const p = $("mdVaultSelect").value;
+      if (p) switchMdVaultByPath(p, { openView: false, autoPull: false });
+    };
+    const pickMdVaultHandler = async (openAfter) => {
+      setStatus("請在 Finder 視窗中選擇 Obsidian 或 Markdown 筆記庫資料夾…");
+      const res = await fetch("/api/md/pick-vault", { method: "POST" });
+      const data = await res.json();
+      if (data.ok && data.meta) {
+        applyMdVaultMeta(data.meta);
+        await loadMdVaultsDropdown();
+        if (data.meta.defaultFile) await loadMdNote(data.meta.defaultFile);
+        if (openAfter) switchView("md");
+        setStatus(`已開啟筆記庫：${data.meta.vaultName}`, "st-ok");
+      } else if (data.cancelled) {
+        setStatus("已取消選擇資料夾。");
+      }
+    };
+    $("mdPickVaultBtn").onclick = () => pickMdVaultHandler(false);
+    $("homePickMdVaultBtn").onclick = () => pickMdVaultHandler(true);
+
+    $("mdSendProofBtn").onclick = () => {
+      if (!state.mdContent.trim()) return;
+      enterStandaloneDocument(state.mdCurrentFile || "note.md", state.mdContent, { openView: "proof" });
+      setStatus(`已將 ${state.mdCurrentFile || "筆記"} 送入 HMST 格式校對。`, "st-ok");
+    };
+    $("mdToLatexBtn").onclick = async () => {
+      if (!state.mdContent.trim()) return;
+      setStatus("正在將 Markdown 筆記轉為可編譯的 LaTeX 論文…");
+      const title = (state.mdCurrentFile || "Untitled").split("/").pop().replace(/\.md$/i, "");
+      const data = await wrapPlainText({ content: state.mdContent, title, style: state.profile });
+      if (data.ok) {
+        enterStandaloneDocument(`${title}.tex`, data.content, { openView: "tex" });
+        setStatus(`已轉換為 ${title}.tex，可按 ⌘S 生成 PDF。`, "st-ok");
+      }
+    };
+
+    document.querySelectorAll(".md-fmt").forEach((b) => {
+      b.onclick = () => {
+        if (b.dataset.mdPrefix) applyMdLinePrefix(b.dataset.mdPrefix, b.dataset.mdPlaceholder || "");
+        else applyMdWrap(b.dataset.mdWrap || "", b.dataset.mdEnd || "", b.dataset.mdPlaceholder || "");
+      };
+    });
+    $("mdInsertCalloutBtn").onclick = () => applyMdWrap("\n> [!NOTE] 標題\n> ", "\n", "在此輸入重點內容");
+    $("mdInsertTableBtn").onclick = () => applyMdWrap("\n| 詞條 | 藏文 / 梵文 | 釋義 |\n| --- | --- | --- |\n| ", " | | |\n", "範例");
+    $("mdInsertGlossBtn").onclick = () => applyMdWrap("\n```gloss\n\\ex ", "\n\\gla bod skad du\n\\glb Tibet language LOC\n\\glc 藏 語 於\n\\ft 用藏語說。\n```\n", "བོད་སྐད་དུ།");
+
+    $("mdNewNoteBtn").onclick = () => {
+      $("newMdPathInput").value = "";
+      openDialogSafe($("newMdModal"));
+      $("newMdPathInput").focus();
+    };
+    $("newMdCreateBtn").onclick = async () => {
+      const rawPath = $("newMdPathInput").value.trim();
+      if (!rawPath) { setStatus("請輸入筆記檔名。", "st-warn"); return; }
+      const tpl = $("newMdTplSelect").value;
+      const title = rawPath.split("/").pop().replace(/\.md$/i, "");
+      const today = formatShortDate(Date.now());
+      let body = `---\ndate: ${today}\ntags: []\n---\n\n# ${title}\n\n`;
+      if (tpl === "reading") {
+        body = `---\ndate: ${today}\ntags: [reading]\n---\n\n# ${title}\n\n## 書目資訊\n\n- 作者：\n- 出處：\n\n## 核心論點\n\n> [!NOTE] 摘要\n> \n\n## 關鍵引文與校勘\n\n`;
+      } else if (tpl === "gloss") {
+        body = `---\ndate: ${today}\ntags: [philology, gloss]\n---\n\n# ${title}\n\n\`\`\`gloss\n\\ex བོད་སྐད་དུ།\n\\gla bod skad du\n\\glb Tibet language LOC\n\\glc 藏 語 於\n\\ft 用藏語說。\n\`\`\`\n`;
+      }
+      const res = await fetch("/api/md/note", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ file: rawPath, content: body, create: true }),
+      });
+      const data = await res.json();
+      if (!data.ok) { setStatus(data.error || "建立筆記失敗", "st-err"); return; }
+      $("newMdModal").close();
+      if (data.meta) applyMdVaultMeta(data.meta);
+      await loadMdNote(data.file);
+      setStatus(`已建立新筆記：${data.file}`, "st-ok");
+    };
+
+    // =====================================================================
     // Boot
     // =====================================================================
     async function init() {
       createCmEditor();
+      createMdCmEditor();
       const [hRes, filesRes] = await Promise.all([fetch("/api/health"), fetch("/api/files")]);
       const health = await hRes.json();
       const meta = await filesRes.json();
@@ -4256,6 +5187,7 @@
       await loadLexicon();
       await applyWorkspaceMeta(meta, { openView: null });
       await loadWorkspacesHome();
+      await loadMdVaultsDropdown();
       switchView("home");
     }
     init();
